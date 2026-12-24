@@ -12,13 +12,17 @@
   const settings = {
     hint: localStorage.getItem('sc.hint') !== '0',
     reveal: localStorage.getItem('sc.reveal') === '1',
-    delay: Number(localStorage.getItem('sc.delay') || 600),
+    // 提示词 1224 建议第 5 条：其他玩家每人出牌 5 秒。换了新的存储键，旧版存的 0.6 秒不再生效。
+    delay: Number(localStorage.getItem('sc.aiDelay') || 5000),
   };
+  /** 别人打出牌后等 AI 决定碰杠的时间。只是给人看清刚打出的牌，不算进每手的 5 秒。 */
+  const CLAIM_DELAY = 500;
 
   let match;
   let round;
   let trainer;
   let timer = null;
+  let ticker = null;
   let settled = false;
 
   function newMatch() {
@@ -27,7 +31,7 @@
   }
 
   function newRound() {
-    clearTimeout(timer);
+    stopTimers();
     round = match.newRound();
     trainer = new Trainer({ seat: HUMAN });
     settled = false;
@@ -35,9 +39,24 @@
     step();
   }
 
-  function later(fn) {
+  function stopTimers() {
     clearTimeout(timer);
-    timer = setTimeout(() => { act(fn); }, settings.delay);
+    clearInterval(ticker);
+    timer = ticker = null;
+  }
+
+  /**
+   * 延时 ms 毫秒后替 AI 行动。给了 label 就在状态栏显示倒计时，例如“下家思考中…… 4 秒”。
+   */
+  function later(fn, ms = settings.delay, label = null) {
+    stopTimers();
+    const due = Date.now() + ms;
+    if (label) {
+      const tick = () => setStatus(`${label} ${Math.max(1, Math.ceil((due - Date.now()) / 1000))} 秒`);
+      tick();
+      if (ms >= 1000) ticker = setInterval(tick, 250);
+    }
+    timer = setTimeout(() => { stopTimers(); act(fn); }, ms);
   }
 
   /** 执行一个会改变局面的操作，然后继续行牌。规则层报错时显示出来，不让界面卡住。 */
@@ -73,11 +92,10 @@
       const opts = round.claimOptions();
       if (opts[HUMAN]) return showClaim(opts[HUMAN]);
       setStatus(`${UI.SEAT_NAMES[round.lastDiscard.seat]}打出 ${Tiles.tileName(round.lastDiscard.tile)}，等待碰杠……`);
-      return later(() => round.resolveClaims(AI.claimChoices(round, [HUMAN])));
+      return later(() => round.resolveClaims(AI.claimChoices(round, [HUMAN])), CLAIM_DELAY);
     }
     if (round.current === HUMAN) return showTurn();
-    setStatus(`${UI.SEAT_NAMES[round.current]}思考中……`);
-    later(() => AI.playTurn(round, round.current));
+    later(() => AI.playTurn(round, round.current), settings.delay, `${UI.SEAT_NAMES[round.current]}思考中……`);
   }
 
   // ---------- 渲染 ----------
@@ -203,7 +221,7 @@
     });
     delay.addEventListener('change', () => {
       settings.delay = Number(delay.value);
-      localStorage.setItem('sc.delay', delay.value);
+      localStorage.setItem('sc.aiDelay', delay.value);
     });
     $('btn-new').addEventListener('click', () => {
       if (confirm('重新开始对局？累计分数会清零。')) newMatch();

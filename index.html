@@ -11,11 +11,12 @@
     <h1>舒城麻将<small>训练版 · 只能自摸 · 不能吃</small></h1>
     <label><input type="checkbox" id="opt-hint"> 实时提示</label>
     <label><input type="checkbox" id="opt-reveal"> 显示 AI 手牌</label>
-    <label>AI 速度
+    <label>AI 每手用时
       <select id="opt-delay">
-        <option value="150">快</option>
-        <option value="600">中</option>
-        <option value="1200">慢</option>
+        <option value="5000">5 秒</option>
+        <option value="3000">3 秒</option>
+        <option value="1000">1 秒</option>
+        <option value="300">快速</option>
       </select>
     </label>
     <button type="button" id="btn-new">重新开始</button>
