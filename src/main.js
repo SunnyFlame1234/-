@@ -25,11 +25,12 @@
   let ticker = null;
   let settled = false;
   /** 整场对局累计的出牌正确率（每局的 Trainer 只管本局）。 */
-  let totals = { rounds: 0, correct: 0, total: 0 };
+  const emptyTotals = () => ({ rounds: 0, correct: 0, total: 0, decisionCorrect: 0, decisionTotal: 0 });
+  let totals = emptyTotals();
 
   function newMatch() {
     match = new Game.Match({ startDealer: HUMAN });
-    totals = { rounds: 0, correct: 0, total: 0 };
+    totals = emptyTotals();
     newRound();
   }
 
@@ -89,6 +90,8 @@
         totals.rounds++;
         totals.correct += s.correct;
         totals.total += s.total;
+        totals.decisionCorrect += s.decisions.correct;
+        totals.decisionTotal += s.decisions.total;
         render();
       }
       setStatus(round.result.type === 'win' ? '本局结束' : '流局');
@@ -159,15 +162,17 @@
   function showTurn() {
     const opt = round.turnOptions();
     const buttons = [];
+    // 先记录决定（与 AI 推荐对比），再执行。
+    const decide = (chosen, fn) => () => act(() => { trainer.recordDecision(round, chosen); fn(); });
     if (opt.win) {
-      buttons.push(button(`自摸（${opt.win.name}，${opt.score.payText}）`, () => act(() => round.declareWin(HUMAN)), 'primary'));
+      buttons.push(button(`自摸（${opt.win.name}，${opt.score.payText}）`, decide({ type: 'win' }, () => round.declareWin(HUMAN)), 'primary'));
     }
     if (opt.fourJokerKong) {
-      buttons.push(button('4 癞子杠：取上层 8 张', () => act(() => round.fourJokerKong(HUMAN, 'top')), 'special'));
-      buttons.push(button('4 癞子杠：取下层 8 张', () => act(() => round.fourJokerKong(HUMAN, 'bottom')), 'special'));
+      buttons.push(button('4 癞子杠：取上层 8 张', decide({ type: 'fourJokerKong' }, () => round.fourJokerKong(HUMAN, 'top')), 'special'));
+      buttons.push(button('4 癞子杠：取下层 8 张', decide({ type: 'fourJokerKong' }, () => round.fourJokerKong(HUMAN, 'bottom')), 'special'));
     }
-    for (const k of opt.concealedKongs) buttons.push(button(`暗杠 ${Tiles.tileName(k)}`, () => act(() => round.concealedKong(HUMAN, k))));
-    for (const k of opt.addKongs) buttons.push(button(`补杠 ${Tiles.tileName(k)}`, () => act(() => round.addKong(HUMAN, k))));
+    for (const k of opt.concealedKongs) buttons.push(button(`暗杠 ${Tiles.tileName(k)}`, decide({ type: 'concealedKong', key: k }, () => round.concealedKong(HUMAN, k))));
+    for (const k of opt.addKongs) buttons.push(button(`补杠 ${Tiles.tileName(k)}`, decide({ type: 'addKong', key: k }, () => round.addKong(HUMAN, k))));
     $('actions').replaceChildren(...buttons);
 
     const src = round.lastDraw.source;
@@ -195,6 +200,7 @@
     const choose = c => act(() => {
       const choices = AI.claimChoices(round, [HUMAN]);
       choices[HUMAN] = c;
+      trainer.recordDecision(round, { type: c });
       round.resolveClaims(choices);
     });
     const buttons = [button(`碰 ${Tiles.tileName(tile)}`, () => choose('pung'), 'primary')];

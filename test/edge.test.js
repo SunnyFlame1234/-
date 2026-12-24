@@ -86,3 +86,43 @@ test('打出的癞子按普通牌处理：红中代癞子牌面，手里两张�
   assert.equal(round.players[1].melds[0].tile, 'w4');
   assert.equal(round.current, 1);
 });
+
+function pungRound(claimerHand) {
+  const ctx = Tiles.makeContext('t9');
+  const round = new G.Round({ dealer: 0, rng: seeded(7), dice: [3, 5], rollDice: () => [1, 2] });
+  round.ctx = ctx;
+  for (let s = 0; s < 4; s++) { round.players[s].hand = FILLER.slice(); round.players[s].melds = []; }
+  round.players[1].hand = claimerHand;
+  round.players[0].hand.push('b2');
+  round.beginTurn(0, { tile: 'b2', source: 'wall' });
+  round.kongChain = 0;
+  round.discard(0, 'b2');
+  round.resolveClaims({ 1: 'pung' });
+  return round;
+}
+
+test('碰牌后可以马上暗杠（用户确认）：不能自摸，暗杠后杠后补牌，连杠计 1', () => {
+  const round = pungRound(['b2', 'b2', 'w5', 'w5', 'w5', 'w5', ...FILLER.slice(0, 7)]);
+  const opt = round.turnOptions();
+  assert.equal(opt.seat, 1);
+  assert.equal(opt.win, null);
+  assert.equal(opt.fourJokerKong, false);
+  assert.deepEqual(opt.concealedKongs, ['w5']);
+  assert.deepEqual(opt.addKongs, []);
+  round.concealedKong(1, 'w5');
+  assert.equal(round.current, 1);
+  assert.equal(round.lastDraw.source, 'replacement');
+  assert.equal(round.kongChain, 1);
+  assert.equal(round.players[1].melds.length, 2);
+});
+
+test('碰牌后可以马上补杠：手里第 4 张补到刚碰的牌上，按明杠计', () => {
+  const round = pungRound(['b2', 'b2', 'b2', ...FILLER.slice(0, 10)]);
+  assert.deepEqual(round.turnOptions().addKongs, ['b2']);
+  round.addKong(1, 'b2');
+  const m = round.players[1].melds[0];
+  assert.equal(m.kind, 'kong');
+  assert.equal(m.added, true);
+  assert.equal(m.concealed, false);
+  assert.equal(round.lastDraw.source, 'replacement');
+});

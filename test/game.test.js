@@ -80,7 +80,7 @@ test('不能点炮：听 5 筒单吊，别人打出 5 筒不能胡，也没有�
   assert.equal(round.turnOptions().win, null);
 });
 
-test('碰：碰后只能出牌，然后轮到碰牌者的下家', () => {
+test('碰：碰后不能自摸，没有可杠的牌就出牌，然后轮到碰牌者的下家', () => {
   const round = makeRound({ hands: { 2: ['b5', 'b5', ...FILLER.slice(2)] }, draw: 'b5' });
   round.discard(0, 'b5');
   round.resolveClaims({ 2: 'pung' });

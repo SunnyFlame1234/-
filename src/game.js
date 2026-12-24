@@ -99,25 +99,30 @@
       if (this.phase !== 'turn' || seat !== this.current) throw new Error(`现在不是座位 ${seat} 行动`);
     }
 
-    /** 当前玩家摸牌后能做什么。碰牌后只能出牌。 */
+    /**
+     * 当前玩家摸牌后能做什么。
+     * 碰牌后没有摸牌，不能自摸，也不能发动 4 癞子杠；但可以马上暗杠或补杠（用户确认，需求文档 2.6）。
+     */
     turnOptions() {
       if (this.result || this.phase !== 'turn') return null;
       const seat = this.current;
       const { hand, melds } = this.players[seat];
       const discards = [...new Set(hand)];
-      if (this.discardOnly) return { seat, win: null, score: null, concealedKongs: [], addKongs: [], fourJokerKong: false, discards };
+      const keys = [...new Set(hand.filter(t => !Tiles.isJoker(t, this.ctx)).map(t => keyOf(t, this.ctx)))];
+      const concealedKongs = keys.filter(k => materialCount(hand, k, this.ctx) === 4);
+      const addKongs = melds.filter(m => m.kind === 'pung' && materialCount(hand, m.tile, this.ctx) > 0).map(m => m.tile);
+      if (this.discardOnly) return { seat, win: null, score: null, concealedKongs, addKongs, fourJokerKong: false, discards };
 
       const win = WinCheck.evaluateWin({ concealed: hand, melds, winTile: this.lastDraw.tile, ctx: this.ctx });
       const score = win
         ? Scoring.scoreWin({ win, melds, dealerStreak: this.dealerStreak, winnerIsDealer: seat === this.dealer, kongChain: this.kongChain })
         : null;
-      const keys = [...new Set(hand.filter(t => !Tiles.isJoker(t, this.ctx)).map(t => keyOf(t, this.ctx)))];
       return {
         seat,
         win,
         score,
-        concealedKongs: keys.filter(k => materialCount(hand, k, this.ctx) === 4),
-        addKongs: melds.filter(m => m.kind === 'pung' && materialCount(hand, m.tile, this.ctx) > 0).map(m => m.tile),
+        concealedKongs,
+        addKongs,
         fourJokerKong: FourJoker.canDeclareFourJokerKong({ concealed: hand, melds, ctx: this.ctx }),
         discards,
       };

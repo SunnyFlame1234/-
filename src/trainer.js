@@ -10,10 +10,20 @@
 })(typeof self !== 'undefined' ? self : globalThis, function (Tiles, AI) {
   'use strict';
 
+  const DECISION_NAMES = {
+    pung: '碰', kong: '明杠', pass: '过', win: '自摸', fourJokerKong: '4 癞子杠',
+    addKong: '补杠', concealedKong: '暗杠', discard: '不杠，直接出牌',
+  };
+
+  function decisionText(d) {
+    return DECISION_NAMES[d.type] + (d.key ? ' ' + Tiles.tileName(d.key) : '');
+  }
+
   class Trainer {
     constructor({ seat = 0 } = {}) {
       this.seat = seat;
       this.entries = [];
+      this.decisions = [];
     }
 
     /** 实时提示：现在该打哪张，以及前几种打法的对比。 */
@@ -54,8 +64,41 @@
       return entry;
     }
 
+    /**
+     * 在执行操作之前调用，记录碰/杠/过、自摸、暗杠、补杠、4 癞子杠这类决定，与 AI 推荐对比。
+     * 单独统计为"决策正确率"，不并入出牌正确率。
+     * 轮到自己时只有存在自摸/杠/4 癞子杠选项才记录（此时直接出牌也算一次"不杠"的决定）；
+     * 别人出牌后只有自己能碰杠时才记录。
+     * @param {{type: 'pung'|'kong'|'pass'|'win'|'fourJokerKong'|'addKong'|'concealedKong'|'discard', key?: string}} chosen
+     * @returns {object|null} 记录的条目；没有可选决定时返回 null
+     */
+    recordDecision(round, chosen) {
+      let recommended;
+      if (round.phase === 'claim') {
+        if (!round.claimOptions()[this.seat]) return null;
+        recommended = { type: AI.chooseClaim(round, this.seat) };
+      } else {
+        if (round.current !== this.seat || round.phase !== 'turn') throw new Error('现在不是训练玩家行动');
+        const opt = round.turnOptions();
+        if (!(opt.win || opt.fourJokerKong || opt.concealedKongs.length || opt.addKongs.length)) return null;
+        const a = AI.chooseTurnAction(round, this.seat);
+        recommended = a.key ? { type: a.type, key: a.key } : { type: a.type };
+      }
+      const correct = chosen.type === recommended.type && (!recommended.key || recommended.key === chosen.key);
+      const entry = {
+        index: this.decisions.length + 1,
+        chosen: decisionText(chosen),
+        recommended: decisionText(recommended),
+        correct,
+        reason: correct ? '与推荐一致' : `推荐${decisionText(recommended)}`,
+      };
+      this.decisions.push(entry);
+      return entry;
+    }
+
     /** 记录并出牌。 */
     discard(round, tile) {
+      this.recordDecision(round, { type: 'discard' });
       const entry = this.recordDiscard(round, tile);
       round.discard(this.seat, tile);
       return entry;
@@ -64,11 +107,17 @@
     summary() {
       const total = this.entries.length;
       const correct = this.entries.filter(e => e.correct).length;
-      return { total, correct, accuracy: total ? correct / total : null, entries: this.entries.slice() };
+      const dTotal = this.decisions.length;
+      const dCorrect = this.decisions.filter(e => e.correct).length;
+      return {
+        total, correct, accuracy: total ? correct / total : null, entries: this.entries.slice(),
+        decisions: { total: dTotal, correct: dCorrect, accuracy: dTotal ? dCorrect / dTotal : null, entries: this.decisions.slice() },
+      };
     }
 
     reset() {
       this.entries = [];
+      this.decisions = [];
     }
   }
 

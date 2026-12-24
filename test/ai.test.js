@@ -176,3 +176,35 @@ test('四家 AI 整局：每局都能结束，牌数守恒，有人胡牌，训�
   assert.ok(wins >= 10, `30 局只有 ${wins} 局胡牌`);
   assert.ok(Date.now() - start < 20000, `耗时 ${Date.now() - start} ms`);
 });
+test('训练：碰杠/自摸决策单独统计，不并入出牌正确率', () => {
+  // 轮到自己能胡，却选择出牌：决策记错；出牌本身照常统计。
+  const win = makeRound({ hands: { 0: [...READY, 'b7', 'b8', 'b9', 'b5'] }, draw: 'b5' });
+  const t1 = new Trainer({ seat: 0 });
+  t1.discard(win, 'b5');
+  let s = t1.summary();
+  assert.equal(s.total, 1);
+  assert.equal(s.decisions.total, 1);
+  assert.equal(s.decisions.correct, 0);
+  assert.equal(s.decisions.entries[0].recommended, '自摸');
+
+  // 没有任何特殊选项时出牌不记决策。
+  const plain = makeRound({ hands: { 0: [...READY, 'b7', 'b8', 'b5', 'w9'] }, draw: 'b1' });
+  const t2 = new Trainer({ seat: 0 });
+  t2.discard(plain, 'w9');
+  assert.equal(t2.summary().decisions.total, 0);
+
+  // 别人出牌后的碰/过：与 AI.chooseClaim 对比。
+  const r = makeRound({ hands: { 1: [...READY, 'b5', 'b5', 'b8', 'w9'] }, draw: 'b5' });
+  r.discard(0, 'b5');
+  const t3 = new Trainer({ seat: 1 });
+  assert.equal(t3.recordDecision(r, { type: 'pung' }).correct, true);
+  assert.equal(t3.recordDecision(r, { type: 'pass' }).correct, false);
+  assert.equal(new Trainer({ seat: 3 }).recordDecision(r, { type: 'pass' }), null);
+  s = t3.summary();
+  assert.deepEqual([s.decisions.correct, s.decisions.total, s.total], [1, 2, 0]);
+
+  // 暗杠：杠的牌要对上。
+  const kong = makeRound({ hands: { 0: ['b2', 'b2', 'b2', ...READY, 'b5'] }, draw: 'b2' });
+  const t4 = new Trainer({ seat: 0 });
+  assert.equal(t4.recordDecision(kong, { type: 'concealedKong', key: 'b2' }).correct, true);
+});

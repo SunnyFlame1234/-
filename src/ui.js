@@ -240,6 +240,23 @@
           el('td', { text: e.correct ? '✓' : '✗' }),
           el('td', { text: e.reason }))))));
     }
+    const d = summary.decisions;
+    if (d) {
+      parts.push(el('h3', { text: `碰杠/自摸决策正确率：${d.correct} / ${d.total}（${pct(d.accuracy)}）` }));
+      if (totals) {
+        parts.push(el('p', { text: `本次对局累计：${totals.decisionCorrect} / ${totals.decisionTotal}（${pct(totals.decisionTotal ? totals.decisionCorrect / totals.decisionTotal : null)}）` }));
+      }
+      if (d.entries.length) {
+        parts.push(el('table', { class: 'review' },
+          el('thead', {}, el('tr', {}, ['#', '你的决定', '推荐', '', '理由'].map(h => el('th', { text: h })))),
+          el('tbody', {}, d.entries.map(e => el('tr', { class: e.correct ? 'ok' : 'bad' },
+            el('td', { text: e.index }),
+            el('td', { text: e.chosen }),
+            el('td', { text: e.recommended }),
+            el('td', { text: e.correct ? '✓' : '✗' }),
+            el('td', { text: e.reason }))))));
+      }
+    }
     parts.push(el('button', { class: 'primary', type: 'button', onclick: onNext, text: '下一局' }));
     root.replaceChildren(...parts);
     root.hidden = false;
