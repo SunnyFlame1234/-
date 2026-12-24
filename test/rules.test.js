@@ -78,14 +78,35 @@ test('4 张癞子在手时判断不会卡顿', () => {
 test('计分：加分先进底数，连杠倍数替代 ×4', () => {
   const kaZhang = { name: '卡张', baseScore: 2 };
   const melds = [{ kind: 'kong', tile: 'w5', concealed: false }, { kind: 'kong', tile: 'b1', concealed: true }];
-  const totals = [0, 1, 2, 3].map(kongChain => Scoring.scoreWin({ win: kaZhang, melds, dealerStreak: 1, kongChain }).total);
+  const pays = [0, 1, 2, 3].map(kongChain => Scoring.scoreWin({ win: kaZhang, melds, dealerStreak: 1, winnerIsDealer: true, kongChain }).dealerPays);
   // 底数 = 2 + 明杠 1 + 暗杠 2 + 连庄 1 = 6
-  assert.deepEqual(totals, [6, 24, 48, 72]);
-  assert.equal(Scoring.scoreWin({ win: kaZhang, dealerStreak: 3, kongChain: 1 }).total, 20);
+  assert.deepEqual(pays, [6, 24, 48, 72]);
+  assert.equal(Scoring.scoreWin({ win: kaZhang, dealerStreak: 3, winnerIsDealer: true, kongChain: 1 }).dealerPays, 20);
 });
 
-test('结算：三家各付，赢家得 3 份', () => {
-  assert.deepEqual(Scoring.settleSelfDraw(2, 24), [-24, -24, 72, -24]);
+test('计分：庄家自摸，三家都加连庄分（需求文档 9.3 例 1）', () => {
+  const kaZhang = { name: '卡张', baseScore: 2 };
+  const melds = [{ kind: 'kong', tile: 'w5', concealed: false }, { kind: 'kong', tile: 'b1', concealed: true }];
+  const s = Scoring.scoreWin({ win: kaZhang, melds, dealerStreak: 1, winnerIsDealer: true, kongChain: 1 });
+  assert.deepEqual([s.dealerPays, s.othersPay, s.total], [24, 24, 72]);
+  assert.deepEqual(Scoring.settleSelfDraw(2, 2, s), [-24, -24, 72, -24]);
+});
+
+test('计分：闲家自摸，连庄分只加在庄家的付款上（需求文档 9.3 例 2）', () => {
+  const kaZhang = { name: '卡张', baseScore: 2 };
+  const melds = [{ kind: 'kong', tile: 'w5', concealed: false }, { kind: 'kong', tile: 'b1', concealed: true }];
+  const s = Scoring.scoreWin({ win: kaZhang, melds, dealerStreak: 2, winnerIsDealer: false, kongChain: 1 });
+  // 庄家 (2 + 1 + 2 + 2) × 4 = 28，另两家 (2 + 1 + 2) × 4 = 20
+  assert.deepEqual([s.dealerPays, s.othersPay, s.total], [28, 20, 68]);
+  assert.deepEqual(Scoring.settleSelfDraw(0, 3, s), [68, -20, -20, -28]);
+  assert.match(s.payText, /庄家付 28，另两家各付 20，共得 68/);
+});
+
+test('计分：必须说明赢家是不是庄家，结算的庄家要和计分一致', () => {
+  const win = { name: '鸡胡', baseScore: 1 };
+  assert.throws(() => Scoring.scoreWin({ win, dealerStreak: 1 }), /winnerIsDealer/);
+  const s = Scoring.scoreWin({ win, dealerStreak: 1, winnerIsDealer: false });
+  assert.throws(() => Scoring.settleSelfDraw(1, 1, s), /不一致/);
   assert.deepEqual(Scoring.settleDrawnGame(), [0, 0, 0, 0]);
 });
 
@@ -94,20 +115,21 @@ test('4 癞子杠：取的牌能胡按 ×8，暗杠 +2 计入底数', () => {
   const concealed = ['t4', 't4', 't4', 't4', ...BASE, 'b7', 'b8', 'b9', 'b5'];
   assert.equal(FourJoker.canDeclareFourJokerKong({ concealed, ctx }), true);
   const r = FourJoker.resolveFourJokerKong({
-    concealed, ctx, dealerStreak: 1,
+    concealed, ctx, dealerStreak: 1, winnerIsDealer: true,
     drawnTiles: ['w9', 't1', 't2', 'b1', 'b5', 't7', 'w8', 'b2'],
   });
   assert.equal(r.outcome, 'win');
   assert.equal(r.winTile, 'b5');
   assert.equal(r.index, 4);
   // (单吊 1 + 暗杠 2 + 连庄 1) × 8
-  assert.equal(r.score.total, 32);
+  assert.equal(r.score.dealerPays, 32);
+  assert.equal(r.score.total, 96);
 });
 
 test('4 癞子杠：取的牌都不能胡则流局', () => {
   const ctx = Tiles.makeContext('t4');
   const concealed = ['t4', 't4', 't4', 't4', ...BASE, 'b7', 'b8', 'b9', 'b5'];
-  const r = FourJoker.resolveFourJokerKong({ concealed, ctx, drawnTiles: ['w9', 't1', 't2', 'b1', 'b6', 't7', 'w8', 'b2'] });
+  const r = FourJoker.resolveFourJokerKong({ concealed, ctx, winnerIsDealer: true, drawnTiles: ['w9', 't1', 't2', 'b1', 'b6', 't7', 'w8', 'b2'] });
   assert.equal(r.outcome, 'drawnGame');
 });
 

@@ -42,11 +42,14 @@
     hand.splice(i, 1);
   }
 
-  /** 一局结束后的庄家：庄家胡或流局继续坐庄、连庄数 +1；闲家胡由庄家的下家接庄，回到第 1 庄。 */
+  /**
+   * 一局结束后的庄家：只有庄家自己胡才连庄（连庄数 +1）；闲家胡或流局都由庄家的下家接庄，回到第 1 庄
+   * （需求文档 2.5 第 2 条）。
+   */
   function nextDealerState({ dealer, dealerStreak }, result) {
     if (!result) throw new Error('本局还没结束');
-    if (result.type === 'win' && result.winner !== dealer) return { dealer: next(dealer), dealerStreak: 1 };
-    return { dealer, dealerStreak: dealerStreak + 1 };
+    if (result.type === 'win' && result.winner === dealer) return { dealer, dealerStreak: dealerStreak + 1 };
+    return { dealer: next(dealer), dealerStreak: 1 };
   }
 
   class Round {
@@ -105,7 +108,9 @@
       if (this.discardOnly) return { seat, win: null, score: null, concealedKongs: [], addKongs: [], fourJokerKong: false, discards };
 
       const win = WinCheck.evaluateWin({ concealed: hand, melds, winTile: this.lastDraw.tile, ctx: this.ctx });
-      const score = win ? Scoring.scoreWin({ win, melds, dealerStreak: this.dealerStreak, kongChain: this.kongChain }) : null;
+      const score = win
+        ? Scoring.scoreWin({ win, melds, dealerStreak: this.dealerStreak, winnerIsDealer: seat === this.dealer, kongChain: this.kongChain })
+        : null;
       const keys = [...new Set(hand.filter(t => !Tiles.isJoker(t, this.ctx)).map(t => keyOf(t, this.ctx)))];
       return {
         seat,
@@ -132,7 +137,7 @@
         kongChain,
         win: opt.win,
         score: opt.score,
-        deltas: Scoring.settleSelfDraw(seat, opt.score.total),
+        deltas: Scoring.settleSelfDraw(seat, this.dealer, opt.score),
       });
     }
 
@@ -246,7 +251,8 @@
       this.events.push({ type: 'fourJokerKong', seat, layer, tiles: drawn });
       if (!drawn.length) return this.finishDrawn('wallExhausted', '牌墙已空，4 癞子杠没有牌可取，流局');
       const r = FourJoker.resolveFourJokerKong({
-        concealed: p.hand, melds: p.melds, ctx: this.ctx, drawnTiles: drawn, dealerStreak: this.dealerStreak,
+        concealed: p.hand, melds: p.melds, ctx: this.ctx, drawnTiles: drawn,
+        dealerStreak: this.dealerStreak, winnerIsDealer: seat === this.dealer,
       });
       p.hand = p.hand.filter(t => !Tiles.isJoker(t, this.ctx));
       p.melds = r.melds;
@@ -255,7 +261,7 @@
       return this.finish({
         type: 'win', winner: seat, winTile: r.winTile, source: 'fourJokerKong', kongChain: this.kongChain + 1,
         fourJokerKong: true, drawnTiles: drawn, win: r.win, score: r.score,
-        deltas: Scoring.settleSelfDraw(seat, r.score.total),
+        deltas: Scoring.settleSelfDraw(seat, this.dealer, r.score),
       });
     }
 

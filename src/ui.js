@@ -99,7 +99,7 @@
       case 'fourJokerKong':
         return `${n(e.seat)}发动 4 癞子杠，取${e.layer === 'top' ? '上' : '下'}层 ${e.tiles.length} 张：${tileList(e.tiles, round.ctx)}`;
       // 结束事件是 {type: 'end', ...result}，type 被结果覆盖成 'win' 或 'drawn'。
-      case 'win': return `${n(e.winner)}自摸 ${name(e.winTile)}，每家付 ${e.score.total}`;
+      case 'win': return `${n(e.winner)}自摸 ${name(e.winTile)}，${e.score.payText}`;
       case 'drawn': return `流局：${e.message}`;
       default: return null;
     }

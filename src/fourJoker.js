@@ -31,9 +31,10 @@
    * @param {{joker: string}} p.ctx
    * @param {string[]} p.drawnTiles 从牌墙上层或下层取出的牌，正常为 8 张，牌墙不足时为剩下的全部
    * @param {number} [p.dealerStreak]
+   * @param {boolean} p.winnerIsDealer 发动的人是不是庄家（决定连庄加分加在谁的付款上）
    * @returns {{outcome: 'win', winTile, index, win, score, melds} | {outcome: 'drawnGame', melds, reason}}
    */
-  function resolveFourJokerKong({ concealed, melds = [], ctx, drawnTiles, dealerStreak = 1 }) {
+  function resolveFourJokerKong({ concealed, melds = [], ctx, drawnTiles, dealerStreak = 1, winnerIsDealer }) {
     if (!canDeclareFourJokerKong({ concealed, melds, ctx })) throw new Error('手里没有 4 张癞子，不能发动 4 癞子杠');
     if (!Array.isArray(drawnTiles) || drawnTiles.length === 0 || drawnTiles.length > EIGHT) {
       throw new Error(`4 癞子杠应取 1–${EIGHT} 张牌，实际 ${drawnTiles && drawnTiles.length}`);
@@ -46,7 +47,7 @@
     drawnTiles.forEach((tile, index) => {
       const win = WinCheck.evaluateWin({ concealed: [...rest, tile], melds: kongMelds, winTile: tile, ctx });
       if (!win) return;
-      const score = Scoring.scoreWin({ win, melds: kongMelds, dealerStreak, fourJokerKong: true });
+      const score = Scoring.scoreWin({ win, melds: kongMelds, dealerStreak, winnerIsDealer, fourJokerKong: true });
       if (!best || score.total > best.score.total) best = { outcome: 'win', winTile: tile, index, win, score, melds: kongMelds };
     });
     return best || { outcome: 'drawnGame', melds: kongMelds, reason: '4 癞子杠取的牌都不能胡，流局' };

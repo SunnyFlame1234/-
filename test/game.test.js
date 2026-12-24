@@ -14,9 +14,9 @@ function seeded(seed) {
 }
 
 /** 开一局，然后把癞子、各家手牌换成测试指定的牌，轮到 turn 刚摸到 draw。 */
-function makeRound({ hands = {}, turn = 0, draw, dice = [[1, 2]], melds = {}, ctx = CTX, dealerStreak = 1 } = {}) {
+function makeRound({ hands = {}, turn = 0, draw, dice = [[1, 2]], melds = {}, ctx = CTX, dealer = 0, dealerStreak = 1 } = {}) {
   const queue = dice.slice();
-  const round = new G.Round({ dealer: 0, dealerStreak, rng: seeded(11), dice: [3, 5], rollDice: () => queue.shift() || [1, 2] });
+  const round = new G.Round({ dealer, dealerStreak, rng: seeded(11), dice: [3, 5], rollDice: () => queue.shift() || [1, 2] });
   round.ctx = ctx;
   for (let s = 0; s < 4; s++) {
     round.players[s].hand = (hands[s] || FILLER).slice();
@@ -96,7 +96,7 @@ test('碰：碰后只能出牌，然后轮到碰牌者的下家', () => {
   assert.equal(round.current, 3);
 });
 
-test('明杠后杠上开花 ×4：从末尾倒数补牌，卡张 (2 + 明杠 1 + 连庄 1) × 4', () => {
+test('明杠后杠上开花 ×4（闲家胡）：庄家付 (2 + 明杠 1 + 连庄 1) × 4，另两家付 (2 + 1) × 4', () => {
   const hand1 = ['w1', 'w1', 'w1', 'w4', 'w5', 'w6', 't1', 't2', 't3', 'b5', 'b5', 'b7', 'b9'];
   const round = makeRound({ hands: { 1: hand1 }, draw: 'w1', dice: [[1, 2]] });
   setFromTail(round, 3, 'b8');
@@ -109,8 +109,22 @@ test('明杠后杠上开花 ×4：从末尾倒数补牌，卡张 (2 + 明杠 1 +
   const r = round.declareWin(1);
   assert.equal(r.win.type, 'kaZhang');
   assert.equal(r.score.multiplier, 4);
-  assert.equal(r.score.total, 16);
-  assert.deepEqual(r.deltas, [-16, 48, -16, -16]);
+  assert.deepEqual([r.score.dealerPays, r.score.othersPay, r.score.total], [16, 12, 40]);
+  assert.deepEqual(r.deltas, [-16, 40, -12, -12]);
+});
+
+test('对手第 2 庄时闲家杠开：只有庄家多付连庄分，赢家自己不按第 2 庄算', () => {
+  // 用户实测的情形：庄家是对家（座位 2）第 2 庄，座位 1 明杠后杠上开花。
+  const hand1 = ['w1', 'w1', 'w1', 'w4', 'w5', 'w6', 't1', 't2', 't3', 'b5', 'b5', 'b7', 'b9'];
+  const round = makeRound({ hands: { 1: hand1 }, draw: 'w1', dealer: 2, dealerStreak: 2 });
+  setFromTail(round, 3, 'b8');
+  round.discard(0, 'w1');
+  round.resolveClaims({ 1: 'kong' });
+  const r = round.declareWin(1);
+  // 庄家 (2 + 1 + 2) × 4 = 20；另两家 (2 + 1) × 4 = 12
+  assert.deepEqual([r.score.dealerPays, r.score.othersPay, r.score.total], [20, 12, 44]);
+  assert.deepEqual(r.deltas, [-12, 44, -20, -12]);
+  assert.equal(r.deltas.reduce((a, b) => a + b, 0), 0);
 });
 
 test('两连杠开花 ×8：连续两个暗杠，(单吊 1 + 暗杠 4 + 连庄 1) × 8', () => {
@@ -124,7 +138,8 @@ test('两连杠开花 ×8：连续两个暗杠，(单吊 1 + 暗杠 4 + 连庄 1
   assert.equal(round.kongChain, 2);
   const r = round.declareWin(0);
   assert.equal(r.score.multiplier, 8);
-  assert.equal(r.score.total, 48);
+  assert.equal(r.score.dealerPays, 48);
+  assert.deepEqual(r.deltas, [144, -48, -48, -48]);
 });
 
 test('三连杠开花 ×12：(单吊 1 + 暗杠 6 + 连庄 1) × 12', () => {
@@ -138,7 +153,8 @@ test('三连杠开花 ×12：(单吊 1 + 暗杠 6 + 连庄 1) × 12', () => {
   const r = round.declareWin(0);
   assert.equal(r.kongChain, 3);
   assert.equal(r.score.multiplier, 12);
-  assert.equal(r.score.total, 96);
+  assert.equal(r.score.dealerPays, 96);
+  assert.equal(r.score.total, 288);
 });
 
 test('补杠：碰过的牌摸到第 4 张可以补杠，按明杠 +1', () => {
@@ -150,7 +166,7 @@ test('补杠：碰过的牌摸到第 4 张可以补杠，按明杠 +1', () => {
   const meld = round.players[0].melds[0];
   assert.deepEqual([meld.kind, meld.added, meld.concealed, meld.tiles.length], ['kong', true, false, 4]);
   const r = round.declareWin(0);
-  assert.equal(r.score.total, (1 + 1 + 1) * 4);
+  assert.equal(r.score.dealerPays, (1 + 1 + 1) * 4);
 });
 
 test('连杠计数：开杠后出牌换人就清零', () => {
@@ -199,7 +215,7 @@ test('4 癞子杠：选上层取 8 张，有能胡的牌按 ×8 结算', () => {
   assert.equal(r.type, 'win');
   assert.equal(r.winTile, 'b5');
   // (单吊 1 + 暗杠 2 + 连庄 1) × 8
-  assert.equal(r.score.total, 32);
+  assert.equal(r.score.dealerPays, 32);
   assert.deepEqual(r.deltas, [96, -32, -32, -32]);
 });
 
@@ -214,10 +230,11 @@ test('4 癞子杠：选下层取的 8 张都不能胡，流局', () => {
   assert.deepEqual(r.drawnTiles, ['w9', 't1', 't2', 'b1', 'b6', 't7', 'w8', 'b2']);
 });
 
-test('庄家：庄家胡和流局连庄 +1；闲家胡由下家接庄，回到第 1 庄', () => {
+test('庄家：只有庄家胡才连庄 +1；闲家胡或流局由下家接庄，回到第 1 庄', () => {
   const s = { dealer: 1, dealerStreak: 2 };
   assert.deepEqual(G.nextDealerState(s, { type: 'win', winner: 1 }), { dealer: 1, dealerStreak: 3 });
-  assert.deepEqual(G.nextDealerState(s, { type: 'drawn' }), { dealer: 1, dealerStreak: 3 });
+  assert.deepEqual(G.nextDealerState(s, { type: 'drawn' }), { dealer: 2, dealerStreak: 1 });
+  assert.deepEqual(G.nextDealerState({ dealer: 3, dealerStreak: 4 }, { type: 'drawn' }), { dealer: 0, dealerStreak: 1 });
   assert.deepEqual(G.nextDealerState(s, { type: 'win', winner: 0 }), { dealer: 2, dealerStreak: 1 });
   assert.deepEqual(G.nextDealerState({ dealer: 3, dealerStreak: 1 }, { type: 'win', winner: 2 }), { dealer: 0, dealerStreak: 1 });
 });
@@ -231,6 +248,10 @@ test('对局：累计分数，连庄数传给下一局计分', () => {
   assert.equal(r2.dealerStreak, 2);
   r2.finish({ type: 'win', winner: 3, deltas: [-5, -5, -5, 15] });
   assert.deepEqual(match.finishRound(r2), { dealer: 1, dealerStreak: 1, scores: [25, -15, -15, 5] });
+  // 流局：下家接庄，第 1 庄，分数不变
+  const r3 = match.newRound();
+  r3.finish({ type: 'drawn', reason: 'wallExhausted', deltas: [0, 0, 0, 0] });
+  assert.deepEqual(match.finishRound(r3), { dealer: 2, dealerStreak: 1, scores: [25, -15, -15, 5] });
 });
 
 test('随机整局：能胡就胡、能碰杠就碰杠，每局都能结束，112 张牌不多不少', () => {

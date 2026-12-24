@@ -135,7 +135,7 @@
     const opt = round.turnOptions();
     const buttons = [];
     if (opt.win) {
-      buttons.push(button(`自摸（${opt.win.name}，每家付 ${opt.score.total}）`, () => act(() => round.declareWin(HUMAN)), 'primary'));
+      buttons.push(button(`自摸（${opt.win.name}，${opt.score.payText}）`, () => act(() => round.declareWin(HUMAN)), 'primary'));
     }
     if (opt.fourJokerKong) {
       buttons.push(button('4 癞子杠：取上层 8 张', () => act(() => round.fourJokerKong(HUMAN, 'top')), 'special'));
