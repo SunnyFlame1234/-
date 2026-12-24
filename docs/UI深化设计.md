@@ -1,8 +1,8 @@
-# 舒城麻将训练版 · UI 深化设计说明（v2 主题「徽韵」+ 可选「電脳」 · 第 7 轮）
+# 舒城麻将训练版 · UI 深化设计说明（v2 主题「徽韵」+ 可选「電脳」 · 第 8 轮）
 
 > 基线：`SunnyFlame1234/-`（舒城麻将训练版 v2，纯 HTML + CSS + 原生 JS，无构建、无依赖）
 > 只动界面/表现层（`index.html` / `css/style.css` / `src/ui.js` / `src/audio.js` / `src/main.js`），规则层与 `test/` 零改动。
-> 已确认并落地：Q1 桌面优先 · Q2 图形化牌面 · Q3 徽韵墨绿 · **Q4 音效** · **Q5 训练曲线** · **Q7 上家/下家手牌一列竖排 + 中间牌墙放大** · **Q8 新增「電脳」主题（可切换，默认仍为徽韵）** · **第 6 轮（Q7 收尾 + Q8 微调）：侧席牌面侧转 90°、牌墩封顶 30→26px、1001–1240 改单列、電脳主按钮改青底** · **第 7 轮（用户 2026-12-24）：侧席碰杠也侧转 90°、左右席牌架重做（托盘 + 24×33 侧转牌 + 席头横排）、1920×1080 一屏看完手牌（操作区网格化 + 提示横条 + 上家单行）**；Q6（大模型复盘）未确认，默认不做。
+> 已确认并落地：Q1 桌面优先 · Q2 图形化牌面 · Q3 徽韵墨绿 · **Q4 音效** · **Q5 训练曲线** · **Q7 上家/下家手牌一列竖排 + 中间牌墙放大** · **Q8 新增「電脳」主题（可切换，默认仍为徽韵）** · **第 6 轮（Q7 收尾 + Q8 微调）：侧席牌面侧转 90°、牌墩封顶 30→26px、1001–1240 改单列、電脳主按钮改青底** · **第 7 轮（用户 2026-12-24）：侧席碰杠也侧转 90°、左右席牌架重做（托盘 + 24×33 侧转牌 + 席头横排）、1920×1080 一屏看完手牌（操作区网格化 + 提示横条 + 上家单行）** · **第 8 轮（用户 2026-12-24）：「麻将上面点数和实际麻将有些不同，需要修改，如：8条，8筒，7筒」→ 筒 / 条的点数排列与配色按真牌（中文维基「麻雀牌」+ 标准牌图实测 + riichi 牌对照）全部重排，DOT_LAYOUT / BAMBOO_LAYOUT 改为百分比绝对定位，徽韵新增绿点第三色、自检新增排列探针 18 项**；Q6（大模型复盘）未确认，默认不做。
 > 日期：2026-12-24
 
 ---
@@ -13,7 +13,7 @@
 |---|---|---|
 | 1 | 开源基线是**纯前端网页游戏**（不是 Godot 工程），因此照搬规则层、重做表现层是成本最低、回归风险最小的路线。 | 保留 `src/tiles.js / wall.js / winCheck.js / scoring.js / fourJoker.js / game.js / ai.js / trainer.js` 与全部 `test/`，只替换 `index.html`、`css/style.css`、`src/ui.js`。 |
 | 2 | 主题按 **Q3「徽韵墨绿」**：徽墨底、舒席（舒城竹编）绿呢桌面、木框鎏金线、墨玉牌背。所有视觉资产纯 CSS，**0 张图片、0 个外部字体、0 个音频文件**，保持「双击即开、体积小」。 | 直接打开 `index.html` 验收；`style.css` 顶部 `:root` 是全部设计 token。 |
-| 3 | 牌面按 **Q2 全部图形化**：万子＝书法数字 +「萬」；筒子＝蓝/红圆点阵；条子＝竹节阵（1 条为幺鸡剪影）；红中＝朱印「中」。28 种牌面无一张位图。 | 打开 `tools/tiles-gallery.html`；几何/数量由 `node tools/verify-tiles.mjs` 校验（61 张牌面 0 问题）。 |
+| 3 | 牌面按 **Q2 全部图形化**：万子＝书法数字 +「萬」；筒子＝蓝/绿/红三色圆点阵（**第 8 轮按真牌重排**：1 大同心圆、2 上绿下蓝、3 蓝红绿斜线、4 两蓝两绿对角、5 四角+红心、6 上二绿+下四红、7 上三绿斜线+下四红、8 两列四排全蓝、9 三行蓝/红/绿）；条子＝竹节阵（**第 8 轮按真牌重排**：3 上一下二、6 上三下三、7 顶红+中三+下三、8 上「倒 M」下「M」、9 中列三根红，1 条为幺鸡剪影）；红中＝朱印「中」。28 种牌面无一张位图。 | 打开 `tools/tiles-gallery.html`；几何/数量 + 排列/配色 18 项探针由 `node tools/verify-tiles.mjs` 校验（61 张牌面 0 问题、`layout 18/18`）。 |
 | 4 | 按 **Q1 桌面优先**：`1fr + 300px` 侧栏、`max-width 1640`；手牌牌宽按手牌区可用宽度反算，**1280×800 笔记本上 14 张恒排一行**。 | 见 4.7 断点表与 5.2 实测（`laptop1280.handRows: 1`、`rowCounts: [14]`）。 |
 | 5 | **Q4 音效已落地**：新增 `src/audio.js`，用 Web Audio API 现场合成 7 种音效（按钮 / 摸牌 / 落牌 / 碰 / 杠 / 自摸 / 流局），**不引入任何音频文件**；顶栏新增「音效」开关（`sc.sound`，默认开）；首次点击页面后出声，遵守浏览器自动播放策略。 | 点任何按钮或打一张牌即可听到；自检见 `ui-report.json` 的 `audio`（`state: "running"` + 各音效计数）。 |
 | 6 | **Q5 训练曲线已落地**：结算面板新增「训练曲线 · 近 N 局」（SVG 折线：出牌正确率鎏金实线 + 决策正确率米白虚线）、图例与均值、**常错牌型 Top 3** 表（牌型 / 你打过 / 打错 / 正确率 / 当时推荐）与「清空历史」。历史存本机 `sc.history`（最多 30 局，曲线取近 20 局），刷新或重新开始对局都不丢。 | 打完一局看结算面板；自检见 `ui-report.json` 的 `round1Trend / round2Trend / historyAfter1 / historyAfter2 / clearHistory`。 |
@@ -22,6 +22,7 @@
 | 9 | **第 6 轮（Q7 收尾 + Q8 微调）已落地**：① 上家 / 下家手牌**牌面侧转 90°**（真桌朝向，上家顺时针、下家逆时针；碰杠牌仍正放），手牌列高从 462 → **约 347**；② 牌墩上限 **30 → 26px**（1440 宽 26×38），牌桌高度 1184~1207 → **约 1117~1141**；③ **1001–1240 改单列**（桌面三列只在 ≥1241 生效，侧栏落到牌桌下方）；④ 電脳主题主操作按钮（自摸 / 碰杠主按钮 / 结算「下一局」）由金底改**青底深字** `#00e5ff / #06262b`，金色只留给牌背、牌墙、标题等（主按钮不再用金）。 | 桌面 1440 看牌桌；1100×900 看单列；顶栏开「電脳主题」看青色主按钮。自检见 5.2 的 `seatLayout`（`rotate` / `tile 30×22`）、`sideReveal`、`tablet1100`、`primaryBtn` 与截图 `v2-side-rotated.png`、`v2-tablet-1100.png`。 |
 | 10 | **第 7 轮（用户答复「1、需要；2、不接受下滑看手牌，1920×1080 要一屏」）已落地**：① **侧席碰杠也侧转 90°**（推翻 H8），左右席整块重做为「暗玉托盘牌架」——席头横排居中、手牌 24×33 侧转牌装进独立托盘、碰杠小牌 18×25 同样侧转成一列竖排在上、标签横写在上方；② **1920×1080 一屏看完手牌**：新增 `@media (min-width:1241px)` 紧凑段——上家改一行（席头 + 手牌 + 碰杠同行）、操作区改 CSS 网格（状态与按钮同行、提示条横向化压到 1 行）、牌桌/牌池/牌墩内边距与提示条留白收紧；实测 1920×1080 `contentH 1020 ≤ 1080`、`scrollNeeded: false`、手牌底 `831`（旧版 1920×950 文档高 1252、手牌要下滚约 220px）；最坏情况（碰 3 + 明杠 4 + 3 按钮 + 长提示）`contentH 1020`、手牌底 `857` 仍在一屏内。 | 1920×1080 打开 `index.html`（或看 `docs/screenshots/v2-desktop-1920.png`）；侧席看 `v2-side-rotated.png`。自检见 5.2 的 `desktop1920`、`oneScreenStress`、`seatLayout`（视觉 `tile 33×24`）、`sideMelds`（`meldRotate` 矩阵 / `meldTileVisual 25×18` / 3–4 张 1 列）。 |
 | 11 | 规则与训练口径未被改动：`npm test` **64/64**；牌面自检 **61 牌面 0 问题**；无头浏览器自动打完**两局**、控制台 **0 报错**；1440 / 1280 / 1100 / 390 四个视口、1920×1080 与手机结算面板均无横向溢出。 | 见 5.2，可复跑三条命令。 |
+| 12 | **第 8 轮（用户：「麻将上面点数和实际麻将有些不同，需要修改，如：8条，8筒，7筒」）已落地**：① 筒子 1–9 全部按真牌三色（蓝/绿/红）重排——**7 筒**改「上三绿斜线 + 下四红 2×2」（旧版：上 1 红 + 中 3 + 下 3）、**8 筒**改「两列四排全蓝」（旧版蓝红混排 + 旧点径）、**6 筒**改「上二绿 + 下四红」、9 筒改「三行蓝/红/绿」；② 条子 2–9 按真牌重排——**8 条**改「上四倒 M（W）+ 下四 M」（旧版两列四排直竹节）、**6 条**上三下三、**7 条**顶红 + 中三 + 下三、**3 条**上一下二、**9 条**中列三根红；③ 绘制机制由「网格 `gridFace`」改为「百分比绝对定位」（`--x/--y/--d/--w/--h/--rot`，`cqw` 等比），新增 `.dot.green`（徽韵 `#1a8a4c`，電脳并入 `#0b2b22`）与带 `--rot` 旋转的 `.stick`；④ `verify-tiles.mjs` 新增 18 项排列/配色探针，`layout 18/18`。 | 对照 `tools/tiles-gallery.html`；自检 `node tools/verify-tiles.mjs` → `tiles: 61 / faces: 61 / layout: 18/18 / problems: 0 / errors: 0`。详见 S3 第 22 条与 4.3。 |
 
 ---
 
@@ -35,7 +36,7 @@
 | 验证环境 | Windows / Microsoft Edge（Chromium，无头模式 `--headless=new`）/ Node v22.23.4 |
 | 未验证环境 | Firefox、Safari、真实手机触屏、无楷体字体的系统（回落到宋体/明体）、不支持 `cqw` 容器的旧浏览器、**没有 Web Audio 的旧浏览器（音效自动静默，不影响玩法）**、真实扬声器外放的主观音量 |
 | 非 Godot 工程 | 本次任务目标为网页工程，不涉及 Godot 项目配置、`.tscn`、`check_godot_project.py`；对应结论以「不适用」记录，不伪造通过项 |
-| 已确认决策 | Q1 桌面优先；Q2 图形化牌面；Q3 徽韵墨绿；**Q4 音效（需要）**；**Q5 训练曲线（需要）**；**Q7 上家/下家手牌一列竖排 + 尽量加大中间牌墙**；**Q8 新增「電脳」主题（推荐项，纯 CSS 覆盖、顶栏可切换、徽韵原样保留、默认先保持徽韵）** —— 用户 2026-12-24 确认。**第 6 轮三项确认（2026-12-24 18:13）**：① 電脳**不设默认**（保持徽韵）；② 電脳下主按钮**改青底**（是）；③ Q7 三项收尾**都做**（侧席侧转 90°、牌墩上限 26px、1001–1240 改单列）。**第 7 轮两项确认（2026-12-24，晚间）**：④ 侧席**碰杠也要侧转 90°**，且「左右席目前 UI 效果不好，还需要优化」（重做左右席牌架）；⑤ **不接受下滑看手牌**——用户显示器 1920×1080，要求一屏看完（含手牌），不再靠滚动 |
+| 已确认决策 | Q1 桌面优先；Q2 图形化牌面；Q3 徽韵墨绿；**Q4 音效（需要）**；**Q5 训练曲线（需要）**；**Q7 上家/下家手牌一列竖排 + 尽量加大中间牌墙**；**Q8 新增「電脳」主题（推荐项，纯 CSS 覆盖、顶栏可切换、徽韵原样保留、默认先保持徽韵）** —— 用户 2026-12-24 确认。**第 6 轮三项确认（2026-12-24 18:13）**：① 電脳**不设默认**（保持徽韵）；② 電脳下主按钮**改青底**（是）；③ Q7 三项收尾**都做**（侧席侧转 90°、牌墩上限 26px、1001–1240 改单列）。**第 7 轮两项确认（2026-12-24，晚间）**：④ 侧席**碰杠也要侧转 90°**，且「左右席目前 UI 效果不好，还需要优化」（重做左右席牌架）；⑤ **不接受下滑看手牌**——用户显示器 1920×1080，要求一屏看完（含手牌），不再靠滚动。**第 8 轮（2026-12-24，深夜）**：⑥ 用户反馈「麻将上面点数和实际麻将有些不同，需要修改，如：8条，8筒，7筒」→ 筒 / 条点数排列与配色按真牌重排（8 筒按维基标准图与 riichi 牌实测保持「两列四排全蓝」，另列待确认项） |
 
 **显式假设（已按 Q1–Q5、Q7、Q8、第 6 轮收敛）**
 
@@ -77,6 +78,7 @@
 | 19 | 界面只有**一套皮肤**（徽韵：渐变绿呢 + 木框 + 竹编纹 + 墨玉牌背 + 品红推荐），没有可选风格；用户希望参考 `kobalab/Majiang`（電脳麻将）那种黑底 + 纯绿桌 + 白牌 + 金背的暗夜扁平观感（Q8） | 对 `kobalab/Majiang` 公开仓库取色：`dist/img/game.png` 主色 `#205040` 40% / `#081008` / `#f8f8f8` / `#303030` / `#d8b058` / `#881810`；牌背 `pai.gif` 纯金 `#e5b343`；万子数字 `#990000`、牌底白 `#f8f8f8`、灰边 `#707070`；筒子主体 `#041c13`、幺鸡 `#003300`；`board.styl` 牌桌纯色 `#154`、`base.styl` 界面字体 STKaiti/Georgia/Verdana、`0ff` 标当前手番、`0f00` 加分、`f00` 负分；牌宽高比 5:7 | **不改原有样式**，在 `style.css` 末尾加整段 `html[data-theme="denno"]` 覆盖：token 换色 + 组件级去渐变/去纹理/去大圆角/去呼吸动画；顶栏加第 4 个开关 `#opt-theme`（`sc.theme`）；`index.html` 头部内联脚本首屏前读 `sc.theme` 挂 `data-theme` 防闪烁；`main.js` 的 `applyTheme()` 只切属性 | 已核验（`themeDenno`: `tableBg rgb(17,85,68)`、`tableBgImage none`、`bodyBg rgb(0,0,0)`、`infoBg rgb(17,17,17)`、`stackBack rgb(229,179,67)`、`seatNameTurn rgb(0,229,255)`、`boxes` 与徽韵同尺寸；`themePersist` 刷新后仍 denno；`themeOff` 切回徽韵 `tableBg rgb(12,47,36)`） |
 | 20 | 第 5 轮留下的三处「不够好」：① 侧席手牌竖排但字是正的，不像真桌；② 牌墩放大到 30px 后牌桌偏高（1440 宽 1184~1207，900 高屏要滚）；③ 1001–1240 三列硬挤（侧席 100px、牌墩 19px、信息卡 272 宽）；④ 電脳主题里金色同时是牌背与主按钮色，主按钮不突出 | 用户 2026-12-24 18:13 三项答复：不设默认 / 主按钮改青 / Q7 三项都做；牌墩高度约束见 4.9 | ① `.seat.left .hand .tile { transform: rotate(90deg) }`、`.seat.right … { rotate(-90deg) }`，`margin-bottom: -6px` 抵消旋转不占位（中心距 = --th−6，视觉缝 ≈ 2.4px），`.hand { padding: 0 4px }` 给旋转后多出的 8px 留位；② `--sw` 上限 `30px → 26px`（1440 宽 26×38、1280 宽 26×38）；③ 断点整体上移：`min-width: 1001px → 1241px`，`max-width: 1000px → 1240px` 并删掉 `(min-width:1001px) and (max-width:1240px)` 补丁段与電脳 ≤1000 的边框补丁；④ 電脳下 `.actions button.primary` 与 `.result-foot .primary` 改 `#00e5ff` 底 + `#06262b` 字 | 已核验：`seatLayout.left/right` 视觉 `tile 30×22`、`box 22×30`、`rotate` 矩阵 `(0,1,-1,0,0,0)` / `(0,-1,1,0,0,0)`、`handRows 13 / handCols 1`、`overlapHeadHand: false`、`insideSeat: true`；`wallSize.stack 26×38`、`.table` 高 1117~1141、`.board` 762×523；`tablet1100`：`layoutCols 1 / sideBelowTable true / 侧席横排 1 行 13 列 / overflowX false`；`themeDenno.primaryBtn { bg rgb(0,229,255), color rgb(6,38,43) }` |
 | 21 | 第 6 轮之后仍存在的三处问题：① 1920×950 实测 `docH 1252`（`.table` 高 1141、`.me` 高 433，提示条 4 行竖排 + 手牌上留白 42px），**手牌在首屏之外，要下滚约 220px**；② 左右席是「一条窄暗条」：手牌 22×30 旋转后无承托、席头竖排三行占高 55px、碰杠 18×25 正放（与「手牌横倒」不统一），用户直说「左右席目前 UI 效果不好」；③ 碰杠正放（H8）与侧转的手牌视觉割裂 | 用户 2026-12-24 晚间答复：「1、需要，左右席目前 UI 效果不好，还需要优化」「2、不接受，不接受下滑看手牌。需要在一个页面上看，我电脑的分辨率是 1920*1080」；改前 1920×950 实测 `docH 1252`、`.table` 1141、`me 433`、`hint 189`（4 行） | ① **1920 一屏紧凑段**（`@media (min-width:1241px)`，紧跟牌墙段）：顶栏 `padding:6px 22px`、`.layout padding:6px 20px 4px; gap:14px`、`.table gap:4px; padding:6px; border-width:8px`、`.board padding:4px; gap:4px`、`.pond padding:8px; gap:6px`、上家 `.seat.top` 改 **flex 单行**（席头 + 手牌 + 碰杠同行，`--tw:23px / --th:32px`）、**操作区网格化**（`.me { display:grid; grid-template-columns:1fr auto auto auto 1fr; gap:7px 12px }`，状态与按钮同处第 1 行、提示条跨列占第 2 行、`.seat.bottom{display:contents}` 把席头 / 手牌 / 碰杠摊成网格项）、**提示条横向化**（flex 换行、`gap:2px 14px`、标题/推荐/说明同一行、小牌 20×28）；② **侧席牌架重做**：`.seat.left/.right` 改 `display:grid; grid-template-columns:auto auto; gap:6px; padding:8px 4px 10px`，席头 `grid-column:1/-1` 横排居中（avatar 20、名字 14px、badge 10px），`.hand` 装进「暗玉托盘」（`padding:5px 6px; border-radius:11px; 半透明深底 + 金线 rgba(216,169,74,.2) + 内高光/外阴影`）且牌放大到 `--tw: clamp(20px,1.7vw,24px)`（视觉 **33×24**）、`.melds` 为同款小托盘且 `.melds:empty{display:none}`；③ **碰杠侧转**：`--tw:18px / --th:25px` + `rotate(±90deg)`、`.meld-tiles` 改一列竖排、标签 10px 横写在上；④ 電脳主题下托盘改方角 `border-radius:4px`、纯黑半透底 | 已核验：`desktop1920` `contentH 1020`、`docH 1080`、`scrollNeeded:false`、`handBottom 831`、`handVisible:true`、`tileBottom 827`、`overflowX:false`、`hint 1258×42`（1 行）、`me 1258×206`；`oneScreenStress`（碰 3 + 明杠 4 + 3 按钮 + 长提示）`contentH 1020`、`scrollNeeded:false`、`handBottom 857`、`handVisible:true`、`meldsH 41`；`seatLayout.left/right`：`tile {w:33,h:24}` / `box {w:24,h:33}`、`rotate` 矩阵、`handRows 13 / handCols 1`、`insideSeat:true`、`overlapHeadHand:false`；`sideMelds`：`leftPung meldTiles 3 / meldRows 3 / meldCols 1 / meldRotate matrix(0,1,-1,0,0,0) / meldTileVisual {w:25,h:18} / meldLabels ["碰"] / allInsideSeat:true`、`rightKong meldTiles 4 / meldRows 4 / meldCols 1 / meldRotate matrix(0,-1,1,0,0,0)` |
+| 22 | 第 7 轮之后用户指出的牌面问题：**点数和实际麻将有些不同**，点名「8条，8筒，7筒」；旧版 `DOT_LAYOUT` / `BAMBOO_LAYOUT` 自造：7 筒为「上 1 红 + 中 3 + 下 3」、8 筒蓝红混排（点径 12px 偏小）、8 条为两列四排直竹节；6 筒两列三排、6 条两列三排、9 筒红点排中而非整行红、3 条三角、9 条仅为「三列三排」中列红等，均与真牌不符 | 中文维基「麻雀牌」原文：筒子 1 大圆章 / 2 绿+蓝垂直 / 3 蓝红绿斜线 / 4 两蓝两绿对角 / 5 同 4 + 红心 / **6 上 2 绿 + 下 4 红** / **7 上 3 绿斜线 + 下 4 红** / **8 八蓝圆「2×4 长方形」** / 9 三行（上蓝中红下绿）；条子 **3 上一下二** / **6 上三下三** / 7 顶 1 红 + 中 3 + 下 3 / **8 上四「倒 M」下四「M」** / 9 中列三根红 / 5 中心红；并注明日本麻雀筒子只用蓝（黑）与红两色、绿点改蓝或黑。实测：维基标准牌图 `MJt8-.svg`（经代理取 PNG 后按 `A>120 && max-min>50` 取饱和色块连通域）8 个蓝点位于 x≈0.30/0.538、y≈0.301/0.485/0.668/0.85 → **两列四排全蓝**；`MJt7-.svg` 绿点 (0.229,0.324)(0.419,0.402)(0.608,0.48) 成斜线 + 红点 2×2（x 0.30/0.537，y 0.644/0.829）；riichi 牌 `FluffyStuff/riichi-mahjong-tiles` 的 `Pin8.svg` 同为两列四排（x 0.315/0.653、y 0.162/0.388/0.609/0.834，全蓝），`Pin7/Pin6/Sou6/Sou3/Sou7/Sou8/Sou9` 全部吻合维基描述；`Sou8` 为手绘斜路径（外缘两竖 + 斜杆构成 M/W） | ① `src/ui.js`：删除网格 `gridFace`，新增 `FACE_H = 140` + `DOT_LAYOUT[v] = { d, items:[[x, y, tone, extra]] }` + `BAMBOO_LAYOUT[v] = { w, h, items:[[x, y, rot, tone]] }` + `dotFace()` + `bambooFace()`（`tone`: `b` 蓝 / `g` 绿 / `r` 红；`rot` 为竹节旋转角；`graphicalFace` 中 `b` 走 `dotFace`，`t` 的 1 条仍走 `birdFace`）；② `css/style.css`：牌面段整段替换为绝对定位——`.face-dots/.face-bamboo{position:relative; display:block; padding:0; container-type:size}`、`.dot/.stick{position:absolute; left:calc(var(--x)*1%); top:calc(var(--y)*1%); transform:translate(-50%,-50%)}`、`.dot{width:calc(var(--d)*1cqw); aspect-ratio:1; border-radius:50%}`、`.stick{width:calc(var(--w)*1cqw); height:calc(var(--h)*1cqw); border-radius:42%/10%; transform:translate(-50%,-50%) rotate(calc(var(--rot,0)*1deg))}`、**新增 `.dot.green{--tong:#1a8a4c}`**、denno 新增 `html[data-theme="denno"] .dot.green{--tong:#0b2b22}`（日牌绿并入蓝）；旧 `--cols/--rows/--n`、`data-red` 协议移除；③ `tools/verify-tiles.mjs`：新增 `readDots / readSticks`（相对容器中心的 %、颜色类、旋转角由 `DOMMatrixReadOnly(getComputedStyle(el).transform)` 的 `atan2(b,a)` 求得）与 18 项 `chk` 探针，报告新增 `layout / layoutPass / layoutTotal` | 已核验：`node tools/verify-tiles.mjs` → `tiles: 61 | faces: 61 | layout: 18/18 | problems: 0 | errors: 0`（exit 0）；`node tools/verify-ui.mjs` → exit 0、`errors: []`（桌面 `dotPx 48.2 / dotFaces 4 / dots 8 / stickFaces 6 / sticks 33`，手机 `dotPx 34.4`）；`npm test` 64/64；大牌 72×100 与小牌 34×47 逐张 ASCII 色块复核（徽韵 / 電脳），并经实战手牌 58×80 复核 |
 
 ---
 
@@ -92,7 +94,7 @@
 | | `--brass` / `--brass-soft` / `--brass-dim` | `#d8a94a` / `#f1d79b` / `rgba(...,.32)` | 标题、庄家、癞子、焦点环、主按钮（徽韵下鎏金；電脳下主按钮改青底，见 4.10）、曲线主线 |
 | 牌 | `--ivory` / `--ivory-2` / `--ivory-edge` | `#f9f4e2` / `#ece3c6` / `#cdbf99` | 牌面三段渐变与描边 |
 | | `--back` / `--back-dark` | `#1c6b52` / `#0f4634` | 墨玉牌背与牌身厚度 |
-| 花色 | `--wan` / `--tiao` / `--tong` / `--zhong` | `#b3221c` / `#146a37` / `#1b4c9c` / `#c01d1d` | 仅牌面图形（万子字、条子竹节、筒子圆点、红中印） |
+| 花色 | `--wan` / `--tiao` / `--tong` / `--zhong` | `#b3221c` / `#146a37` / `#1b4c9c` / `#c01d1d` | 仅牌面图形（万子字、条子竹节、筒子圆点、红中印）；**第 8 轮新增绿点第三色**：`.dot.green { --tong: #1a8a4c }`（红点仍 `.dot.red { --tong: #bf2a22 }`），電脳下并入深蓝 `#0b2b22`（见 4.10） |
 | 推荐 | `--rec` / `--rec-bg` | `#f42fd0` / `#ffe6fb` | 仅「推荐打出」语义 |
 | 文字 | `--text` / `--muted` | `#eef1ea` / `#a9b9b0` | 正文 / 次要信息 |
 | 字体 | `--font-ui` / `--font-display` | 微软雅黑系 / 楷体系（STKaiti→KaiTi→Kaiti SC→Songti SC→SimSun） | 界面 / 万子与标题，全部本地字体 |
@@ -141,27 +143,63 @@
 | 训练曲线 `.result-trend` | `.trend-head`（标题 + 清空历史）+ `.trend-plot`（SVG）+ `.trend-legend` + `.trend-note` + `.trend-sub` + `.mistake-wrap` | 见 4.5 |
 | 音效开关 `#opt-sound` | 复用 `.switch` | 默认开；`sc.sound`；关→开时播一声 `draw` 作确认 |
 
-### 4.3 图形化牌面规格（Q2 定案）
+### 4.3 图形化牌面规格（Q2 定案，**第 8 轮按真牌重排点数与配色**）
 
-所有牌面由 `ui.js` 的 `graphicalFace()` 生成，`css/style.css` 的「图形化牌面」段绘制，**无图片、无 Canvas、无 SVG 文件**。
+所有牌面由 `ui.js` 的 `graphicalFace()` 生成，`css/style.css` 的「图形化牌面」段绘制，**无图片、无 Canvas、无 SVG 文件**。第 8 轮起筒 / 条**不再用网格 `gridFace`**，改为**百分比绝对定位**（`--x/--y/--d/--w/--h/--rot`），因为真牌里有斜线（3/7 筒、9 条中列不算）、上 2 下 4（6 筒）、上 3 下 4（7 筒）、倒 M / M（8 条）这类非均匀排布，网格排不出来。
 
 | 花色 | DOM 类 | 绘制方式 | 尺寸关系（牌 72×100 实测） |
 |---|---|---|---|
-| 万子 1–9 | `.face-num` + `.sub-wan` | 楷体数字 +「萬」，`--wan` | 数字字高 40px = `0.40×th`，萬 30px = `0.30×th`；小牌 18.8 / 14.1px |
-| 筒子 1–9 | `.face-dots`（grid + `container-type: size`）+ `.dot` | 径向渐变圆点 + 高光，蓝 `--tong`，红点 `--tong: #bf2a22` | 点径 `calc(100cqmin / --n × 0.80)`：1 筒 44.5、2/4 筒 24.1、3/5/6/7/9 筒 16、8 筒 12；1 筒 `big` ×0.74 |
-| 筒子布局 | `DOT_LAYOUT` | 1 / 2 竖列 / 3 斜线 / 4 四角 / 5 四角+中心 / 6 两列三排 / 7 上斜 3+下 4 / 8 两列四排 / 9 九宫格 | 红点：5 筒中心、7 筒首点、9 筒中间一排 |
-| 条子 2–9 | `.face-bamboo` + `.stick` | 绿渐变竹节 + 两处竹节深色带 + 高光，圆角 42%/10% | 竹节 `calc(100cqmin / --n × 0.36)` 宽 × 86% 高：2 条 10.8×37.9、5/9 条 7.2×25.3 |
-| 条子布局 | `BAMBOO_LAYOUT` | 2 竖列 / 3 三角 / 4 两列 / 5 四角+中心 / 6 两列三排 / 7 上 3+下 4 / 8 两列四排 / 9 三列三排 | 红竹节：5 条中心、7 条首根、9 条中间竖列 |
-| 幺鸡（1 条） | `.bird-face` > `.bird` > 6 个 `<b>` | 尾 / 身 / 翅 / 头 / 眼 / 喙（`clip-path: polygon`） | 6 部件齐全（自检 `parts: 6`） |
-| 红中 | `.face-zhong` > `.zhong-char` | 朱印方块 + 米白「中」 | 印面 51.8×51.8（`74%` + `aspect-ratio:1`）；小牌 23.7×23.7 |
-| 癞子说明 | `.sub-zhong` | 红中作癞子时右下角 `=X万` | `0.165×th` |
+| 万子 1–9 | `.face-num` + `.sub-wan` | 楷体数字 +「萬」，`--wan` | 数字字高 40px = `0.40×th`，萬 30px = `0.30×th`；小牌 18.8 / 14.1px（未改） |
+| 筒子 1–9 | `.face-dots`（block + `container-type: size`）+ `.dot` | 径向渐变双环圆点（白圈 + 主色），**蓝 `--tong` / 绿 `.dot.green → #1a8a4c` / 红 `.dot.red → #bf2a22`**；1 筒 `.dot.big` 多重同心环 | 点径 `calc(var(--d) * 1cqw)`：1 筒 d86 → **60.2px**、2/4/5/6/7/8 筒 d26 → **18.2px**、3 筒 d24 → **16.8px**、9 筒 d21 → **14.7px**；小牌 34×47 对应 27.5 / 8.3 / 7.7 / 6.7px |
+| 筒子布局 | `DOT_LAYOUT[v] = { d, items: [[x, y, tone, extra]] }` | 见下方「筒子点数排列表」 | `tone`: `b` 蓝 / `g` 绿 / `r` 红；`extra: 'big'` 仅 1 筒 |
+| 条子 2–9 | `.face-bamboo` + `.stick` | 绿渐变竹节 + 两处节巴深色带 + 高光，圆角 `42% / 10%`；红节 `.stick.red` | 竹节 `w × h` 单位 cqw：2 条 `18×58` → **12.6×40.6px**、5 条 `15×46` → 10.5×32.2、8 条 `12×58` → **8.4×40.6**、9 条 `13×42` → 9.1×29.4；小牌按同比例（如 8 条 3.8×18.5px） |
+| 条子布局 | `BAMBOO_LAYOUT[v] = { w, h, items: [[x, y, rot, tone]] }` | 见下方「条子点数排列表」 | `rot` 旋转角（度，正 = 顺时针），`tone: 'r'` 红节 |
+| 幺鸡（1 条） | `.bird-face` > `.bird` > 6 个 `<b>` | 尾 / 身 / 翅 / 头 / 眼 / 喙（`clip-path: polygon`） | 6 部件齐全（自检 `parts: 6`，未改） |
+| 红中 | `.face-zhong` > `.zhong-char` | 朱印方块 + 米白「中」 | 印面 51.8×51.8（`74%` + `aspect-ratio:1`）；小牌 23.7×23.7（未改） |
+| 癞子说明 | `.sub-zhong` | 红中作癞子时右下角 `=X万` | `0.165×th`（未改） |
+
+**筒子点数排列表（第 8 轮 · 按真牌）**
+
+坐标 `(x, y)` 为圆点中心：`x` 是牌面宽 0–100 的百分比，`y` 以「牌面 0–140」为单位书写（`FACE_H = 140`），写入样式时 `y / 140 × 100` 折算成百分比。
+
+| 牌 | 排布（真牌） | 配色 | 改前（旧版） |
+|---|---|---|---|
+| 1 筒 | 1 颗大同心圆居中 | 蓝（`big`） | 1 颗大蓝点（尺寸 `×0.74`） |
+| 2 筒 | 上下 2 颗竖列 `(50,34) (50,106)` | **上绿 下蓝** | 2 竖直 蓝 |
+| 3 筒 | 左上 → 中心 → 右下 斜线 `(24,26)(50,70)(76,114)` | **左上蓝 / 中心红 / 右下绿** | 3 斜线 蓝 |
+| 4 筒 | 四角 2×2 `(26,32)(74,32)(26,108)(74,108)` | **左上蓝 / 右上绿 / 左下绿 / 右下蓝（对角同色）** | 4 四角 蓝 |
+| 5 筒 | 四角 + 中心 `(50,70)` | 四角同 4 筒，**中心红** | 四角蓝 + 中心红 |
+| 6 筒 | **上二绿** `(32,26)(68,26)` + **下四红** `(32,84)(68,84)(32,114)(68,114)` | 上 2 绿 / 下 4 红 | 两列三排 蓝（红点仅作计数） |
+| 7 筒 | **上三绿斜线** `(22,22)(49,40)(76,58)` + **下四红 2×2** `(32,87)(68,87)(32,117)(68,117)` | 上 3 绿 / 下 4 红 | 上 1 红 + 中 3 + 下 3（❌ 与真牌不符） |
+| 8 筒 | **两列四排（2 列 × 4 行）** `x 33/67 × y 22/54/86/118` | **全蓝**（8 颗同色） | 两列四排 蓝红混排、点径仅 12px（❌ 与真牌不符） |
+| 9 筒 | 三行三列 `x 22/50/78 × y 26/70/114` | **上行为蓝、中行为红、下行为绿** | 九宫格：蓝点 + 中间一排红 |
+
+**条子点数排列表（第 8 轮 · 按真牌）**
+
+| 牌 | 排布（真牌） | 配色 / 旋转 | 改前（旧版） |
+|---|---|---|---|
+| 1 条 | 幺鸡剪影（6 部件） | — | 同（未改） |
+| 2 条 | 上下两节同列 `(50,34)(50,106)` `18×58` | 绿 / rot 0 | 2 竖直 绿 |
+| 3 条 | **上 1（居中）+ 下 2** `(50,33)(27,98)(73,98)` `17×50` | 绿 | 3 三角（上 1 下 2，形似） |
+| 4 条 | 四角 2×2 `(26,33)(74,33)(26,107)(74,107)` `17×50` | 绿 | 两列两排 |
+| 5 条 | 四角 + 中心 `(20,34)(80,34)(50,70)(20,106)(80,106)` `15×46` | 四角绿 / **中心红** | 同（保留） |
+| 6 条 | **上三 + 下三** `x 18/50/82 × y 34/106` `16×54` | 绿 | 两列三排（❌ 与真牌不符） |
+| 7 条 | **顶上 1 根红** `(50,24)` + 中三 `x 16/50/84, y 70` + 下三 `x 16/50/84, y 114` `14×40` | 顶红 / 余绿 | 上 3 + 下 4（❌ 与真牌不符） |
+| 8 条 | **上半「倒 M」（W 形）**：竖 `(12,35)(88,35)` rot 0 + 斜 `(36.5,36)` rot **−24°** + `(63.5,36)` rot **+24°**；**下半「M」形**：竖 `(12,105)(88,105)` rot 0 + 斜 `(36.5,104)` rot **+24°** + `(63.5,104)` rot **−24°**；`12×58` | 绿 | 两列四排直竹节（❌ 与真牌不符） |
+| 9 条 | 三行三列 `x 16/50/84 × y 24/70/114` `13×42` | **中列三根红** / 两侧绿 | 三列三排 + 中列红（形似，节宽由 7.2 调为 9.1px） |
+
+> 依据与实测见 S3 第 22 条：中文维基「麻雀牌」原文 + 维基标准牌图 `MJt7- / MJt8-` 的 PNG 像素连通域坐标 + riichi 牌 `FluffyStuff/riichi-mahjong-tiles`（`Pin6/7/8`、`Sou3/6/7/8/9`）逐张对照。**8 筒按维基标准图与两份实测保持「两列四排全蓝」**；个别中文站点写作「上 4 下 4」，与标准图冲突，列为待用户确认（见 S6 / 待确认清单）。
 
 **实现要点（踩过的坑）**
 
-1. `.face` 必须用**单类**选择器；`.tile .face`（0,2,0）会压过 `.face-dots{display:grid}`，圆点挤成一行。
-2. `.face-dots/.face-bamboo` 同时写静态回落宽度（如 `width: 20%`）再被 `calc(100cqmin…)` 覆盖。
-3. `.bird-face { container-type: normal }`，幺鸡不参与 `cqmin` 体系。
-4. 手牌区也有 `container-type: inline-size`（供 `100cqw` 算牌宽），与牌面内部 `cqmin` 容器互不干扰。
+1. `.face` 必须用**单类**选择器；`.tile .face`（0,2,0）会把牌面布局压成 flex，圆点与竹节（现在是绝对定位）会失准。
+2. `.dot` 同时写静态回落宽度（`width: 24%`）再被 `calc(var(--d) * 1cqw)` 覆盖；`.stick` 写 `width: 13%; height: 40%` 回落再被 `--w / --h` 的 cqw 覆盖。
+3. `.bird-face { container-type: normal }`，幺鸡不参与 `cqmin` / `cqw` 体系。
+4. 手牌区也有 `container-type: inline-size`（供 `100cqw` 算牌宽），与牌面内部 `container-type: size` 容器互不干扰（`cqw` 取最近容器 = 牌面自身）。
+5. **第 8 轮**：`.dot/.stick` 的 `left/top` 写的是元件**中心**，靠 `transform: translate(-50%, -50%)` 把左上角挪到中心对齐；`.stick` 的 `transform` 末尾再串 `rotate(calc(var(--rot, 0) * 1deg))`，所以旋转围绕元件中心进行，8 条的斜杆才能以中心为轴摆成 M / W 的斜边。
+6. **第 8 轮**：布局表的 `y` 以 0–140 书写（`FACE_H = 140`），`dotFace()` / `bambooFace()` 输出样式时统一 `+(y / FACE_H * 100).toFixed(2)`，避免在表里写小数百分比。
+7. 颜色只通过 `--tong` 一个变量驱动：`.dot` 默认蓝、`.dot.red` 改红、`.dot.green` 改绿；電脳主题下 `.dot.red → #a02a1a`、`.dot.green → #0b2b22`（日本牌筒子不用绿，绿点并入深蓝），`.dot.big` 改多重同心环配色——`background` 全部引用 `var(--tong)`，所以主题覆盖只需改变量。
+8. 自检 `tools/verify-tiles.mjs` 第 8 轮新增 18 项排列/配色探针（`layout 18/18`）：读取每个点/竹节相对牌面中心的百分比坐标、颜色类、`atan2(m.b, m.a)` 旋转角，核对行/列/斜线关系、上下分组、8 条 4 竖 + 4 斜且上下斜向相反、5/7/9 条红节位置等。
 
 ### 4.4 音效规格（Q4 定案，`src/audio.js`）
 
@@ -474,7 +512,7 @@
 | 金（牌背 `pai.gif`） | `#e5b343` 87%，暗部 `#a07d29` | 牌背 | 牌背与牌墙墩 `#e5b343`，牌身厚度 / 边 `#a07d29`；金只给牌背、牌墙、标题等（**第 6 轮起主按钮不用金**，改青底 `#00e5ff` + 深字 `#06262b`） |
 | 万子数字 | `#990000`（6%） | 数字暗红 | 数字 `#141414`，只把「萬」保留 `#990000`（黑数字在缩小牌上更清晰） |
 | 灰边 | `#707070` | 牌描边 | 牌描边 `#707070`，癞子牌改 **2px 金框 + 淡金底 `#fff8dc`**（与普通白牌一眼可分） |
-| 筒子 | `#041c13` | 深墨绿主体 | 筒子 `--tong: #0b2b22`（略提亮，红点仍红） |
+| 筒子 | `#041c13` | 深墨绿主体 | 筒子 `--tong: #0b2b22`（略提亮）；红点 `.dot.red → #a02a1a`；**第 8 轮**：`.dot.green → #0b2b22`（中文维基注明日本麻雀筒子只用蓝/黑与红两色、绿点改蓝或黑，故绿点并入深蓝）；9 筒上蓝 / 中红 / 下绿 → 电脳下呈「深蓝 / 暗红 / 深蓝」两色 |
 | 幺鸡 | `#003300 / #002b00` + `#330000` | 深绿 + 暗红 | 条子 `--tiao: #003300`（红竹节保留） |
 | 红中 | 暗红 | — | **不做朱印方块**，直接一个大红「中」`#b01d18`（`calc(--th × 0.56)`） |
 | 当前手番 / 状态 | `#0ff`（青） | 行动方 | `--rec: #00e5ff`：当前行动方名字 / 头像 / 角标、下一张摸牌圈、加分数字、推荐牌、**主按钮底色**（第 6 轮，深字 `#06262b`） |
@@ -496,6 +534,7 @@
 | 骰子 `.die` / 余牌条 `.wall-gauge` | 白底黑点；余牌条直角 |
 | 关闭的动效 | `recommend-pulse`、`turn-glow` 关闭（见 4.6 附注） |
 | 侧席托盘（**第 7 轮**） | `.seat.left/.right .hand/.melds` 改 `border-radius:4px`、`background: rgba(0,0,0,.28)`、`border-color: rgba(0,0,0,.55)`、`box-shadow:none`（去渐变、去金线、去大圆角，与電脳扁平方角一致） |
+| 筒 / 条牌面（**第 8 轮**） | 4 行覆盖 `.dot`（改用白环 + `var(--tong)` 的极简双环 radial-gradient，去高光阴影）、`.dot.red { --tong: #a02a1a }`、`.dot.green { --tong: #0b2b22 }`、`.dot.big`（三环同心）、`.stick`（深绿三段渐变）、`.stick.red`（暗红三段渐变）；排布与 `DOT_LAYOUT / BAMBOO_LAYOUT` 不变（主题只换色，不改点数排列） |
 
 **开关与持久化**
 
@@ -504,7 +543,7 @@
 - `applyTheme()` 只增删 `<html data-theme>`，不重绘牌桌、不改变正在进行的对局；切换在手机（390×844）同样生效（自检 `themeDennoMobile`: `tableBorderWidth 8px / tableRadius 4px / overflowX false`）。
 - **默认仍是徽韵**（未设置 `sc.theme` → 无 `data-theme`）；第 6 轮用户已确认**不把電脳设为默认**，此项关闭。
 
-**不变的量**：DOM 结构、`SCUI` 导出、规则层、断点与文案全部不变（電脳只管换色）。自检对比 `boxes`：徽韵与電脳的 `.table` 宽 1074、`.board` 762×523、牌墩 26×38 一致（`.table` 高 944 vs 1141 的差异来自两局随机牌型不同导致的提示条/手牌行数，不是主题引起）。第 6 轮改的是几何（牌墩封顶 26、侧席侧转 90°、断点上移 1240）与電脳主按钮配色，与主题开关本身无关。**第 7 轮**改侧席牌架、碰杠侧转与 1920 一屏紧凑段（均为几何/布局），電脳主题只多覆盖了 4 行托盘样式（方角、纯黑半透底、去阴影），主题 token 与其余组件规则未动。
+**不变的量**：DOM 结构、`SCUI` 导出、规则层、断点与文案全部不变（電脳只管换色）。自检对比 `boxes`：徽韵与電脳的 `.table` 宽 1074、`.board` 762×523、牌墩 26×38 一致（`.table` 高 944 vs 1141 的差异来自两局随机牌型不同导致的提示条/手牌行数，不是主题引起）。第 6 轮改的是几何（牌墩封顶 26、侧席侧转 90°、断点上移 1240）与電脳主按钮配色，与主题开关本身无关。**第 7 轮**改侧席牌架、碰杠侧转与 1920 一屏紧凑段（均为几何/布局），電脳主题只多覆盖了 4 行托盘样式（方角、纯黑半透底、去阴影），主题 token 与其余组件规则未动。**第 8 轮**改筒 / 条点数排列（`DOT_LAYOUT / BAMBOO_LAYOUT` + 绝对定位 CSS），電脳主题只新增 `.dot.green → #0b2b22` 一行把绿点并入深蓝（日本牌筒子不用绿），其余 7 行牌面覆盖都是原有规则、未改。
 
 ---
 
@@ -516,16 +555,16 @@
 |---|---|---|
 | `src/tiles.js` `winCheck.js` `scoring.js` `fourJoker.js` `wall.js` `game.js` `ai.js` `trainer.js` | **未改** | 规则、牌墙、计分、AI、训练统计原样保留 |
 | `test/*.test.js`（5 个文件） | **未改** | 64 项测试原样保留 |
-| `需求文档.md` | 仅追加说明 | 规则条款**未改**；仅在 UI 深化条目末尾追加第 5 轮（Q8）、第 6 轮（Q7 收尾 + 電脳主按钮改青底）与第 7 轮（侧席碰杠侧转 + 牌架重做 + 1920×1080 一屏）三句（见第 333 行附近） |
+| `需求文档.md` | 仅追加说明 | 规则条款**未改**；仅在 UI 深化条目末尾追加第 5 轮（Q8）、第 6 轮（Q7 收尾 + 電脳主按钮改青底）、第 7 轮（侧席碰杠侧转 + 牌架重做 + 1920×1080 一屏）与第 8 轮（筒 / 条点数排列与三色按真牌重排）四句（见第 333 行附近） |
 | `index.html` | 重写（104 → **117 行**）；第 6 轮未改 | 顶栏加 `#opt-sound` 音效开关与第 5 轮 `#opt-theme`（電脳主题）开关；`<head>` 加读 `sc.theme` 的首屏前内联脚本防闪；`<script src="src/audio.js">` 插在 `ui.js` 之前；所有原有 id 保持 |
 | `src/audio.js` | **新增**（177 行） | Web Audio 现场合成 7 种音效；`SCAudio = { play, unlock, setEnabled, isEnabled, report }`；手势自动 `unlock` |
 | `src/main.js` | 修改（256 → **347 行**） | `sc.sound` 设置与开关；`act()` 按新事件放音（`playEventSound`）；`button()` 轻触音；`sc.history` 读写（`loadHistory / saveHistory / recordRound / clearHistory`，最多 30 局）；结算时把 `history` 与 `clearHistory` 挂到 `totals`；`重新开始` 文案注明「训练曲线历史保留」；第 5 轮：`settings.theme`（读 `sc.theme === 'denno'`）、`applyTheme()`、`#opt-theme` 监听 |
-| `src/ui.js` | 重写（266 → 606 行） | 导出 `SCUI` 的 13 个成员**完全一致**；新增 `svg()`、`trendPoints()`、`trendSvg()`、`mountTrend()`、`mistakeList()`、`trendSection()`；`renderResult` 在 stats 与 review 之间插入 `.result-trend`，挂载后按实测宽度画图（第 5 轮未改） |
-| `css/style.css` | 重写（519 → **1692 行**） | 第 3 轮新增「训练曲线与常错牌型」段；第 4 轮（Q7）：`.table` 三列改 `minmax(76px,116px) / 1fr / minmax(76px,116px)`、新增「桌面：侧席单列」与「桌面：中间牌墙放大」两段（约 80 行）；第 5 轮（Q8）：末尾新增「第 5 轮（Q8）：電脳主题」段（约 260 行，`html[data-theme="denno"]` 的 token 覆盖 + 组件覆盖）；**第 6 轮**：① `≤1240px` 单列断点（原 ≤1000 规则整体上移，删掉 `1001–1240` 窄桌面补丁段，桌面三列段改 `@media (min-width: 1241px)`）；② 侧席手牌 `rotate(±90deg)` + `margin-bottom:-6px` + `padding:0 4px`；③ `--sw` 上限 30 → 26px；④ denno 主按钮与结算主按钮改青底 `#00e5ff` / 深字 `#06262b`（hover `#4deaff`），denno 牌桌边框补丁 `max-width:1000px` → `1240px`；**第 7 轮（1670 → 1692 行）**：① 侧席段整段替换为「暗玉托盘牌架」（网格两列 + 席头横排 + 手牌 24×33 侧转 + 碰杠 18×25 侧转一列）；② 新增 `@media (min-width:1241px)` 一屏紧凑段（顶栏/布局/牌桌/牌池内边距收紧、上家单行 flex、`.me` 操作区网格 + `.seat.bottom{display:contents}` + 提示条横向化）；③ 文件末尾新增 4 行 denno 侧席托盘覆盖 |
-| `tools/verify-ui.mjs` | 修改（347 → **约 601 行**） | 第 3 轮：自动播放策略参数、预置 3 局历史后实打 2 局、`seededHistory / historyAfter1 / historyAfter2 / resultModal2 / round1Trend / round2Trend / resultMobile / audio / audioToggle / clearHistory`；第 4 轮（Q7）：`seatLayout / wallSize / sideMelds`；第 5 轮（Q8）：`cssProbe`（读 20 项主题相关计算样式）、`themeBaseline / themeDenno / themeDennoMobile / themePersist / themeOff`，并新增两张電脳主题截图；**第 6 轮**：`seatLayout` 增 `tile / box / rotate / headBottom / handTop / overlapHeadHand`、新增 `sideReveal`（临时开「显示 AI 手牌」拍 `v2-side-rotated.png`）、`laptop1280` 增 `stack / topOverflow / board / fitsTable`、新增 `tablet1100`（1100×900 单列，拍 `v2-tablet-1100.png`）、`themeBaseline / themeDenno` 增 `primaryBtn` 探针，牌背 / 白牌探针改为 `.wall .lyr:not(.up)` 与 `#seat0 .hand.mine .tile:not(.recommend):not(.joker)`；**第 7 轮**：新增 `desktop1920`（1920×1080 一屏探针：`contentH / docH / scrollNeeded / handBottom / handVisible / tileBottom / overflowX` + 各区块盒，拍 `v2-desktop-1920.png`）、新增 `oneScreenStress`（临时注入碰 3 + 明杠 4 + 3 按钮 + 长提示测最坏情况后移除）、`boxes` 增 `me`（≥1241 下 `#seat0` 为 `display:contents` 无盒）、`sideMelds` 增 `meldRotate / meldTileVisual / meldLabels` |
-| `tools/verify-tiles.mjs`、`tools/tiles-gallery.html` | 第 2 轮新增 | 牌面几何自检与规格表 |
-| `docs/screenshots/*.png` | 更新（6 → **11 张**） | 桌面 / 笔记本 1280 / 移动 / 结算（桌面，5 局曲线）/ 结算（手机，338 宽曲线）/ 牌面规格表 + 電脳主题桌面（`v2-theme-denno.png`）、電脳主题结算（`v2-theme-denno-result.png`）+ 第 6 轮新增：侧席侧转 90° 实拍（`v2-side-rotated.png`，临时开「显示 AI 手牌」）、1100 宽单列（`v2-tablet-1100.png`）+ **第 7 轮新增：1920×1080 一屏实拍（`v2-desktop-1920.png`）**，其余 10 张全部重拍 |
-| `README.md` | 更新 | 電脳主题说明（主按钮青底）、`sc.theme` 存储键、verify-ui 检查项、截图清单（11 张）、Q7 断点与牌墩 26×38、**第 7 轮：侧席碰杠侧转 + 牌架 + 1920×1080 一屏** |
+| `src/ui.js` | 重写（266 → **637 行**） | 导出 `SCUI` 的 13 个成员**完全一致**；新增 `svg()`、`trendPoints()`、`trendSvg()`、`mountTrend()`、`mistakeList()`、`trendSection()`；`renderResult` 在 stats 与 review 之间插入 `.result-trend`，挂载后按实测宽度画图（第 5 轮未改）；**第 8 轮**：头注释补一句真牌重排；删除网格 `gridFace`，新增 `FACE_H = 140`、`DOT_LAYOUT`、`BAMBOO_LAYOUT`、`dotFace()`、`bambooFace()`，`graphicalFace()` 的筒走 `dotFace(v)`、条走 `v === 1 ? birdFace() : bambooFace(v)`（万子 / 幺鸡 / 红中未动） |
+| `css/style.css` | 重写（519 → **1792 行**；第 7 轮文档误记为 1692，已按 `wc -l` 实测更正） | 第 3 轮新增「训练曲线与常错牌型」段；第 4 轮（Q7）：`.table` 三列改 `minmax(76px,116px) / 1fr / minmax(76px,116px)`、新增「桌面：侧席单列」与「桌面：中间牌墙放大」两段（约 80 行）；第 5 轮（Q8）：末尾新增「第 5 轮（Q8）：電脳主题」段（约 260 行，`html[data-theme="denno"]` 的 token 覆盖 + 组件覆盖）；**第 6 轮**：① `≤1240px` 单列断点（原 ≤1000 规则整体上移，删掉 `1001–1240` 窄桌面补丁段，桌面三列段改 `@media (min-width: 1241px)`）；② 侧席手牌 `rotate(±90deg)` + `margin-bottom:-6px` + `padding:0 4px`；③ `--sw` 上限 30 → 26px；④ denno 主按钮与结算主按钮改青底 `#00e5ff` / 深字 `#06262b`（hover `#4deaff`），denno 牌桌边框补丁 `max-width:1000px` → `1240px`；**第 7 轮**：① 侧席段整段替换为「暗玉托盘牌架」（网格两列 + 席头横排 + 手牌 24×33 侧转 + 碰杠 18×25 侧转一列）；② 新增 `@media (min-width:1241px)` 一屏紧凑段（顶栏/布局/牌桌/牌池内边距收紧、上家单行 flex、`.me` 操作区网格 + `.seat.bottom{display:contents}` + 提示条横向化）；③ 文件末尾新增 4 行 denno 侧席托盘覆盖；**第 8 轮（1692 → 1792 行）**：① 「图形化牌面」段（`.face-dots/.face-bamboo/.dot/.stick`，约 L646–693）整段替换为绝对定位方案（`position:relative/absolute`、`left/top: calc(var(--x/--y) * 1%)`、`translate(-50%,-50%)`、`--d/--w/--h` 用 `cqw`、`.stick` 串 `rotate(var(--rot) * 1deg)`）；② 新增 `.dot.green { --tong: #1a8a4c }`；③ denno 段新增 `html[data-theme="denno"] .dot.green { --tong: #0b2b22 }`（并保留 `.dot / .dot.red / .dot.big / .stick / .stick.red` 的 5 行覆盖，均只改变量） |
+| `tools/verify-ui.mjs` | 修改（347 → **630 行**；第 7 轮文档误记为「约 601 行」，已按 `wc -l` 实测更正；第 8 轮未改） | 第 3 轮：自动播放策略参数、预置 3 局历史后实打 2 局、`seededHistory / historyAfter1 / historyAfter2 / resultModal2 / round1Trend / round2Trend / resultMobile / audio / audioToggle / clearHistory`；第 4 轮（Q7）：`seatLayout / wallSize / sideMelds`；第 5 轮（Q8）：`cssProbe`（读 20 项主题相关计算样式）、`themeBaseline / themeDenno / themeDennoMobile / themePersist / themeOff`，并新增两张電脳主题截图；**第 6 轮**：`seatLayout` 增 `tile / box / rotate / headBottom / handTop / overlapHeadHand`、新增 `sideReveal`（临时开「显示 AI 手牌」拍 `v2-side-rotated.png`）、`laptop1280` 增 `stack / topOverflow / board / fitsTable`、新增 `tablet1100`（1100×900 单列，拍 `v2-tablet-1100.png`）、`themeBaseline / themeDenno` 增 `primaryBtn` 探针，牌背 / 白牌探针改为 `.wall .lyr:not(.up)` 与 `#seat0 .hand.mine .tile:not(.recommend):not(.joker)`；**第 7 轮**：新增 `desktop1920`（1920×1080 一屏探针：`contentH / docH / scrollNeeded / handBottom / handVisible / tileBottom / overflowX` + 各区块盒，拍 `v2-desktop-1920.png`）、新增 `oneScreenStress`（临时注入碰 3 + 明杠 4 + 3 按钮 + 长提示测最坏情况后移除）、`boxes` 增 `me`（≥1241 下 `#seat0` 为 `display:contents` 无盒）、`sideMelds` 增 `meldRotate / meldTileVisual / meldLabels` |
+| `tools/verify-tiles.mjs`、`tools/tiles-gallery.html` | 第 2 轮新增；**第 8 轮扩写** | `verify-tiles.mjs`（**261 行**）：几何 / 数量校验（`tiles / faces / problems / errors`）+ **第 8 轮新增 18 项排列/配色探针**（`readDots` / `readSticks` 取相对牌面中心的 % 坐标、`.red/.green/.big` 类、`DOMMatrixReadOnly` 求 `rot = atan2(m.b, m.a)`；`rowsOf / colsOf / uniqSorted / near` 工具），报告新增 `layout / layoutPass / layoutTotal`；输出行改为 `tiles: 61 | faces: 61 | layout: 18/18 | problems: 0 | errors: 0`。`tiles-gallery.html`（53 行）说明文案改为新三色与真牌排列（8 筒两列四排全蓝、7 筒上三绿斜线 + 下四红、8 条上倒 M 下 M 等） |
+| `docs/screenshots/*.png` | 更新（6 → **11 张**） | 桌面 / 笔记本 1280 / 移动 / 结算（桌面，5 局曲线）/ 结算（手机，338 宽曲线）/ 牌面规格表 + 電脳主题桌面（`v2-theme-denno.png`）、電脳主题结算（`v2-theme-denno-result.png`）+ 第 6 轮新增：侧席侧转 90° 实拍（`v2-side-rotated.png`，临时开「显示 AI 手牌」）、1100 宽单列（`v2-tablet-1100.png`）+ **第 7 轮新增：1920×1080 一屏实拍（`v2-desktop-1920.png`）**；**第 8 轮：11 张全部由本轮 `verify-ui.mjs` / `verify-tiles.mjs` 重拍后从 `tools/shots/` 拷入**（其中 `tiles-gallery.png` 即新牌面规格表） |
+| `README.md` | 更新 | 電脳主题说明（主按钮青底）、`sc.theme` 存储键、verify-ui 检查项、截图清单（11 张）、Q7 断点与牌墩 26×38、**第 7 轮：侧席碰杠侧转 + 牌架 + 1920×1080 一屏**；**第 8 轮**：图形化牌面 bullet 改为新三色与真牌排列（6/7 筒红绿、8 筒全蓝两列四排、6 条上三下三、8 条倒 M/M、9 条中列红）、牌面自检行加「18 项排列/配色探针」、`cqmin` 改 `cqw` + 绝对定位描述 |
 
 ### 5.2 验证证据（可复跑）
 
@@ -537,9 +576,10 @@ cd shucheng-mahjong-v2 && npm test
 node tools/verify-ui.mjs
 # 产物：tools/ui-report.json 与 tools/shots/v2-desktop.png | v2-desktop-1920.png | v2-laptop-1280.png | v2-tablet-1100.png | v2-mobile.png | v2-side-rotated.png | v2-result.png | v2-result-mobile.png | v2-theme-denno.png | v2-theme-denno-result.png | tiles-gallery.png（共 11 张）
 
-# 3. 牌面自检：几何与数量校验 + 规格表截图
+# 3. 牌面自检：几何与数量校验 + 真牌排列/配色 18 项探针 + 规格表截图
 node tools/verify-tiles.mjs
 # 产物：tools/tiles-report.json 与 tools/shots/tiles-gallery.png
+# 期望末行：tiles: 61 | faces: 61 | layout: 18/18 | problems: 0 | errors: 0（exit 0）
 ```
 
 **本轮实测（`tools/ui-report.json`，每次发牌随机，结构类指标稳定、计数类会变）**
@@ -549,6 +589,8 @@ node tools/verify-tiles.mjs
 | `npm test` | tests 64 / pass 64 / fail 0 | 通过 |
 | 控制台错误/警告（`errors`） | `[]` | 通过 |
 | 牌面自检 | `tiles: 61 / faces: 61 / problems: [] / errors: []` | 通过 |
+| **牌面排列 / 配色探针（第 8 轮新增）** | `tiles: 61 \| faces: 61 \| layout: 18/18 \| problems: 0 \| errors: 0`（exit 0）；18 项逐条 ✓：1 筒大同心圆、2 筒上绿下蓝、3 筒蓝红绿斜线、4 筒两蓝两绿对角、5 筒四角 + 红心、6 筒上二绿 + 下四红、7 筒上三绿成斜线、7 筒下四红成 2×2、8 筒两列四排全蓝、9 筒三行蓝/红/绿、2 条上下两节、3 条上一下二、4 条四角、5 条四角 + 中心红、6 条上三下三、7 条顶红 + 中三 + 下三、8 条四竖 + 上倒 M / 下 M、9 条三行三列中列红 | 通过 |
+| 牌面读数（`tools/ui-report.json` 的 `faces`，第 8 轮新方案） | 桌面 1440：`numTiles 3, dotFaces 4, dots 8, dotPx 48.2, stickFaces 6, sticks 33, birds 0, zhongSeals 1, handTile 58×80`；手机 390：`dotPx 34.4, handTile 42×60`（其余计数同桌面）。注：`faces` 只统计当次随机发牌里出现的花色，随牌局变化；点径 48.2 = 1 筒 `d86` × 牌面宽 56px 的 cqw 折算，与 4.3 表中 72×100 大牌的 60.2 同比例 | 通过 |
 | 桌面 1440×1100 | `overflowX: false`、`.topbar` 高 **56**、`.table` **1086×803**、`.board` **818×495**、`.pond` **726×403**、`.info` 520×220、`.me` **1058×230**、`boxes.seat0` 0×0（`display:contents`）、`.side` 300×974、手牌牌面 58×80、牌墩 26×38 | 通过 |
 | **1920×1080 一屏（第 7 轮新增）** | `desktop1920`：`innerW 1920 / innerH 1080`、`contentH 1020`、`docH 1080`、**`scrollNeeded: false`**、`handBottom 831`、`handVisible: true`、`tileBottom 827`、`tile 58×80`、`overflowX: false`；`.topbar` 1920×56、`.table` **1286×783**（y62..845）、`.board` **1018×495**（y122..617）、`.pond` **926×403**、`.seat.top` **441×42**（单行）、`.seat.left` 116×390、`.seatLHand` 38×344、`.me` **1258×210**（y621..831）、`.status` 247×28、`.hint` **1258×42**（横排 1 行）、`.hand` 1258×126（y705..831）、牌墩 26×38 —— 改前 1920×950 `docH 1252`、`.me` 433、提示 189（4 行），手牌要下滚约 220px | 通过 |
 | **最坏情况压测（第 7 轮新增）** | `oneScreenStress`（1920×1080，临时注入碰 3 + 明杠 4 + 3 个操作按钮 + 更长提示）：`contentH 1020`、`scrollNeeded: false`、`hint 62`（2 行）、`actions 457×34`、`.melds` 高 41、`handBottom 857`、`handVisible: true`、`overflowX: false`（测完已移除注入节点） | 通过 |
@@ -577,7 +619,7 @@ node tools/verify-tiles.mjs
 | 主题切回（Q8） | `themeOff`: `theme: null`、`toggle: false`、`stored: "huiyun"`、`tableBg rgb(12,47,36)`、`overflowX false` | 通过 |
 | 两张電脳截图主色（第 7 轮重拍） | `v2-theme-denno.png`（1440×1100）：`#115544 31.81%` / `#111111 25.97%` / `#000000 25.22%` / `#0a0a0a 4.13%` / `#ffffff 3.06%` / `#e5b343 2.90%` / `#1b1b1b 1.07%` / `#a07d29 0.28%` / `#00e5ff 0.25%`，青色像素 4249（行动方名字/角标/推荐牌/下一张圈等）；黑底占比升高是第 7 轮一屏紧凑后牌桌变矮（`.table` 803 高）所致。`v2-theme-denno-result.png`（1440×1100）：`#111111 36.86%` / `#030303 13.66%` / `#000000 11.24%` / `#03110d 8.44%` / `#171717 7.46%` / `#0a0a0a 6.21%` / `#ffffff 1.16%`，`#00e5ff` 7454 px（含「下一局」按钮；按钮区逐像素核对为 `#00e5ff` 底 + `#06262b` 字） | 通过 |
 
-**未覆盖 / 未校验**：真实扬声器的主观音量与音色、Firefox/Safari 的 Web Audio 差异、自动播放策略在真实浏览器的首次点击时序（无头环境用 `--autoplay-policy=no-user-gesture-required` 代替）、`localStorage` 被用户清空后的历史丢失（属预期）、真实手机触屏手感、无楷体环境字形回退、不支持 `cqw` 的旧浏览器回落、**1280×800 与 1366×768 的一屏表现（第 7 轮只承诺 1920×1080 一屏；1280×800 实测 `docH 865` 需下滑约 65px，1366×768 未测）**、真机字体的行高差异是否会让推荐牌标签压到提示横条（按行高 1.45 计算余量 1px）。
+**未覆盖 / 未校验**：真实扬声器的主观音量与音色、Firefox/Safari 的 Web Audio 差异、自动播放策略在真实浏览器的首次点击时序（无头环境用 `--autoplay-policy=no-user-gesture-required` 代替）、`localStorage` 被用户清空后的历史丢失（属预期）、真实手机触屏手感、无楷体环境字形回退、不支持 `cqw` 的旧浏览器回落、**1280×800 与 1366×768 的一屏表现（第 7 轮只承诺 1920×1080 一屏；1280×800 实测 `docH 865` 需下滑约 65px，1366×768 未测）**、真机字体的行高差异是否会让推荐牌标签压到提示横条（按行高 1.45 计算余量 1px）；**第 8 轮**：牌面排列的正确性以「中文维基原文 + 标准牌图 / riichi 牌实测 + 18 项探针」为准，**没有做人工目检**（本机无图像识别能力，视觉复核改用 PNG 像素采样 + ASCII 色块图，逐张确认筒/条形状与配色都是对的，但「像不像真牌」的最终观感仍需你在真机上看一眼）；各地方牌具可能存在差异（尤其 8 筒朝向、绿点是否保留）。
 
 ---
 
@@ -607,8 +649,12 @@ node tools/verify-tiles.mjs
 | 常错牌型只统计「出牌」 | 决策（碰/杠/过）错误未纳入 Top3 | 设计取舍 | 需要的话把 `decisions` 也存进 history | 决策类错误只能在复盘表逐局看 | 已记录（默认按出牌统计） |
 | 字体可用性（部分系统无楷体） | 万子数字与「萬」回落宋体/明体 | 系统环境 | 目标机器打开截图确认 | 无功能影响 | 待核验 |
 | 不支持 `cqw` 的旧浏览器 | 手牌回落 `clamp(4.2vw)`，1280 宽可能折行 | 浏览器环境 | 如有旧浏览器需求，改为 JS 量宽写 `--tw` | 极旧浏览器观感略降 | 待核验（Edge/Chrome 已验证） |
-| 图形牌面小牌清晰度（8 筒点径 5.5px） | 极小尺寸圆点密集 | 设计取舍 | 可对 `.small` 设点径下限或简化纹样 | 牌池小牌辨识度略降 | 待真机确认 |
-| 工作区遗留临时文件：`tools/.chrome-profile-*`（含 `-m-*`、`-tiles-*`，各轮 verify 脚本的临时浏览器配置目录）、工程根 `.chrome-profile-dbg-*` 2 个、根目录 `shots/`、`repo.zip`、`shucheng-mahjong-src/`、`docs/screenshots/*.miora` 4 个 | 仅占空间 | 用户 | 手动删除或授权清理（均为未跟踪文件，不影响仓库与交付） | 无 | 未清理（批量删除被安全策略拦截，不再重试；**第 7 轮自建的临时文件已全部清掉**：`tools/_measure.mjs`、`tools/.verify-last.log`、`tools/shots/_probe-1920x950-base.png`、`tools/shots/_probe-1920x950-reveal.png`；第 5 轮取色调研目录 `tmp-ref/` 已删） |
+| 图形牌面小牌清晰度（小牌点径：1 筒 27.5px / 2·4·5·6·7·8 筒 8.3px / 3 筒 7.7px / 9 筒 6.7px） | 极小尺寸下 9 筒（3×3 共 9 颗）最密 | 设计取舍 | 第 8 轮点径由 `cqmin` 网格改为 `d`×`cqw`（8 筒 12 → 18.2px@72 宽，小牌 5.5 → 8.3px）；仍嫌小可再给 `.small` 或 9 筒单独调 `d` | 牌池小牌辨识度略降 | 待真机确认（8 筒小牌已由 5.5 → 8.3px） |
+| **8 筒朝向**（第 8 轮新增） | 中文维基「麻雀牌」原文写「八蓝圆，排成 **2×4 长方形**」，维基标准牌图 `MJt8-.svg` 与 riichi 牌 `Pin8.svg` 实测均为**两列四排（2 列 × 4 行）全蓝**；但部分中文站点/实物牌写作「上 4 下 4」（两行四列），用户直觉也可能来自这种牌 | 用户（手边真牌） | 若你的牌是「上 4 下 4」：把 `DOT_LAYOUT[8].items` 的 8 个坐标改成 `x 22/41/59/78 × y 40/100`（两行）即可，一行改动 | 若实物为两行四列，则当前两列四排仍会被认为「不对」 | **待确认**（当前按维基标准图 + 两份实测落地为两列四排全蓝） |
+| **徽韵筒子新增绿色为第三色**（第 8 轮新增） | 旧版筒子只有蓝 + 红两色；第 8 轮按中文真牌加了绿点 `.dot.green #1a8a4c`（2/4/5/6/7 筒与 9 筒下行）。電脳主题按日本牌习惯把绿并入深蓝 `#0b2b22` | 用户 | 若想回到两色：把 `.dot.green { --tong: #1a8a4c }` 改为 `#1b4c9c`（蓝）或 `#bf2a22`（红）即可 | 无功能影响，仅肤色 | **待确认**（默认按大陆真牌三色） |
+| **8 条 M / W 的画法**（第 8 轮新增） | 真牌 8 条是手绘的「上四倒 M（W）+ 下四 M」斜杆图形；本项目用 8 根竹节（4 竖 + 4 斜，斜杆 ±24° 旋转）拼出字形，是**简化形态** | 设计取舍 | 不满意可调 `BAMBOO_LAYOUT[8].items` 的 `rot`（±24° → ±30° 更斜）或斜杆 `x`（36.5/63.5 → 34/66 更宽） | 若不满意观感偏「直」，不影响规则 | **待确认观感**（`verify-tiles` 已探到 4 竖 + 4 斜、上下斜向相反） |
+| 6 筒 / 6 条 / 3 条 / 9 筒 / 9 条也一并按真牌改了（第 8 轮） | 用户只点名 8 条、8 筒、7 筒，但 6 筒「两列三排」、6 条「两列三排」、9 筒「红点只在中间一排」等同样与真牌不符，本轮一并重排 | 设计取舍 | 若只想要点名的三张回退：`DOT_LAYOUT[6]` / `BAMBOO_LAYOUT[6]` 等各自独立，可单点回退 | 无 | 已记录（默认全部按真牌） |
+| 工作区遗留临时文件：`tools/.chrome-profile-*`（含 `-m-*`、`-tiles-*`，各轮 verify 脚本的临时浏览器配置目录）、工程根 `.chrome-profile-dbg-*` 2 个、根目录 `shots/`、`repo.zip`、`shucheng-mahjong-src/`、`docs/screenshots/*.miora` 4 个 | 仅占空间 | 用户 | 手动删除或授权清理（均为未跟踪文件，不影响仓库与交付） | 无 | 未清理（批量删除被安全策略拦截，不再重试；**第 7 轮自建的临时文件已全部清掉**：`tools/_measure.mjs`、`tools/.verify-last.log`、`tools/shots/_probe-1920x950-base.png`、`tools/shots/_probe-1920x950-reveal.png`；第 5 轮取色调研目录 `tmp-ref/` 已删；**第 8 轮自建的工作区根 `tmp-probe/`（`crop.mjs` / `crop-denno.mjs` / `hand.mjs` / `shot.mjs` / `out/` / `out-denno/` / `hand/` / `svg/` / 两个一次性脚本与截图）已逐项删除**） |
 
 ---
 
@@ -625,17 +671,19 @@ node tools/verify-tiles.mjs
 - ~~**Q8 待你定**：是否把電脳设为默认？電脳下主按钮要不要改青底？~~ → **已确认（用户 2026-12-24 18:13）**：**「1、不需要」默认仍徽韵**（代码未动）；**「2、需要」主按钮改青底 `#00e5ff` + 深字 `#06262b`**（第 6 轮已落地，自检 `primaryBtn` 通过）。
 - **第 7 轮已定**：~~侧席碰杠是否也跟着侧转~~ → **需要，已落地**（并重做左右席牌架）；~~1920×1080 能否一屏~~ → **已落地**（`contentH 1020`、`handBottom 831`、最坏 857）。
 - **第 7 轮待你定（不阻塞）**：① ≤1240 仍保留单列（1100×900 页面仍需下滑），是否也要为「1100–1240 宽」补一档一屏规则或改回三列小牌；② 1280×800 / 1366×768 小笔记本目前不在严格一屏内（1280 `docH 865`），是否要在意；③ 工作区遗留临时文件清理（见 S6 末行，需你手动删或明确授权）。
+- ~~**第 8 轮**：筒 / 条点数与真牌不符（用户点名 8 条、8 筒、7 筒）~~ → **已按真牌重排并落地**：筒子 1–9 三色重排、条子 2–9 重排、8 条改「上倒 M（W）+ 下 M」、8 筒「两列四排全蓝」、7 筒「上三绿斜线 + 下四红」；`verify-tiles` `layout 18/18`。
+- **第 8 轮待你确认（不阻塞，均为一行可改）**：① **8 筒朝向**——现按维基标准图与两份实测做「两列四排（2 列 × 4 行）全蓝」，若你手边的牌是「上 4 下 4」（两行四列），说一声即改（`DOT_LAYOUT[8].items` 改 8 个坐标）；② **绿点第三色**——徽韵下筒子现在是蓝 / 绿 / 红三色，若你习惯只有蓝 + 红两色，可把 `.dot.green` 改回蓝或红；③ **8 条 M / W 观感**——现为 4 竖 + 4 斜（±24°）拼字，若觉得不够像真牌手绘的斜杆，可调 `rot` 到 ±30° 或把斜杆再向中间收；④ **一并改掉的 6 筒 / 6 条 / 3 条 / 9 筒 / 9 条**是否认可（如只想要点名的三张，可单点回退）。
 - 可选微调（不阻塞）：音效总音量/单个音色、常错牌型是否纳入碰杠决策、曲线是否同时显示「本局手数」、粉红/浅色皮肤。
 
 ---
 
 ## 本轮产出 / 未完成 / 建议下一步
 
-- **本轮产出（第 7 轮 · 侧席碰杠侧转 + 牌架重做 + 1920×1080 一屏）**：`shucheng-mahjong-v2/`（可双击运行）、`docs/UI深化设计.md`（本文件，新增 4.9「第 7 轮牌架 / 碰杠侧转 / 一屏紧凑段」规格与实测表）、`docs/screenshots/`（**11 张**实拍，新增 `v2-desktop-1920.png`，其余 10 张全部重拍）、`tools/verify-ui.mjs`（**约 601 行**，新增 `desktop1920 / oneScreenStress` 与 `boxes.me`、`sideMelds` 旋转/视觉/标签探针）+ `tools/ui-report.json`、`tools/verify-tiles.mjs` + `tools/tiles-report.json` + `tools/tiles-gallery.html`、`舒城麻将-UI深化交付/` + zip（七轮版）。
-- **改动清单（第 7 轮 4 项，全部已完成并回归）**：① 侧席碰杠 `rotate(±90deg)` + 一列竖排（`--tw:18px / --th:25px`，视觉 25×18，标签横写在上）；② 左右席重做为「暗玉托盘牌架」：`.seat.left/.right` 网格两列、席头横排跨列、手牌放大 24×33（视觉 33×24）装托盘、碰杠小托盘（空时 `display:none`）、電脳下改方角纯黑半透；③ ≥1241 一屏紧凑段：顶栏 56px、上家单行 flex、牌桌/牌池内边距收紧、`.me` 网格化（状态+按钮同行、提示横条 1 行、`.seat.bottom{display:contents}`）；④ `verify-ui.mjs` 新增 1920×1080 一屏与最坏情况探针并拍 `v2-desktop-1920.png`。回归：`npm test` 64/64、`verify-ui` exit 0 / `errors: []`、`verify-tiles` 61/61。
-- **未完成**：Q6 大模型复盘（未确认）、浅色主题、1280×800 / 1366×768 的一屏未做、真机触屏与 Firefox/Safari 验证、真实扬声器听感确认、侧席侧转后小牌（24×33 与碰杠 25×18）可读性的真机确认（无头截图只能验几何与颜色，不能代替目检）。
-- **建议下一步**：在真实 Edge/Chrome 以 **1920×1080**（或按 F11 全屏）打开 `index.html`，重点看三处：① 整屏是否一次看完（含 14 张手牌与碰杠），无需滚动；② 左右席托盘牌架与侧转的碰杠（`docs/screenshots/v2-desktop-1920.png`、`v2-side-rotated.png`）；③ 推荐牌抬高 18px 后「▼ 推荐」标签是否压到上方提示横条（实测余量 1px，若字体渲染差异导致压线，把 `.me` 行距 7px 调到 9px 即可）。若有想回退/微调的（例如侧席牌再大一点、碰杠托盘再宽一点、≤1240 也要一屏），告诉我即可单点调整。
-- **第 1–6 轮回顾**：Q1 桌面优先（侧栏 300px、1280 手牌单行 14 张）· Q2 图形化牌面（61 张 0 问题）· Q3 徽韵墨绿 · Q4 音效（7 种合成）· Q5 训练曲线 + 常错 Top3 · Q7 侧席竖排 + 牌墩 26×38（4.9）· Q8 電脳主题 + 主按钮青底（4.10）· 第 6 轮：侧席手牌侧转 90°、牌墩封顶 26px、1001–1240 单列。
+- **本轮产出（第 8 轮 · 筒 / 条点数与配色按真牌重排）**：`shucheng-mahjong-v2/`（可双击运行）、`docs/UI深化设计.md`（本文件：4.3 重写为真牌点数表 + 筒 / 条两张排列表 + 8 条踩坑要点；S1 第 12 行、S3 第 22 条、4.1 花色行、4.10 绿点并入、5.1 行数与改动、5.2 探针读数、S6 三条待确认、待确认清单同步）、`docs/screenshots/`（**11 张**全部重拍后由 `tools/shots/` 拷入）、`tools/verify-tiles.mjs`（**261 行**，新增 18 项排列/配色探针）+ `tools/tiles-report.json`（含 `layout 18/18`）+ `tools/tiles-gallery.html`（文案更新）、`src/ui.js`（637 行）、`css/style.css`（1792 行）、`tiles-report.json` / `ui-report.json`、`舒城麻将-UI深化交付/` + zip（八轮版）。
+- **改动清单（第 8 轮 4 项，全部已完成并回归）**：① `DOT_LAYOUT[1..9]` 重写（1 大圆；2 上绿下蓝；3 蓝红绿斜线；4 两蓝两绿对角；5 四角+红心；6 上二绿+下四红；**7 上三绿斜线+下四红**；**8 两列四排全蓝**；9 三行蓝/红/绿）；② `BAMBOO_LAYOUT[2..9]` 重写（2 竖两节；3 上一下二；4 四角；5 四角+红心；6 上三下三；7 顶红+中三+下三；**8 上倒 M（W）+ 下 M**；9 中列三红）；③ CSS 牌面段改绝对定位 + `.dot.green` + denno `.dot.green → #0b2b22`；④ `verify-tiles.mjs` 18 项探针 + `tiles-gallery.html` / README / 设计文档文案。回归：`npm test` 64/64、`verify-ui` exit 0 / `errors: []`、`verify-tiles` `tiles 61 / faces 61 / layout 18/18 / problems 0 / errors 0`。
+- **未完成**：Q6 大模型复盘（未确认）、浅色主题、1280×800 / 1366×768 的一屏未做、真机触屏与 Firefox/Safari 验证、真实扬声器听感确认、侧席侧转后小牌（24×33 与碰杠 25×18）可读性的真机确认；第 8 轮牌面「像不像真牌」的人工目检（本机无图像识别，只有像素采样 + ASCII 复核）。
+- **建议下一步**：① 打开 `tools/tiles-gallery.html` 或 `docs/screenshots/tiles-gallery.png`，对照你手边的真牌看 7 筒 / 8 筒 / 8 条，并顺手看 6 筒 / 6 条 / 9 筒 / 9 条；② 若有出入（尤其 8 筒是「两列四排」还是「上 4 下 4」、绿点要不要保留、8 条斜杆要不要更斜），直接告诉我改哪张即可——每张牌都是 `DOT_LAYOUT / BAMBOO_LAYOUT` 里独立的一行；③ 其余第 7 轮遗留（≤1240 一屏、小笔记本一屏、遗留临时文件清理）仍待你定。
+- **第 1–7 轮回顾**：Q1 桌面优先（侧栏 300px、1280 手牌单行 14 张）· Q2 图形化牌面（61 张 0 问题）· Q3 徽韵墨绿 · Q4 音效（7 种合成）· Q5 训练曲线 + 常错 Top3 · Q7 侧席竖排 + 牌墩 26×38（4.9）· Q8 電脳主题 + 主按钮青底（4.10）· 第 6 轮：侧席手牌侧转 90°、牌墩封顶 26px、1001–1240 单列 · 第 7 轮：侧席碰杠侧转 + 托盘牌架 + 1920×1080 一屏。
 
 ---
 

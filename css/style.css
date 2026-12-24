@@ -612,7 +612,7 @@ button { font: inherit; cursor: pointer; }
 
 /* ---------- 图形化牌面 ---------- */
 /* 注意：这里用单类选择器 .face，后面的 .face-dots / .face-bamboo / .bird-face 靠“后写覆盖”切换 display，
-   若写成 .tile .face（0,2,0）会把网格布局压成 flex，圆点会挤成一行。 */
+   若写成 .tile .face（0,2,0）会把牌面布局压成 flex，圆点与竹节的绝对定位会失准。 */
 .face { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 0; line-height: 1; letter-spacing: 0; }
 
 .tile.wan { color: var(--wan); }
@@ -643,37 +643,40 @@ button { font: inherit; cursor: pointer; }
 }
 .sub-zhong { flex: 0 0 auto; font-size: calc(var(--th) * 0.165); font-family: var(--font-ui); color: #4c4438; font-weight: 400; }
 
-/* 筒子圆点 / 条子竹节：网格牌面；cqmin 让点与竹节随牌面等比缩放 */
+/* 筒子圆点 / 条子竹节（第 8 轮）：不再用网格，改为按真牌点数绝对定位。
+   --x / --y 为元件中心相对牌面的百分比（由 ui.js 布局表给出），
+   --d / --w / --h 单位为 cqw（牌面宽度 1%），--rot 为竹节旋转角（度，8 条「倒 M / M」用）。 */
 .face-dots, .face-bamboo {
+  position: relative;
   flex: 1 1 0;
-  display: grid;
-  place-items: center;
-  padding: 7%;
+  display: block;
+  padding: 0;
   container-type: size;
 }
-.face-dots { grid-template-columns: repeat(var(--cols), 1fr); grid-template-rows: repeat(var(--rows), 1fr); }
-.face-bamboo { grid-template-columns: repeat(var(--cols), 1fr); grid-template-rows: repeat(var(--rows), 1fr); }
+.dot, .stick { position: absolute; left: calc(var(--x) * 1%); top: calc(var(--y) * 1%); }
 
 .dot {
-  width: 20%; /* 不支持容器单位的回落值 */
-  width: calc(100cqmin / var(--n) * 0.80);
+  width: 24%; /* 不支持容器单位的回落值 */
+  width: calc(var(--d) * 1cqw);
   aspect-ratio: 1;
   border-radius: 50%;
+  transform: translate(-50%, -50%);
   background: radial-gradient(circle at 50% 50%, #fff 0 15%, var(--tong) 17% 40%, #fff 42% 53%, var(--tong) 55% 100%);
   box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.22), 0 1px 1px rgba(0, 0, 0, 0.22);
 }
-.dot.red { --tong: #bf2a22; }
+.dot.red { --tong: #bf2a22; }     /* 真牌红点：5 筒心、6/7 筒下 4、9 筒中行等 */
+.dot.green { --tong: #1a8a4c; }   /* 真牌绿点：2/4/5/6/7 筒与 9 筒下行（電脳主题并入蓝色） */
 .dot.big {
-  width: calc(100cqmin * 0.74);
   background: radial-gradient(circle at 50% 50%, #fff 0 11%, var(--tong) 13% 28%, #fff 30% 37%, var(--tong) 39% 56%, #fff 58% 65%, var(--tong) 67% 100%);
 }
 
 .stick {
-  position: relative;
-  width: 22%; /* 回落值 */
-  width: calc(100cqmin / var(--n) * 0.36);
-  height: 86%;
+  width: 13%; /* 回落值 */
+  width: calc(var(--w) * 1cqw);
+  height: 40%; /* 回落值 */
+  height: calc(var(--h) * 1cqw);
   border-radius: 42% / 10%;
+  transform: translate(-50%, -50%) rotate(calc(var(--rot, 0) * 1deg));
   background: linear-gradient(90deg, #0a4725 0%, #1f8449 24%, #77d6a0 45%, #2f9d5e 60%, #146a37 82%, #0a4725 100%);
   box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.25), 0 1px 1px rgba(0, 0, 0, 0.22);
 }
@@ -1649,6 +1652,7 @@ html[data-theme="denno"] .tile.tiao { color: #003300; }
 html[data-theme="denno"] .tile.zhong { color: #990000; }
 html[data-theme="denno"] .dot { background: radial-gradient(circle at 50% 50%, #fff 0 15%, var(--tong) 17% 40%, #fff 42% 53%, var(--tong) 55% 100%); }
 html[data-theme="denno"] .dot.red { --tong: #a02a1a; }
+html[data-theme="denno"] .dot.green { --tong: #0b2b22; }   /* 日本牌筒子不用绿：绿点并入蓝（暗）色 */
 html[data-theme="denno"] .dot.big { background: radial-gradient(circle at 50% 50%, #fff 0 11%, var(--tong) 13% 28%, #fff 30% 37%, var(--tong) 39% 56%, #fff 58% 65%, var(--tong) 67% 100%); }
 html[data-theme="denno"] .stick { background: linear-gradient(90deg, #002b00 0%, #0a6b2e 28%, #1f9a4d 45%, #0a6b2e 62%, #002b00 100%); }
 html[data-theme="denno"] .stick.red { background: linear-gradient(90deg, #330000 0%, #8c1a14 28%, #d24a3c 45%, #8c1a14 62%, #330000 100%); }

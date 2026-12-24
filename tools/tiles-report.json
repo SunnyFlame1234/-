@@ -60,63 +60,63 @@
       "kind": "dots",
       "v": "1",
       "count": 1,
-      "dotPx": 44.5
+      "dotPx": 60.2
     },
     {
       "name": "2筒",
       "kind": "dots",
       "v": "2",
       "count": 2,
-      "dotPx": 24.1
+      "dotPx": 18.2
     },
     {
       "name": "3筒",
       "kind": "dots",
       "v": "3",
       "count": 3,
-      "dotPx": 16
+      "dotPx": 16.8
     },
     {
       "name": "4筒",
       "kind": "dots",
       "v": "4",
       "count": 4,
-      "dotPx": 24.1
+      "dotPx": 18.2
     },
     {
       "name": "5筒",
       "kind": "dots",
       "v": "5",
       "count": 5,
-      "dotPx": 16
+      "dotPx": 18.2
     },
     {
       "name": "6筒",
       "kind": "dots",
       "v": "6",
       "count": 6,
-      "dotPx": 16
+      "dotPx": 18.2
     },
     {
       "name": "7筒",
       "kind": "dots",
       "v": "7",
       "count": 7,
-      "dotPx": 16
+      "dotPx": 18.2
     },
     {
       "name": "8筒",
       "kind": "dots",
       "v": "8",
       "count": 8,
-      "dotPx": 12
+      "dotPx": 18.2
     },
     {
       "name": "9筒",
       "kind": "dots",
       "v": "9",
       "count": 9,
-      "dotPx": 16
+      "dotPx": 14.7
     },
     {
       "name": "1条",
@@ -129,8 +129,8 @@
       "v": "2",
       "count": 2,
       "stick": [
-        10.8,
-        37.9
+        12.6,
+        40.6
       ]
     },
     {
@@ -139,8 +139,8 @@
       "v": "3",
       "count": 3,
       "stick": [
-        7.2,
-        37.9
+        11.9,
+        35
       ]
     },
     {
@@ -149,8 +149,8 @@
       "v": "4",
       "count": 4,
       "stick": [
-        10.8,
-        37.9
+        11.9,
+        35
       ]
     },
     {
@@ -159,8 +159,8 @@
       "v": "5",
       "count": 5,
       "stick": [
-        7.2,
-        25.3
+        10.5,
+        32.2
       ]
     },
     {
@@ -169,8 +169,8 @@
       "v": "6",
       "count": 6,
       "stick": [
-        7.2,
-        25.3
+        11.2,
+        37.8
       ]
     },
     {
@@ -179,8 +179,8 @@
       "v": "7",
       "count": 7,
       "stick": [
-        7.2,
-        25.3
+        9.8,
+        28
       ]
     },
     {
@@ -189,8 +189,8 @@
       "v": "8",
       "count": 8,
       "stick": [
-        5.4,
-        19
+        8.4,
+        40.6
       ]
     },
     {
@@ -199,8 +199,8 @@
       "v": "9",
       "count": 9,
       "stick": [
-        7.2,
-        25.3
+        9.1,
+        29.4
       ]
     },
     {
@@ -270,63 +270,63 @@
       "kind": "dots",
       "v": "1",
       "count": 1,
-      "dotPx": 20.4
+      "dotPx": 27.5
     },
     {
       "name": "2筒",
       "kind": "dots",
       "v": "2",
       "count": 2,
-      "dotPx": 11
+      "dotPx": 8.3
     },
     {
       "name": "3筒",
       "kind": "dots",
       "v": "3",
       "count": 3,
-      "dotPx": 7.3
+      "dotPx": 7.7
     },
     {
       "name": "4筒",
       "kind": "dots",
       "v": "4",
       "count": 4,
-      "dotPx": 11
+      "dotPx": 8.3
     },
     {
       "name": "5筒",
       "kind": "dots",
       "v": "5",
       "count": 5,
-      "dotPx": 7.3
+      "dotPx": 8.3
     },
     {
       "name": "6筒",
       "kind": "dots",
       "v": "6",
       "count": 6,
-      "dotPx": 7.3
+      "dotPx": 8.3
     },
     {
       "name": "7筒",
       "kind": "dots",
       "v": "7",
       "count": 7,
-      "dotPx": 7.3
+      "dotPx": 8.3
     },
     {
       "name": "8筒",
       "kind": "dots",
       "v": "8",
       "count": 8,
-      "dotPx": 5.5
+      "dotPx": 8.3
     },
     {
       "name": "9筒",
       "kind": "dots",
       "v": "9",
       "count": 9,
-      "dotPx": 7.3
+      "dotPx": 6.7
     },
     {
       "name": "1条",
@@ -339,8 +339,8 @@
       "v": "2",
       "count": 2,
       "stick": [
-        5,
-        17.4
+        5.8,
+        18.5
       ]
     },
     {
@@ -349,8 +349,8 @@
       "v": "3",
       "count": 3,
       "stick": [
-        3.3,
-        17.4
+        5.4,
+        16
       ]
     },
     {
@@ -359,8 +359,8 @@
       "v": "4",
       "count": 4,
       "stick": [
-        5,
-        17.4
+        5.4,
+        16
       ]
     },
     {
@@ -369,8 +369,8 @@
       "v": "5",
       "count": 5,
       "stick": [
-        3.3,
-        11.6
+        4.8,
+        14.7
       ]
     },
     {
@@ -379,8 +379,8 @@
       "v": "6",
       "count": 6,
       "stick": [
-        3.3,
-        11.6
+        5.1,
+        17.3
       ]
     },
     {
@@ -389,8 +389,8 @@
       "v": "7",
       "count": 7,
       "stick": [
-        3.3,
-        11.6
+        4.5,
+        12.8
       ]
     },
     {
@@ -399,8 +399,8 @@
       "v": "8",
       "count": 8,
       "stick": [
-        2.5,
-        8.7
+        3.8,
+        18.5
       ]
     },
     {
@@ -409,8 +409,8 @@
       "v": "9",
       "count": 9,
       "stick": [
-        3.3,
-        11.6
+        4.2,
+        13.4
       ]
     },
     {
@@ -446,11 +446,105 @@
       "kind": "dots",
       "v": "7",
       "count": 7,
-      "dotPx": 16
+      "dotPx": 18.2
     }
   ],
   "problems": [],
   "samples": {},
+  "layout": [
+    {
+      "name": "1筒 大同心圆",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "2筒 上绿下蓝",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "3筒 蓝红绿斜线",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "4筒 两蓝两绿对角",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "5筒 四角 + 红心",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "6筒 上二绿 + 下四红",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "7筒 上三绿成斜线",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "7筒 下四红成 2×2",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "8筒 两列四排全蓝",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "9筒 三行 蓝 / 红 / 绿",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "2条 上下两节",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "3条 上一下二",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "4条 四角",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "5条 四角 + 中心红",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "6条 上三下三",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "7条 顶红 + 中三 + 下三",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "8条 四竖 + 上倒M / 下M",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "9条 三行三列中列红",
+      "pass": true,
+      "detail": ""
+    }
+  ],
+  "layoutPass": 18,
+  "layoutTotal": 18,
   "facesCount": 61,
   "errors": []
 }
