@@ -1288,37 +1288,46 @@ button { font: inherit; cursor: pointer; }
     --th: calc(var(--tw) * 1.38);
   }
 
-  /* ---------- 桌面：上家 / 下家手牌一列竖排（Q7） ---------- */
-  /* 侧席只占一列牌的宽度：席头（头像 / 名字 / 庄·行动中）绝对定位在顶部竖排，
-     下方手牌 13~14 张自上而下排一列；碰杠牌并排放在手牌右侧（没有碰杠时该块 display:none，
-     手牌列严格居中）。手牌与碰杠都是 flex:none，谁都不会被压缩变形。 */
+  /* ---------- 桌面：上家 / 下家（侧席）—— 一列竖排 + 牌面侧转 90°（Q7 / 第 7 轮重做） ---------- */
+  /* 第 7 轮重做（用户反馈「左右席 UI 效果不好」）：上一轮只是一根 30px 宽的窄暗条，牌小、席头与手牌
+     之间空一大截、碰杠还不跟着转。现在改成「一块牌架」：
+       · 手牌列装进 .hand 自己的暗玉托盘（半透明底 + 金线描边），侧席有了体量，不再是一根悬空的细条；
+       · 侧转的牌放大到 24×33（视觉 33 宽×24 高），相邻牌只留 1.5px 缝，14 张列高约 357，正好落进托盘；
+       · 席头（头像 / 名字 / 庄·行动中）绝对定位在顶部、横向可折成两行，贴着手牌托盘，不再留 86px 空档；
+       · 碰杠列也是同款小托盘，并且（按用户确认）也侧转 90°，一组一组竖排、标签横写。
+     手牌与碰杠都是 flex:none，谁都不会被压缩变形；没有碰杠时 .melds 为 display:none，手牌列严格居中。 */
   .seat.left, .seat.right {
-    position: relative;
-    align-self: stretch;
+    align-self: center;
     justify-self: center;
     width: 100%;
-    display: flex;
-    flex-direction: row;
-    align-items: center;
+    display: grid;
+    grid-template-columns: auto auto;
+    align-items: start;
     justify-content: center;
-    gap: 4px;
-    padding: 86px 4px 10px;
+    gap: 6px;
+    padding: 8px 4px 10px;
     text-align: center;
   }
+  /* 席头在网格第 1 行、横跨两列居中；手牌托盘（第 2 行第 1 列）与碰杠托盘（第 2 行第 2 列）并排 */
   .seat.left .seat-head, .seat.right .seat-head {
-    position: absolute;
-    top: 12px;
-    left: 0;
-    right: 0;
-    flex-direction: column;
+    grid-column: 1 / -1;
+    grid-row: 1;
+    justify-self: center;
+    flex-direction: row;
+    flex-wrap: wrap;
     align-items: center;
-    justify-content: flex-start;
-    gap: 3px;
+    justify-content: center;
+    gap: 2px 5px;
     margin: 0;
     min-height: 0;
   }
+  .seat.left .avatar, .seat.right .avatar { width: 20px; height: 20px; font-size: 12px; }
   .seat.left .seat-name, .seat.right .seat-name { font-size: 14px; line-height: 1.2; }
+  .seat.left .badge, .seat.right .badge { padding: 0 5px; font-size: 10px; line-height: 15px; }
+  /* 手牌托盘：暗玉底 + 金线描边，把整列侧转的牌托成一块「牌架」 */
   .seat.left .hand, .seat.right .hand {
+    grid-column: 1;
+    grid-row: 2;
     flex: none;
     flex-direction: column;
     flex-wrap: nowrap;
@@ -1326,50 +1335,65 @@ button { font: inherit; cursor: pointer; }
     justify-content: flex-start;
     gap: 0;
     margin: 0;
+    padding: 5px 6px;
+    border-radius: 11px;
+    background: linear-gradient(180deg, rgba(3, 13, 10, 0.66), rgba(3, 13, 10, 0.44));
+    border: 1px solid rgba(216, 169, 74, 0.20);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 6px 16px rgba(0, 0, 0, 0.30);
   }
+  /* 碰杠列：同款小托盘；标签横写在上，牌竖排在下面 */
   .seat.left .melds, .seat.right .melds {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: center;
     flex: none;
     flex-direction: column;
     flex-wrap: nowrap;
     align-items: center;
-    justify-content: flex-start;
+    justify-content: center;
     gap: 8px;
     margin: 0;
-    max-width: 79px;
+    padding: 6px 5px 8px;
+    border-radius: 11px;
+    background: linear-gradient(180deg, rgba(3, 13, 10, 0.54), rgba(3, 13, 10, 0.36));
+    border: 1px solid rgba(216, 169, 74, 0.16);
   }
   .seat.left .melds:empty, .seat.right .melds:empty { display: none; }
   .seat.left .meld, .seat.right .meld {
     flex-direction: column;
     align-items: center;
-    gap: 2px;
+    gap: 3px;
     margin: 0;
   }
   .seat.left .meld-tiles, .seat.right .meld-tiles {
-    flex-wrap: wrap;
-    justify-content: center;
-    max-width: 79px;
-    row-gap: 2px;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0;
+    max-width: none;
   }
-  .seat.left .meld-label, .seat.right .meld-label { margin: 0; }
+  .seat.left .meld-label, .seat.right .meld-label { margin: 0; font-size: 10px; line-height: 1.3; }
   /* 侧席手牌：牌面侧转 90°（真桌朝向）——上家顺时针、下家逆时针，牌的「顶」各自指向玩家。
-     transform 不占布局位：牌盒仍是 --tw×--th（22×30），旋转后视觉是 30 宽×22 高；
-     所以用负 margin-bottom 把相邻牌中心距压到「旋转后牌宽 + 3px 缝」= 30.36−6 = 24.36，
-     手牌列高从 14×33=462 降到约 347，牌桌中段随之变矮（多出来的高度不再硬撑）。 */
+     transform 不占布局位：牌盒是 --tw×--th（24×33），旋转后视觉是 33 宽×24 高。
+     相邻牌中心距 = 视觉高 + 1.5px 缝 = --tw + 1.5，即 margin-bottom = 1.5 − (--th − --tw) = 1.5 − 0.38×--tw；
+     14 张列高 = 14×(24+1.5) ≈ 357，比上一轮（22px 牌、317 高）更大更清楚，也仍落得进托盘。 */
   .seat.left .hand .tile, .seat.right .hand .tile {
-    --tw: clamp(19px, 1.6vw, 22px);
+    --tw: clamp(20px, 1.7vw, 24px);
     --th: calc(var(--tw) * 1.38);
-    margin-bottom: -6px;
+    margin-bottom: calc(1.5px - var(--tw) * 0.38);
     transform: rotate(90deg);
   }
   .seat.right .hand .tile { transform: rotate(-90deg); }
-  /* 旋转后牌宽多出约 8px（--th − --tw），左右各留 4px，不压到右侧的碰杠列 */
-  .seat.left .hand, .seat.right .hand { padding: 0 4px; }
-  /* 侧席碰杠牌保持正放（不随手中牌旋转）：碰杠是亮出来的小组，字号只有 18×25，转 90° 反而难认 */
+  /* 侧席碰杠牌也侧转 90°（第 7 轮，推翻上一轮「碰杠保持正放」的 H8）：与手中牌同向，
+     一组一组竖排；小牌 18×25 → 视觉 25 宽×18 高，中心距 18 + 1.2 缝。 */
   .seat.left .melds .tile.small, .seat.right .melds .tile.small {
     --tw: 18px;
     --th: 25px;
-    margin-bottom: 2px;
+    margin-bottom: calc(1.2px - var(--tw) * 0.38);
+    transform: rotate(90deg);
   }
+  .seat.right .melds .tile.small { transform: rotate(-90deg); }
 
   /* ---------- 桌面：中间牌墙放大（Q7 / 第 6 轮封顶 26） ---------- */
   /* 牌墩：正面看宽 --sw、高 --sw×1.46；侧墙是同一墩牌转 90°，宽高互换。
@@ -1396,6 +1420,91 @@ button { font: inherit; cursor: pointer; }
   /* 牌池中心给得更宽，整块牌墙区域放大后不显得空 */
   .pond { padding: 10px; gap: 8px; grid-template-columns: minmax(64px, 1fr) minmax(320px, 520px) minmax(64px, 1fr); }
   .pond-center { padding: 12px 14px; }
+}
+
+/* ==========================================================================
+ * 第 7 轮（Q7 续）：桌面一屏紧凑化（≥1241）
+ * 用户显示器 1920×1080（浏览器视口约 1920×950）：改前整页高 1252，手牌底边落在 1168，要下滑 220px
+ * 才看得到手牌；改后整页高约 920，一屏看完 提示 + 手牌。
+ * 只收紧留白与「操作区」的排布，不动：牌墩上限 26px（用户确认的中间牌墙大小）、我的牌 58×80、
+ * 图形化牌面、以及 ≤1240（平板 / 手机）的任何尺寸。四条压缩线：
+ *   ① 顶栏 / 布局 / 牌桌 / 牌墙区的留白与边距（约 -60px）；
+ *   ② 上家从「席头 + 牌背」上下两行改并排一行（约 -35px）；
+ *   ③ 操作区从四段竖排改成三行网格：状态 / 按钮同行、AI 建议改成一条横条、手牌独占一行（约 -150px）；
+ *   ④ 我 / 推荐牌的高度细节（手牌上留白保留 42px 给「▼ 推荐」标签，不动）。
+ * 牌墙中段的 403px 高是两侧牌墙 14 墩的长度（26×14 + 3×13）撑出来的，与留白无关，所以不动。
+ * ========================================================================== */
+@media (min-width: 1241px) {
+  /* ① 留白 */
+  .topbar { padding: 6px 22px; }
+  .layout { padding: 6px 20px 4px; gap: 14px; }
+  .side { top: 64px; }
+  .table { gap: 4px; padding: 6px; border-width: 8px; }
+
+  /* ② 上家：席头与牌背并排一行 */
+  .seat.top {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    width: auto;
+    min-width: 0;
+    min-height: 0;
+    padding: 3px 16px;
+  }
+  .seat.top .seat-head { margin: 0; }
+  .seat.top .hand { flex-wrap: nowrap; margin: 0; }
+  .seat.top .melds:empty { display: none; }
+  .seat.top .tile.small { --tw: 23px; --th: 32px; margin-bottom: 2px; }
+
+  /* ③ 牌墙区留白 */
+  .board { padding: 4px; gap: 4px; }
+  .pond { padding: 8px; gap: 6px; grid-template-rows: minmax(36px, auto) 1fr minmax(36px, auto); }
+  .pond .discards { row-gap: 3px; }
+  .pond .tile.small { margin-bottom: 3px; }
+
+  /* ③ 操作区：四段竖排 → 网格三行（第 4 行只在有碰杠时出现）：
+       第 1 行  [我 ●]  [状态]  [操作按钮]      ← 席位块用 display:contents 拆开，席头并进这一行
+       第 2 行  [AI 建议 横条]
+       第 3 行  [手牌]
+       第 4 行  [我的碰杠]（没有就 display:none，不占行也不吃行距） */
+  .me {
+    display: grid;
+    grid-template-columns: 1fr auto auto auto 1fr;
+    align-items: center;
+    justify-items: center;
+    /* 行距 7px：推荐牌的「▼ 推荐」标签比手牌顶边高出 48px，而手牌上留白是 42px → 7 − (48 − 42) = 1px，
+       标签刚好悬在提示横条下方 1px，不压到横条 */
+    gap: 7px 12px;
+  }
+  .me > .status { grid-row: 1; grid-column: 3; min-height: 28px; padding: 3px 16px; font-size: 14px; }
+  .me > .actions { grid-row: 1; grid-column: 4; gap: 8px; min-height: 0; }
+  .me > .actions button { min-width: 96px; padding: 6px 20px; font-size: 15px; }
+  .me > .hint { grid-row: 2; grid-column: 1 / -1; }
+  .me > .hint[hidden] { display: none; }
+  .me > .seat.bottom { display: contents; }
+  .me > .seat.bottom > .seat-head { grid-row: 1; grid-column: 2; margin: 0; padding: 1px 10px; }
+  .me > .seat.bottom > .hand.mine { grid-row: 3; grid-column: 1 / -1; margin: 0; padding-top: 42px; }
+  .me > .seat.bottom > .hand.mine .tile:not(.small) { margin-bottom: 4px; }
+  .me > .seat.bottom > .melds { grid-row: 4; grid-column: 1 / -1; margin: 2px 0 0; }
+  .me > .seat.bottom > .melds:empty { display: none; }
+
+  /* AI 建议：桌面改成一条横条（标题 · 推荐打出 [牌] · 各条说明横向排开），4 行文字并成 1 行，省 ~140px */
+  .me > .hint {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 2px 14px;
+    width: 100%;
+    padding: 5px 14px 6px;
+    font-size: 12.5px;
+    line-height: 1.45;
+  }
+  .me > .hint .hint-title { margin-bottom: 0; flex: none; }
+  .me > .hint .hint-pick { margin: 0; flex: none; gap: 4px; }
+  .me > .hint .hint-pick .tile.small { --tw: 20px; --th: 28px; margin-bottom: 1px; }
+  .me > .hint .hint-line { padding: 0; flex: 0 0 auto; }
 }
 
 /* 第 6 轮：原「1001–1240 窄桌面」补丁整段删除——该区间已改为单列（见上方 ≤1240 断点） */
@@ -1667,4 +1776,13 @@ html[data-theme="denno"] .result-foot .primary:active { transform: translateY(1p
 /* 電脳主题在单列区间（≤1240）把牌桌边框收窄到 8px、圆角 4px（与徽韵的断点一致） */
 @media (max-width: 1240px) {
   html[data-theme="denno"] .table { border-width: 8px; border-radius: 4px; }
+}
+
+/* 第 7 轮：侧席牌架（手牌托盘 / 碰杠托盘）在「電脳」主题下换成黑托 + 细边，贴合電脳麻将的暗夜扁平 */
+html[data-theme="denno"] .seat.left .hand, html[data-theme="denno"] .seat.right .hand,
+html[data-theme="denno"] .seat.left .melds, html[data-theme="denno"] .seat.right .melds {
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.28);
+  border-color: rgba(0, 0, 0, 0.55);
+  box-shadow: none;
 }

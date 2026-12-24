@@ -185,7 +185,8 @@ const metricsExpr = `(() => {
         sideOverflow: wl ? wl.scrollHeight > wl.clientHeight + 1 : null,
       };
     })(),
-    boxes: { table: box('.table'), board: box('.board'), pond: box('.pond'), info: box('.pond-center'), seat0: box('#seat0'), hand: box('#seat0 .hand.mine'), side: box('.side'), topbar: box('.topbar') },
+    // 第 7 轮：桌面（≥1241）下 #seat0 是 display:contents（席头 / 手牌 / 碰杠 直接作为 .me 的网格项），本身没有盒子，所以另记 me
+    boxes: { table: box('.table'), board: box('.board'), pond: box('.pond'), info: box('.pond-center'), me: box('.me'), seat0: box('#seat0'), hand: box('#seat0 .hand.mine'), side: box('.side'), topbar: box('.topbar') },
     faces: {
       numTiles: qa('#seat0 .face-num').length,
       dotFaces: qa('#seat0 .face-dots').length,
@@ -228,6 +229,68 @@ report.sideReveal = await evaluate(`(() => {
 await shot('v2-side-rotated.png');
 await evaluate(`(() => { const cb = document.getElementById('opt-reveal'); cb.checked = false; cb.dispatchEvent(new Event('change', { bubbles: true })); })()`);
 await sleep(250);
+
+// 第 7 轮：用户显示器 1920×1080 —— 必须「一屏看完手牌」：整页内容高 ≤ 视口高，手牌底边不出视口，无纵向滚动。
+// 同时量最坏情况（我方有碰杠 + 操作按钮 + 两行超长提示）下的整页高，确认极端局面也不溢出。
+await send('Emulation.setDeviceMetricsOverride', { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false });
+await sleep(500);
+report.desktop1920 = await evaluate(`(() => {
+  const q = s => document.querySelector(s);
+  const r = n => { if (!n) return null; const b = n.getBoundingClientRect(); return { w: Math.round(b.width), h: Math.round(b.height), y: Math.round(b.y), b: Math.round(b.bottom) }; };
+  const hand = q('#seat0 .hand.mine');
+  const tiles = [...hand.querySelectorAll('.tile:not(.small)')];
+  const hb = hand.getBoundingClientRect();
+  const tb = tiles.length ? tiles[0].getBoundingClientRect() : null;
+  const de = document.documentElement;
+  return {
+    innerW: innerWidth, innerH: innerHeight,
+    contentH: document.body.scrollHeight, docH: de.scrollHeight,
+    scrollNeeded: de.scrollHeight > innerHeight + 1,
+    handBottom: Math.round(hb.bottom), handVisible: Math.round(hb.bottom) <= innerHeight,
+    tileBottom: tb ? Math.round(tb.bottom) : null,
+    tile: tb ? { w: Math.round(tb.width), h: Math.round(tb.height) } : null,
+    overflowX: de.scrollWidth > de.clientWidth + 1,
+    topbar: r(q('.topbar')), table: r(q('.table')), board: r(q('.board')), pond: r(q('.pond')),
+    seatTop: r(q('.seat.top')), seatL: r(q('.seat.left')), seatLHand: r(q('.seat.left .hand')),
+    me: r(q('.me')), status: r(q('#status')), hint: r(q('#hint')), actions: r(q('#actions')), hand: r(hand),
+    stack: (() => { const s = q('.wall-top .stack'); return s ? { w: Math.round(s.getBoundingClientRect().width), h: Math.round(s.getBoundingClientRect().height) } : null; })(),
+    hintLines: q('#hint') ? q('#hint').querySelectorAll('.hint-line').length : 0,
+  };
+})()`);
+await shot('v2-desktop-1920.png');
+report.oneScreenStress = await evaluate(`(() => {
+  const q = s => document.querySelector(s);
+  const added = [];
+  const melds = q('#seat0 .melds'), src = q('#seat2 .hand .tile.small');
+  for (const [label, n] of [['碰', 3], ['明杠', 4]]) {
+    const m = document.createElement('span'); m.className = 'meld';
+    const lb = document.createElement('span'); lb.className = 'meld-label'; lb.textContent = label;
+    const ts = document.createElement('span'); ts.className = 'meld-tiles';
+    for (let i = 0; i < n; i++) ts.append(src.cloneNode(true));
+    m.append(lb, ts); melds.append(m); added.push(m);
+  }
+  const acts = q('#actions');
+  for (const t of ['自摸（清一色，每家 24 分）', '暗杠 9万', '补杠 3万']) {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = t; acts.append(b); added.push(b);
+  }
+  const hint = q('#hint');
+  const extra = document.createElement('div'); extra.className = 'hint-line';
+  extra.textContent = '推荐发动 4 癞子杠（8 张里摸到能胡的牌的概率约 12%，超过 50% 就冲刺 ×8）';
+  hint.append(extra); added.push(extra);
+  const contentH = document.body.scrollHeight;
+  const hb = q('#seat0 .hand.mine').getBoundingClientRect();
+  const res = {
+    innerH: innerHeight, contentH, scrollNeeded: document.body.scrollHeight > innerHeight,
+    handBottom: Math.round(hb.bottom), handVisible: Math.round(hb.bottom) <= innerHeight,
+    hint: (() => { const b = hint.getBoundingClientRect(); return { h: Math.round(b.height), y: Math.round(b.y), b: Math.round(b.bottom) }; })(),
+    actions: (() => { const b = acts.getBoundingClientRect(); return { h: Math.round(b.height), w: Math.round(b.width) }; })(),
+    meldsH: (() => { const b = melds.getBoundingClientRect(); return Math.round(b.height); })(),
+    overflowX: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
+  };
+  added.forEach(n => n.remove());
+  return res;
+})()`);
+await sleep(200);
 
 // 笔记本视口 1280×800：Q1 桌面优先，手牌必须单行不折行
 await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
@@ -458,11 +521,17 @@ report.sideMelds = await evaluate(`(() => {
     const s = document.querySelector(id);
     const sr = s.getBoundingClientRect();
     const tiles = [...s.querySelectorAll('.hand .tile, .melds .tile')];
-    const mt = [...s.querySelectorAll('.meld[data-mock] .tile')];
+        const mt = [...s.querySelectorAll('.meld[data-mock] .tile')];
+    const m0 = mt[0];
+    const m0r = m0 ? m0.getBoundingClientRect() : null;
     return {
       meldTiles: mt.length,
       meldRows: new Set(mt.map(t => Math.round(t.offsetTop))).size,
       meldCols: new Set(mt.map(t => Math.round(t.offsetLeft))).size,
+      // 第 7 轮：侧席碰杠也侧转 90°（与手中牌同向），这里记下变换矩阵与视觉外框
+      meldRotate: m0 ? getComputedStyle(m0).transform : null,
+      meldTileVisual: m0r ? { w: Math.round(m0r.width), h: Math.round(m0r.height) } : null,
+      meldLabels: [...s.querySelectorAll('.meld[data-mock] .meld-label')].map(n => n.textContent),
       allInsideSeat: tiles.every(t => { const r = t.getBoundingClientRect(); return r.left >= sr.left - 1 && r.right <= sr.right + 1 && r.top >= sr.top - 1 && r.bottom <= sr.bottom + 1; }),
       seat: { w: Math.round(sr.width), h: Math.round(sr.height) },
     };
