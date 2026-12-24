@@ -1,0 +1,347 @@
+/**
+ * UI 自检脚本（零依赖）：用本机 Edge/Chrome 无头模式打开 index.html，
+ * 通过 DevTools 协议读取真实布局指标、收集控制台报错，并自动打一局拿到结算面板。
+ *
+ * 运行：node tools/verify-ui.mjs
+ * 输出：tools/ui-report.json + shots/*.png
+ */
+import { spawn } from 'node:child_process';
+import { mkdirSync, writeFileSync, existsSync, rmSync } from 'node:fs';
+import { resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const root = resolve(__dirname, '..');
+const shots = resolve(root, 'tools', 'shots');
+mkdirSync(shots, { recursive: true });
+
+const BROWSERS = [
+  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+  'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
+  'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
+];
+const browser = BROWSERS.find(p => existsSync(p));
+if (!browser) { console.error('找不到 Edge / Chrome，跳过浏览器自检'); process.exit(2); }
+
+const PORT = 9333;
+const profile = resolve(root, 'tools', `.chrome-profile-${Date.now()}`);
+const pageUrl = 'file:///' + resolve(root, 'index.html').replace(/\\/g, '/');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+const proc = spawn(browser, [
+  '--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run', '--no-default-browser-check',
+  // 无头环境没有真实手势；放开自动播放策略，音频才能进入 running 状态供自检读取
+  '--autoplay-policy=no-user-gesture-required',
+  `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`, 'about:blank',
+], { stdio: 'ignore' });
+
+async function getTarget() {
+  for (let i = 0; i < 40; i++) {
+    try {
+      const r = await fetch(`http://127.0.0.1:${PORT}/json/list`);
+      const list = await r.json();
+      const page = list.find(t => t.type === 'page');
+      if (page) return page.webSocketDebuggerUrl;
+    } catch { /* 端口还没起来 */ }
+    await sleep(250);
+  }
+  throw new Error('无法连接浏览器调试端口');
+}
+
+const ws = new WebSocket(await getTarget());
+await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
+
+let seq = 0;
+const pending = new Map();
+const errors = [];
+ws.onmessage = ev => {
+  const msg = JSON.parse(ev.data);
+  if (msg.id && pending.has(msg.id)) {
+    const { res, rej } = pending.get(msg.id);
+    pending.delete(msg.id);
+    msg.error ? rej(new Error(msg.error.message)) : res(msg.result);
+  } else if (msg.method === 'Runtime.exceptionThrown') {
+    errors.push('exception: ' + (msg.params.exceptionDetails.exception?.description || msg.params.exceptionDetails.text));
+  } else if (msg.method === 'Runtime.consoleAPICalled' && ['error', 'warning'].includes(msg.params.type)) {
+    errors.push(`console.${msg.params.type}: ` + msg.params.args.map(a => a.value ?? a.description).join(' '));
+  } else if (msg.method === 'Log.entryAdded' && msg.params.entry.level === 'error') {
+    errors.push('log: ' + msg.params.entry.text);
+  }
+};
+function send(method, params = {}) {
+  const id = ++seq;
+  ws.send(JSON.stringify({ id, method, params }));
+  return new Promise((res, rej) => pending.set(id, { res, rej }));
+}
+async function evaluate(expression) {
+  const r = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
+  if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
+  return r.result.value;
+}
+async function shot(name) {
+  const r = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
+  const file = resolve(shots, name);
+  writeFileSync(file, Buffer.from(r.data, 'base64'));
+  return file;
+}
+
+await send('Page.enable');
+await send('Runtime.enable');
+await send('Log.enable');
+await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1100, deviceScaleFactor: 1, mobile: false });
+await send('Page.navigate', { url: pageUrl });
+await sleep(1800);
+// 清掉上次运行留下的 sc.history，写入 3 局示例历史（含打错记录、其中一局没有决策可统计），再重载页面：
+// 这样既能一次看到多点折线（实打两局后共 5 点），也能验证「常错牌型 Top 3」与折线遇空断开。
+await evaluate(`(() => {
+  localStorage.removeItem('sc.history');
+  const seed = [
+    { seq: 1, n: 1, at: Date.now() - 3600e3, acc: 0.5, dacc: 1, correct: 5, total: 10, dCorrect: 1, dTotal: 1,
+      discards: [['w5', 0, 't3'], ['b7', 1, 'b7'], ['z', 0, 'w9'], ['t1', 1, 't1'], ['b3', 0, 'b4']] },
+    { seq: 2, n: 2, at: Date.now() - 2400e3, acc: 0.7, dacc: null, correct: 7, total: 10, dCorrect: 0, dTotal: 0,
+      discards: [['w5', 0, 'b8'], ['t1', 1, 't1'], ['b3', 1, 'b3'], ['w2', 1, 'w2']] },
+    { seq: 3, n: 3, at: Date.now() - 1200e3, acc: 0.6, dacc: 0.5, correct: 6, total: 10, dCorrect: 1, dTotal: 2,
+      discards: [['z', 0, 'w9'], ['t5', 0, 't4'], ['w2', 1, 'w2'], ['b3', 0, 'b4']] },
+  ];
+  localStorage.setItem('sc.history', JSON.stringify(seed));
+  location.reload();
+})()`);
+await sleep(1800);
+await evaluate(`SCAudio.unlock()`);
+const seededHistory = await evaluate(`JSON.parse(localStorage.getItem('sc.history') || '[]').length`);
+
+const metricsExpr = `(() => {
+  const q = s => document.querySelector(s);
+  const qa = s => [...document.querySelectorAll(s)];
+  const box = s => { const n = q(s); if (!n) return null; const r = n.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), x: Math.round(r.x), y: Math.round(r.y) }; };
+  const overflowX = document.documentElement.scrollWidth > document.documentElement.clientWidth + 1;
+  const hand = qa('#seat0 .hand.mine .tile');
+  const handBox = hand.length ? hand[hand.length - 1].getBoundingClientRect() : null;
+  const handEl = q('#seat0 .hand.mine');
+  // 手机端手牌是横向可滚动容器，滚出视口的部分属于预期，不算越界
+  const handScrollable = handEl ? handEl.scrollWidth > handEl.clientWidth + 1 : false;
+  const table = box('.table');
+  const inTable = table && handBox ? (handBox.right <= table.x + table.w + 1 && handBox.left >= table.x - 1) : null;
+  const tilesInsideTable = inTable === null ? null : (inTable || handScrollable);
+  return {
+    title: document.title,
+    tiles: qa('.tile').length,
+    handTiles: hand.length,
+    clickable: qa('.tile.clickable').length,
+    stacks: qa('.stack').length,
+    walls: qa('.wall').length,
+    dice: qa('.die').length,
+    dicePipsVisible: qa('.die').length ? getComputedStyle(q('.die i[style]') || q('.die')).opacity : null,
+    hintVisible: !!q('#hint') && !q('#hint').hidden,
+    hintLines: qa('#hint .hint-line').length,
+    status: q('#status')?.textContent,
+    logLines: qa('#log .log-line').length,
+    seatTurn: qa('.seat.is-turn').map(n => n.id),
+    overflowX,
+    tilesInsideTable,
+    handScrollable,
+    boxes: { table: box('.table'), board: box('.board'), pond: box('.pond'), info: box('.pond-center'), seat0: box('#seat0'), hand: box('#seat0 .hand.mine'), side: box('.side'), topbar: box('.topbar') },
+    faces: {
+      numTiles: qa('#seat0 .face-num').length,
+      dotFaces: qa('#seat0 .face-dots').length,
+      dots: qa('#seat0 .dot').length,
+      dotPx: q('#seat0 .dot') ? +parseFloat(getComputedStyle(q('#seat0 .dot')).width).toFixed(1) : null,
+      stickFaces: qa('#seat0 .face-bamboo:not(.bird-face)').length,
+      sticks: qa('#seat0 .stick').length,
+      birds: qa('#seat0 .bird').length,
+      zhongSeals: qa('#seat0 .zhong-char').length,
+      handTile: hand.length ? (() => { const r = hand[0].getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height) }; })() : null,
+    },
+    activeEl: document.activeElement?.tagName,
+  };
+})()`;
+
+const report = { url: pageUrl, browser, desktop: null, mobile: null, resultModal: null, seededHistory, errors };
+
+report.desktop = await evaluate(metricsExpr);
+await shot('v2-desktop.png');
+
+// 笔记本视口 1280×800：Q1 桌面优先，手牌必须单行不折行
+await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+await sleep(500);
+report.laptop1280 = await evaluate(`(() => {
+  const handEl = document.querySelector('#seat0 .hand.mine');
+  const tiles = [...handEl.querySelectorAll('.tile')];
+  // offsetTop 不受入场动画 transform 影响，才能如实判断是否折行
+  const tops = new Set(tiles.map(t => t.offsetTop));
+  const items = [...handEl.children];
+  const t = document.querySelector('.table').getBoundingClientRect();
+  const h = handEl.getBoundingClientRect();
+  return {
+    overflowX: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
+    handRows: tops.size,
+    handW: Math.round(h.width), handH: Math.round(h.height),
+    tableW: Math.round(t.width), tableH: Math.round(t.height),
+    tile: tiles.length ? (() => { const r = tiles[0].getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; })() : null,
+    rowCounts: [...tops].map(k => tiles.filter(x => x.offsetTop === k).length),
+    needW: Math.round(items.reduce((s, x) => s + x.offsetWidth, 0) + (items.length - 1) * 4),
+    scrollW: handEl.scrollWidth,
+    fitsTable: h.width <= t.width,
+  };
+})()`);
+await shot('v2-laptop-1280.png');
+
+// 移动端视口
+await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+await sleep(600);
+report.mobile = await evaluate(metricsExpr);
+await shot('v2-mobile.png');
+
+// 回到桌面，自动打完一局（加快 AI 出牌），验证结算面板
+await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1100, deviceScaleFactor: 1, mobile: false });
+await evaluate(`(() => {
+  const delay = document.getElementById('opt-delay');
+  delay.value = '300';
+  delay.dispatchEvent(new Event('change', { bubbles: true }));
+})()`);
+await sleep(500);
+
+/** 自动打完一局：有按钮先按（优先自摸），没有就出推荐牌，直到结算面板出现。 */
+async function playUntilResult() {
+  for (let i = 0; i < 900; i++) {
+    const state = await evaluate(`(() => {
+      if (!document.getElementById('result').hidden) return 'result';
+      const acts = [...document.querySelectorAll('#actions button')];
+      if (acts.length) {
+        const pick = acts.find(b => /自摸/.test(b.textContent)) || acts[0];
+        pick.click();
+        return 'action:' + pick.textContent;
+      }
+      const rec = document.querySelector('#seat0 .hand.mine .tile.recommend.clickable') || document.querySelector('#seat0 .hand.mine .tile.clickable');
+      if (rec) { rec.click(); return 'discard'; }
+      return 'wait';
+    })()`);
+    if (state === 'result') return true;
+    await sleep(140);
+  }
+  return false;
+}
+
+const readResult = `(() => {
+  const r = document.getElementById('result');
+  if (!r || r.hidden) return { shown: false };
+  const q = s => r.querySelector(s);
+  const qa = s => [...r.querySelectorAll(s)];
+  const card = q('.result-card');
+  const rect = card.getBoundingClientRect();
+  return {
+    shown: true,
+    title: q('.hero-title')?.textContent,
+    kicker: q('.hero-kicker')?.textContent,
+    deltas: qa('.delta').map(n => n.textContent),
+    statCards: qa('.stat-card').map(n => n.textContent),
+    totals: q('.totals-line')?.textContent || null,
+    reviewTables: qa('.review').length,
+    nextButton: q('.result-foot .primary')?.textContent,
+    cardBox: { w: Math.round(rect.width), h: Math.round(rect.height) },
+    viewport: { w: innerWidth, h: innerHeight },
+    fitsViewport: rect.width <= innerWidth && rect.height <= innerHeight,
+  };
+})()`;
+
+const readTrend = `(() => {
+  const r = document.getElementById('result');
+  const qa = s => [...r.querySelectorAll(s)];
+  const svg = r.querySelector('.trend-svg');
+  const sec = r.querySelector('.result-trend');
+  const seg = d => ({ m: (d.match(/M/g) || []).length, l: (d.match(/L/g) || []).length });
+  return {
+    section: !!sec,
+    title: r.querySelector('.result-trend .section-title')?.textContent || null,
+    svg: svg ? { w: +svg.getAttribute('width'), h: +svg.getAttribute('height'), aria: svg.getAttribute('aria-label') } : null,
+    plotBox: (() => { const p = r.querySelector('.trend-plot'); if (!p) return null; const b = p.getBoundingClientRect(); return { w: Math.round(b.width), h: Math.round(b.height) }; })(),
+    svgBox: svg ? (() => { const b = svg.getBoundingClientRect(); const p = svg.closest('.trend-plot').getBoundingClientRect(); return { w: Math.round(b.width), h: Math.round(b.height), inside: b.left >= p.left - 1 && b.right <= p.right + 1 && b.bottom <= p.bottom + 1 }; })() : null,
+    lines: qa('.trend-line').map(n => Object.assign({ cls: n.getAttribute('class').replace('trend-line ', '') }, seg(n.getAttribute('d') || ''))),
+    accDots: qa('.trend-dot.acc').length,
+    daccDots: qa('.trend-dot.dacc').length,
+    dotTips: qa('.trend-dot.acc title').map(t => t.textContent),
+    axisLabels: qa('.trend-axis').map(t => t.textContent),
+    legend: qa('.trend-legend .trend-key, .trend-legend .trend-avg').map(n => n.textContent.trim()),
+    note: r.querySelector('.trend-note')?.textContent || null,
+    mistakeHeaders: qa('.mistake-table th').map(t => t.textContent),
+    mistakeRows: qa('.mistake-table tbody tr').map(tr => [...tr.children].map(td => td.textContent.trim()).join(' | ')),
+    recTiles: qa('.mk-rec .tile').length,
+    emptyText: r.querySelector('.trend-empty')?.textContent || null,
+    clearBtn: r.querySelector('.trend-head .link-btn')?.textContent || null,
+  };
+})()`;
+
+const historyLen = `(() => { try { return JSON.parse(localStorage.getItem('sc.history') || '[]').length; } catch (e) { return -1; } })()`;
+
+// 第 1 局
+const round1 = await playUntilResult();
+report.resultModal = await evaluate(readResult);
+report.round1Trend = await evaluate(readTrend);
+report.historyAfter1 = await evaluate(historyLen);
+if (round1) await shot('v2-result.png');
+
+// 第 2 局：点「下一局」再自动打完，验证历史累积、曲线从 1 个点变成 2 个点
+await evaluate(`(() => { const b = document.querySelector('#result .result-foot .primary'); if (b) b.click(); })()`);
+await sleep(500);
+const round2 = await playUntilResult();
+report.resultModal2 = await evaluate(readResult);
+report.round2Trend = await evaluate(readTrend);
+report.historyAfter2 = await evaluate(historyLen);
+report.historySample = await evaluate(`(() => { try { return JSON.parse(localStorage.getItem('sc.history') || '[]').slice(-1)[0] || null; } catch (e) { return null; } })()`);
+if (round2) await shot('v2-result.png');
+
+// 结算面板在手机视口下：训练曲线要按窄屏重画（ResizeObserver），卡片不横向溢出
+await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+await sleep(700);
+report.resultMobile = await evaluate(`(() => {
+  const r = document.getElementById('result');
+  const card = r.querySelector('.result-card');
+  const rect = card.getBoundingClientRect();
+  const svg = r.querySelector('.trend-svg');
+  const sr = svg ? svg.getBoundingClientRect() : null;
+  const plot = r.querySelector('.trend-plot');
+  const wrap = r.querySelector('.mistake-wrap');
+  return {
+    overflowX: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
+    card: { w: Math.round(rect.width), h: Math.round(rect.height) },
+    fits: rect.width <= innerWidth + 1,
+    svg: svg ? { w: Math.round(sr.width), h: Math.round(sr.height) } : null,
+    plotW: plot ? Math.round(plot.clientWidth) : null,
+    mistakeRows: r.querySelectorAll('.mistake-table tbody tr').length,
+    mistakeScrolls: wrap ? wrap.scrollWidth > wrap.clientWidth + 1 : null,
+  };
+})()`);
+await shot('v2-result-mobile.png');
+await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1100, deviceScaleFactor: 1, mobile: false });
+await sleep(400);
+
+// 音效（Q4）：Web Audio 现场合成，检查 AudioContext 状态与各音效触发次数
+report.audio = await evaluate(`(() => { const a = SCAudio.report(); const cb = document.getElementById('opt-sound'); return Object.assign({ toggle: !!cb, checked: cb ? cb.checked : null }, a); })()`);
+// 音效开关关闭后不再出声，但 play 仍会记数（自检用），随后恢复
+report.audioToggle = await evaluate(`(() => {
+  const cb = document.getElementById('opt-sound');
+  const before = SCAudio.report();
+  cb.checked = false; cb.dispatchEvent(new Event('change', { bubbles: true }));
+  const off = SCAudio.report();
+  const stored = localStorage.getItem('sc.sound');
+  cb.checked = true; cb.dispatchEvent(new Event('change', { bubbles: true }));
+  return { offEnabled: off.enabled, storedWhenOff: stored, onEnabled: SCAudio.report().enabled, before: before.state };
+})()`);
+
+// 清空历史按钮：点一下后 localStorage 清空、结算面板变成空状态
+report.clearHistory = await evaluate(`(() => {
+  const btn = document.querySelector('#result .trend-head .link-btn');
+  if (!btn) return { btn: null };
+  btn.click();
+  return { btn: btn.textContent, historyLen: (() => { try { return JSON.parse(localStorage.getItem('sc.history') || '[]').length; } catch (e) { return -1; } })(), emptyText: document.querySelector('#result .trend-empty')?.textContent || null, svgGone: !document.querySelector('#result .trend-svg') };
+})()`);
+
+writeFileSync(resolve(__dirname, 'ui-report.json'), JSON.stringify(report, null, 2));
+console.log(JSON.stringify(report, null, 2));
+
+ws.close();
+proc.kill();
+await sleep(400);
+try { rmSync(profile, { recursive: true, force: true }); } catch { /* 浏览器刚退出时可能还被占用，下次运行再清 */ }
+process.exit(errors.length ? 1 : 0);

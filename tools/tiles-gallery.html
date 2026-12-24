@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>舒城麻将 · 牌面规格表（图形化牌面验收用）</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    /* 仅本验收页使用的放大展示样式 */
+    body { padding: 24px; }
+    h2 { font-family: var(--font-display); color: var(--brass-soft); letter-spacing: 2px; margin: 22px 0 10px; font-size: 18px; }
+    .row { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; }
+    .cell { display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; }
+    .cell .tile { --tw: 72px; --th: 100px; margin-bottom: 8px; }
+    .cell .tile.small { --tw: 34px; --th: 47px; }
+    .note { color: var(--muted); font-size: 12.5px; line-height: 1.7; max-width: 980px; }
+  </style>
+</head>
+<body>
+  <h2>牌面规格表 · 图形化牌面（Q2）</h2>
+  <p class="note">万子＝汉字数字＋「萬」；筒子＝圆点阵（蓝点为底，1/5/7/9 筒带红点）；条子＝竹节阵（1 条画幺鸡，5/7/9 条带红节）；红中＝朱印「中」。全部纯 CSS，无图片。下方三排分别为：大牌 72×100、小牌 34×47（碰杠/弃牌用）、状态样例。</p>
+  <div id="gallery"></div>
+  <script src="../src/tiles.js"></script>
+  <script src="../src/ui.js"></script>
+  <script>
+    (function () {
+      'use strict';
+      const { el, tile } = window.SCUI;
+      const Tiles = window.SCTiles;
+      const ctx = Tiles.makeContext('w4'); // 例：癞子 4 万，红中显示「=4万」
+      const root = document.getElementById('gallery');
+      const row = (title, opts, tiles) => el('div', {},
+        el('h2', { text: title }),
+        el('div', { class: 'row' }, tiles.map(t => el('div', { class: 'cell' },
+          tile(t, Object.assign({ ctx }, opts)), el('span', { text: opts && opts.back ? '牌背' : Tiles.tileName(t) })))));
+      const nums = ['w', 'b', 't'].flatMap(s => [1, 2, 3, 4, 5, 6, 7, 8, 9].map(v => s + v));
+      const states = el('div', {},
+        el('h2', { text: '状态样例' }),
+        el('div', { class: 'row' }, [
+          el('div', { class: 'cell' }, tile('w5', { ctx, highlight: true }), el('span', { text: '推荐打出' })),
+          el('div', { class: 'cell' }, tile('w4', { ctx }), el('span', { text: '癞子（金框+角标）' })),
+          el('div', { class: 'cell' }, tile(null, { back: true }), el('span', { text: '牌背' })),
+          el('div', { class: 'cell' }, tile(null, { back: true, small: true }), el('span', { text: '牌背 small' })),
+          el('div', { class: 'cell' }, tile('b7', { ctx, isNew: true }), el('span', { text: '新摸入' })),
+        ]));
+      root.append(
+        row('大牌 72×100 · 全部 28 种牌面 + 红中', {}, nums.concat([Tiles.ZHONG])),
+        row('小牌 34×47 · 与实战牌池同构', { small: true }, nums.concat([Tiles.ZHONG])),
+        states);
+    })();
+  </script>
+</body>
+</html>

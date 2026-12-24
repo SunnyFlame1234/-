@@ -1,6 +1,10 @@
 /**
  * 界面渲染：只负责把一局的状态画成 DOM，不改变规则状态。
  * 行牌控制在 main.js。浏览器专用，用普通 <script> 加载（双击 index.html 不能用 ES 模块）。
+ *
+ * 深化版（2026-12-24）：对外 API 与旧版完全一致（SCUI 的 13 个成员），
+ * 只重写 DOM 结构与类名，规则层（tiles / wall / winCheck / scoring / game / ai / trainer）不动。
+ * 主题「徽韵」：徽墨底、舒席（竹编）绿呢桌面、象牙牌面、墨玉牌背、鎏金点缀。
  */
 (function (root) {
   'use strict';
@@ -8,6 +12,8 @@
 
   /** 座位 0 是人类玩家；seat + 1 是下家（右手边）。 */
   const SEAT_NAMES = ['你', '下家', '对家', '上家'];
+  /** 头像里的单字，避免只靠名字区分四家。 */
+  const SEAT_GLYPHS = ['我', '下', '对', '上'];
   const SUIT_CLASS = { w: 'wan', t: 'tiao', b: 'tong' };
 
   function el(tag, attrs = {}, ...children) {
@@ -26,8 +32,68 @@
     return node;
   }
 
-  /** 牌面用汉字数字，和实物麻将一样上面是数字、下面是花色（参考 3DChinese-Mahjong 的牌面）。 */
+  /**
+   * 图形化牌面（Q2 已确认）：
+   *   万子 = 汉字数字 +「萬」；筒子 = 圆点阵；条子 = 竹节阵（1 条画幺鸡）；红中 = 朱印「中」。
+   * 全部纯 CSS 画，不引入图片；尺寸由 style.css 的 --tw / --th 驱动，缩放时等比。
+   */
   const NUMERALS = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
+
+  /** 筒子圆点阵：cols/rows 为网格，pos 为 [行, 列]，red 标出红点数下标。 */
+  const DOT_LAYOUT = {
+    1: { cols: 1, rows: 1, pos: [[1, 1]], red: [0], big: true },
+    2: { cols: 1, rows: 2, pos: [[1, 1], [2, 1]] },
+    3: { cols: 3, rows: 3, pos: [[1, 1], [2, 2], [3, 3]] },
+    4: { cols: 2, rows: 2, pos: [[1, 1], [1, 2], [2, 1], [2, 2]] },
+    5: { cols: 3, rows: 3, pos: [[1, 1], [1, 3], [2, 2], [3, 1], [3, 3]], red: [2] },
+    6: { cols: 2, rows: 3, pos: [[1, 1], [1, 2], [2, 1], [2, 2], [3, 1], [3, 2]] },
+    7: { cols: 3, rows: 3, pos: [[1, 2], [2, 1], [2, 2], [2, 3], [3, 1], [3, 2], [3, 3]], red: [0] },
+    8: { cols: 2, rows: 4, pos: [[1, 1], [1, 2], [2, 1], [2, 2], [3, 1], [3, 2], [4, 1], [4, 2]] },
+    9: { cols: 3, rows: 3, pos: [[1, 1], [1, 2], [1, 3], [2, 1], [2, 2], [2, 3], [3, 1], [3, 2], [3, 3]], red: [3, 4, 5] },
+  };
+
+  /** 条子竹节阵：同上；1 条单独画幺鸡。 */
+  const BAMBOO_LAYOUT = {
+    2: { cols: 1, rows: 2, pos: [[1, 1], [2, 1]] },
+    3: { cols: 3, rows: 2, pos: [[1, 2], [2, 1], [2, 3]] },
+    4: { cols: 2, rows: 2, pos: [[1, 1], [1, 2], [2, 1], [2, 2]] },
+    5: { cols: 3, rows: 3, pos: [[1, 1], [1, 3], [2, 2], [3, 1], [3, 3]], red: [2] },
+    6: { cols: 2, rows: 3, pos: [[1, 1], [1, 2], [2, 1], [2, 2], [3, 1], [3, 2]] },
+    7: { cols: 3, rows: 3, pos: [[1, 2], [2, 1], [2, 2], [2, 3], [3, 1], [3, 2], [3, 3]], red: [0] },
+    8: { cols: 2, rows: 4, pos: [[1, 1], [1, 2], [2, 1], [2, 2], [3, 1], [3, 2], [4, 1], [4, 2]] },
+    9: { cols: 3, rows: 3, pos: [[1, 1], [1, 2], [1, 3], [2, 1], [2, 2], [2, 3], [3, 1], [3, 2], [3, 3]], red: [1, 4, 7] },
+  };
+
+  /** 按布局表生成网格牌面（圆点 / 竹节共用），--n 给 CSS 算单元格尺寸用。 */
+  function gridFace(cls, v, layout, cellClass) {
+    const red = new Set(layout.red || []);
+    const cells = layout.pos.map(([r, c], i) =>
+      el('i', { class: cellClass + (red.has(i) ? ' red' : '') + (layout.big ? ' big' : ''), style: `grid-area:${r}/${c}` }));
+    const accent = [...red].map(i => `${layout.pos[i][0]}/${layout.pos[i][1]}`).join(',');
+    const node = el('span', {
+      class: `face ${cls}`, 'data-v': String(v),
+      style: `--cols:${layout.cols};--rows:${layout.rows};--n:${Math.max(layout.cols, layout.rows)}`,
+    }, cells);
+    if (accent) node.dataset.red = accent;
+    return node;
+  }
+
+  /** 1 条：幺鸡（一只简化的鸟，纯 CSS 形状）。 */
+  function birdFace() {
+    return el('span', { class: 'face face-bamboo bird-face', 'data-v': '1' },
+      el('i', { class: 'bird' },
+        el('b', { class: 'b-tail' }), el('b', { class: 'b-body' }), el('b', { class: 'b-wing' }),
+        el('b', { class: 'b-head' }), el('b', { class: 'b-eye' }), el('b', { class: 'b-beak' })));
+  }
+
+  function graphicalFace(t) {
+    if (t === Tiles.ZHONG) return el('span', { class: 'face face-zhong' }, el('b', { class: 'zhong-char', text: '中' }));
+    const s = Tiles.suitOf(t);
+    const v = Tiles.valueOf(t);
+    if (s === 'w') return [el('span', { class: 'face face-num', text: NUMERALS[v] }), el('span', { class: 'sub sub-wan', text: '萬' })];
+    if (s === 'b') return gridFace('face-dots', v, DOT_LAYOUT[v], 'dot');
+    return v === 1 ? birdFace() : gridFace('face-bamboo', v, BAMBOO_LAYOUT[v], 'stick');
+  }
 
   /**
    * 一张牌。opts: {ctx, small, back, onclick, highlight, title, isNew}
@@ -45,14 +111,19 @@
     if (opts.highlight) cls.push('recommend');
     if (opts.isNew) cls.push('new');
     if (opts.onclick) cls.push('clickable');
-    let sub = isZ ? '' : Tiles.SUIT_NAMES[Tiles.suitOf(t)];
-    if (isZ && ctx && !joker) sub = '=' + Tiles.tileName(ctx.joker);
+    const subZ = isZ && ctx && !joker ? '=' + Tiles.tileName(ctx.joker) : '';
     const title = opts.title || Tiles.tileName(t) + (joker ? '（癞子）' : '') + (opts.highlight ? '（推荐打出）' : '');
     const tag = opts.onclick ? 'button' : 'span';
     return el(tag, { class: cls.join(' '), title, 'aria-label': title, onclick: opts.onclick, type: opts.onclick ? 'button' : undefined },
-      el('span', { class: 'face', text: isZ ? '中' : NUMERALS[Tiles.valueOf(t)] }),
-      sub ? el('span', { class: 'sub', text: sub }) : null,
+      graphicalFace(t),
+      subZ ? el('span', { class: 'sub sub-zhong', text: subZ }) : null,
       joker ? el('span', { class: 'joker-tag', text: '癞' }) : null);
+  }
+
+  /** 一颗骰子：九宫格点位，CSS 按 data-v 只显示对应的点。 */
+  function die(v) {
+    return el('span', { class: 'die', 'data-v': String(v), title: `${v} 点`, 'aria-label': `${v} 点` },
+      [0, 0, 0, 0, 0, 0, 0, 0, 0].map(() => el('i')));
   }
 
   /** 提示框里“推荐打出”那一行：直接画出推荐的牌，不用对照文字去手牌里找。 */
@@ -72,7 +143,8 @@
     const label = m.fourJoker ? '4 癞子杠' : m.kind === 'pung' ? '碰' : m.added ? '补杠' : m.concealed ? '暗杠' : '明杠';
     return el('span', { class: 'meld' },
       el('span', { class: 'meld-label', text: label }),
-      tiles.map((t, i) => tile(t, { ctx, small: true, back: m.concealed && !m.fourJoker && (i === 0 || i === 3) })));
+      el('span', { class: 'meld-tiles' }, tiles.map((t, i) =>
+        tile(t, { ctx, small: true, back: m.concealed && !m.fourJoker && (i === 0 || i === 3) }))));
   }
 
   function tileList(tiles, ctx) {
@@ -114,22 +186,43 @@
     const rest = e.type === 'replacementSkipped'
       ? `（和 ${sum}）牌墙只剩 ${e.liveStacks} 墩，${SEAT_NAMES[e.seat]}不补牌、跳过`
       : ` → ${SEAT_NAMES[e.seat]}从末尾倒数第 ${e.countFromTail} 墩补牌`;
-    return el('div', {}, '杠后骰子 ', el('b', { class: 'dice', text: `${e.dice[0]} · ${e.dice[1]}` }), rest);
+    return el('div', { class: 'info-row info-kong-row' },
+      el('span', { class: 'info-label', text: '杠后骰子' }),
+      die(e.dice[0]), die(e.dice[1]),
+      el('span', { class: 'info-note', text: rest }));
   }
 
+  /** 牌池中央的局面信息：局数/庄家、起牌骰子、癞子、杠后骰子、牌墙余量、累计分。 */
   function renderInfo(round, match, root) {
     const s = round.setup;
-    root.replaceChildren(
-      el('div', {}, `第 ${match.rounds.length} 局 · 庄家 `, el('b', { text: SEAT_NAMES[round.dealer] }), `（第 ${round.dealerStreak} 庄）`),
-      el('div', {}, `骰子 `, el('b', { class: 'dice', text: `${s.dice[0]} · ${s.dice[1]}` }),
-        ` → 从${SEAT_NAMES[s.startWallSeat]}的牌墙起牌，留 ${s.skipStacks} 墩`),
-      el('div', {}, '翻开 ', tile(s.indicator.tile, { small: true }), ' 癞子 ', tile(round.ctx.joker, { small: true, ctx: round.ctx }),
-        round.ctx.joker === Tiles.ZHONG ? '' : `，红中当 ${Tiles.tileName(round.ctx.joker)} 用（不是癞子）`),
+    const remainPct = Math.max(0, Math.min(100, Math.round(round.wall.remaining / 112 * 100)));
+    // replaceChildren 会把 null 当成文字 "null" 显示；本局没杠过时 kongDiceLine 返回 null，要先滤掉。
+    root.replaceChildren(...[
+      el('div', { class: 'info-head' },
+        el('span', { class: 'info-round', text: `第 ${match.rounds.length} 局` }),
+        el('span', { class: 'info-dealer' }, '庄家 ', el('b', { text: SEAT_NAMES[round.dealer] }), ` · 第 ${round.dealerStreak} 庄`)),
+      el('div', { class: 'info-row info-dice-row' },
+        el('span', { class: 'info-label', text: '起牌骰子' }),
+        die(s.dice[0]), die(s.dice[1]),
+        el('span', { class: 'info-note', text: `→ 从${SEAT_NAMES[s.startWallSeat]}牌墙起 · 留 ${s.skipStacks} 墩` })),
+      el('div', { class: 'info-row info-joker-row' },
+        el('span', { class: 'info-label', text: '翻开' }),
+        tile(s.indicator.tile, { ctx: round.ctx, small: true }),
+        el('span', { class: 'info-arrow', text: '→' }),
+        el('span', { class: 'info-label info-label-joker', text: '癞子' }),
+        tile(round.ctx.joker, { ctx: round.ctx, small: true }),
+        round.ctx.joker === Tiles.ZHONG ? null : el('span', { class: 'info-note', text: `红中当 ${Tiles.tileName(round.ctx.joker)} 用` })),
       kongDiceLine(round),
-      el('div', {}, `牌墙剩 `, el('b', { text: round.wall.remaining }), ' 张'),
-      el('div', { class: 'scores' }, '累计分：', SEAT_NAMES.map((name, i) =>
-        el('span', { class: 'score' + (match.scores[i] < 0 ? ' neg' : '') }, `${name} ${match.scores[i]}`))),
-    );
+      el('div', { class: 'info-wall' },
+        el('span', { class: 'info-label', text: '牌墙剩' }),
+        el('b', { class: 'info-wall-num', text: round.wall.remaining }),
+        el('span', { class: 'info-wall-unit', text: '张' }),
+        el('span', { class: 'wall-gauge', title: '牌墙余量' }, el('i', { style: `width:${remainPct}%` }))),
+      el('div', { class: 'scores' }, SEAT_NAMES.map((name, i) =>
+        el('span', { class: 'score' + (match.scores[i] < 0 ? ' neg' : match.scores[i] > 0 ? ' pos' : '') },
+          el('span', { class: 'score-name', text: name }),
+          el('span', { class: 'score-val', text: (match.scores[i] > 0 ? '+' : '') + match.scores[i] })))),
+    ].filter(Boolean));
   }
 
   /**
@@ -172,10 +265,17 @@
   function renderSeat(round, seat, root, { reveal = false, handNode = null } = {}) {
     const p = round.players[seat];
     const ctx = round.ctx;
+    const isTurn = round.current === seat && !round.result;
+    if (root && root.classList) {
+      root.classList.toggle('is-turn', isTurn);
+      root.classList.toggle('is-dealer', round.dealer === seat);
+      root.classList.toggle('is-claim', isTurn && round.phase === 'claim');
+    }
     const head = el('div', { class: 'seat-head' },
-      el('b', { text: SEAT_NAMES[seat] }),
+      el('span', { class: 'avatar', 'aria-hidden': 'true', text: SEAT_GLYPHS[seat] }),
+      el('span', { class: 'seat-name', text: SEAT_NAMES[seat] }),
       round.dealer === seat ? el('span', { class: 'badge dealer', text: '庄' }) : null,
-      round.current === seat && !round.result ? el('span', { class: 'badge turn', text: round.phase === 'claim' ? '刚出牌' : '行动中' }) : null);
+      isTurn ? el('span', { class: 'badge turn', text: round.phase === 'claim' ? '刚出牌' : '行动中' }) : null);
     const hand = handNode || el('div', { class: 'hand' },
       reveal ? sortHand(p.hand, ctx).map(t => tile(t, { ctx, small: true })) : p.hand.map(() => tile(null, { back: true, small: true })));
     const melds = el('div', { class: 'melds' }, p.melds.map(m => meldView(m, ctx)));
@@ -197,7 +297,7 @@
 
   function renderLog(round, root) {
     const lines = round.events.map(e => eventText(e, round)).filter(Boolean);
-    root.replaceChildren(...lines.map(t => el('div', { text: t })));
+    root.replaceChildren(...lines.map((t, i) => el('div', { class: 'log-line' + (i === lines.length - 1 ? ' latest' : ''), text: t })));
     root.scrollTop = root.scrollHeight;
   }
 
@@ -205,61 +305,302 @@
     return x === null ? '—' : (x * 100).toFixed(0) + '%';
   }
 
+  /** 准确率统计卡：环形进度 + 分数。 */
+  function statCard(label, correct, total, accuracy) {
+    const p = accuracy === null ? 0 : Math.round(accuracy * 100);
+    return el('div', { class: 'stat-card' },
+      el('div', { class: 'stat-ring', style: `--p:${p}` }, el('span', { class: 'stat-ring-val', text: pct(accuracy) })),
+      el('div', { class: 'stat-text' },
+        el('div', { class: 'stat-label', text: label }),
+        el('div', { class: 'stat-detail', text: `${correct} / ${total}` })));
+  }
+
+  function reviewTable(headers, rows) {
+    return el('div', { class: 'review-wrap' },
+      el('table', { class: 'review' },
+        el('thead', {}, el('tr', {}, headers.map(h => el('th', { text: h })))),
+        el('tbody', {}, rows)));
+  }
+
+  /* ---------- Q5 训练曲线与常错牌型 ---------- */
+
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  /** 曲线最多取最近 20 局（main.js 里历史最多存 30 局）。 */
+  const TREND_ROUNDS = 20;
+
+  /** SVG 元素（HTML 的 el() 只能建 HTML 命名空间的节点）。 */
+  function svg(tag, attrs = {}, ...children) {
+    const node = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v === undefined || v === null || v === false) continue;
+      if (k === 'text') node.textContent = v;
+      else node.setAttribute(k, v === true ? '' : v);
+    }
+    for (const c of children.flat()) {
+      if (c === null || c === undefined || c === false) continue;
+      node.append(c);
+    }
+    return node;
+  }
+
+  /** 从历史里取最近 20 局，整理成画图用的点。 */
+  function trendPoints(history) {
+    return history.slice(-TREND_ROUNDS).map((h, i) => ({
+      seq: typeof h.seq === 'number' ? h.seq : i + 1,
+      n: h.n,
+      acc: typeof h.acc === 'number' ? h.acc : null,
+      dacc: typeof h.dacc === 'number' ? h.dacc : null,
+      correct: h.correct, total: h.total,
+      dCorrect: h.dCorrect, dTotal: h.dTotal,
+    }));
+  }
+
+  function average(arr) {
+    const xs = arr.filter(v => v !== null && v !== undefined);
+    return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;
+  }
+
+  function trendLabel(pts) {
+    const accs = pts.map(p => p.acc).filter(v => v !== null);
+    const daccs = pts.map(p => p.dacc).filter(v => v !== null);
+    let s = `近 ${pts.length} 局训练曲线：出牌正确率平均 ${pct(average(accs))}`;
+    if (accs.length) s += `，从 ${pct(accs[0])} 到 ${pct(accs[accs.length - 1])}`;
+    if (daccs.length) s += `；决策正确率平均 ${pct(average(daccs))}`;
+    return s;
+  }
+
+  /**
+   * 折线图：出牌正确率（鎏金实线）+ 决策正确率（米白虚线），Y 轴 0–100%。
+   * viewBox 与实际像素 1:1（由 mountTrend 按容器宽度传入 w/h），所以文字不会被拉伸。
+   */
+  function trendSvg(pts, w, h) {
+    const L = 34, R = 12, T = 14, B = 18;
+    const iw = Math.max(20, w - L - R);
+    const ih = Math.max(16, h - T - B);
+    const x = i => (pts.length <= 1 ? L + iw / 2 : L + iw * i / (pts.length - 1));
+    const y = v => T + ih * (1 - v);
+    const root = svg('svg', {
+      class: 'trend-svg', width: w, height: h, viewBox: `0 0 ${w} ${h}`,
+      role: 'img', 'aria-label': trendLabel(pts),
+    });
+
+    for (const v of [1, 0.5, 0]) {
+      root.append(svg('line', { class: 'trend-grid' + (v === 0 ? ' base' : ''), x1: L, x2: w - R, y1: y(v), y2: y(v) }));
+      root.append(svg('text', { class: 'trend-axis', x: L - 7, y: y(v) + 3.5, 'text-anchor': 'end', text: Math.round(v * 100) + '%' }));
+    }
+    const first = pts[0], last = pts[pts.length - 1];
+    root.append(svg('text', { class: 'trend-axis', x: x(0), y: h - 4, 'text-anchor': pts.length <= 1 ? 'middle' : 'start', text: '第 ' + first.seq + ' 局' }));
+    if (pts.length > 1) {
+      root.append(svg('text', { class: 'trend-axis', x: x(pts.length - 1), y: h - 4, 'text-anchor': 'end', text: '第 ' + last.seq + ' 局' }));
+    }
+
+    // 折线：遇到 null（这一局没有可统计的手数）断开，不硬连
+    const line = (key, cls) => {
+      let d = '';
+      pts.forEach((p, i) => {
+        const v = p[key];
+        if (v === null) return;
+        const prev = i > 0 ? pts[i - 1][key] : null;
+        d += (prev === null ? 'M' : 'L') + x(i).toFixed(1) + ' ' + y(v).toFixed(1) + ' ';
+      });
+      return svg('path', { class: 'trend-line ' + cls, d: d.trim(), fill: 'none' });
+    };
+    if (pts.some(p => p.dacc !== null)) root.append(line('dacc', 'dacc'));
+    if (pts.some(p => p.acc !== null)) root.append(line('acc', 'acc'));
+
+    // 数据点：悬停出 <title> 提示；决策线与出牌线重合时不再叠一个点
+    pts.forEach((p, i) => {
+      const tip = `第 ${p.seq} 局（本场第 ${p.n} 局）`
+        + (p.acc !== null ? ` · 出牌正确率 ${pct(p.acc)}（${p.correct}/${p.total}）` : '')
+        + (p.dacc !== null ? ` · 决策正确率 ${pct(p.dacc)}（${p.dCorrect}/${p.dTotal}）` : '');
+      if (p.dacc !== null && p.dacc !== p.acc) {
+        root.append(svg('circle', { class: 'trend-dot dacc', cx: x(i).toFixed(1), cy: y(p.dacc).toFixed(1), r: 2.6 }, svg('title', { text: tip })));
+      }
+      if (p.acc !== null) {
+        root.append(svg('circle', { class: 'trend-dot acc', cx: x(i).toFixed(1), cy: y(p.acc).toFixed(1), r: 3.6 }, svg('title', { text: tip })));
+      }
+    });
+    return root;
+  }
+
+  /** 把图按容器实际宽度画出来；容器变宽变窄（窗口缩放）时重画。 */
+  function mountTrend(plot, pts) {
+    let lastW = 0;
+    const draw = () => {
+      const w = Math.max(240, Math.round(plot.clientWidth || 620));
+      if (w === lastW) return;
+      lastW = w;
+      plot.replaceChildren(trendSvg(pts, w, w < 460 ? 132 : 164));
+    };
+    draw();
+    if (typeof ResizeObserver === 'function') new ResizeObserver(draw).observe(plot);
+  }
+
+  /** 常错牌型：按「打出的牌」聚合最近 20 局，打错次数最多（其次错误率最高）的前 3 种。 */
+  function mistakeList(history) {
+    const map = new Map();
+    for (const h of history.slice(-TREND_ROUNDS)) {
+      for (const row of h.discards || []) {
+        if (!Array.isArray(row)) continue;
+        const chosen = row[0], ok = row[1], rec = row[2];
+        let m = map.get(chosen);
+        if (!m) { m = { tile: chosen, n: 0, wrong: 0, rec: new Map() }; map.set(chosen, m); }
+        m.n++;
+        if (!ok) {
+          m.wrong++;
+          if (typeof rec === 'string') m.rec.set(rec, (m.rec.get(rec) || 0) + 1);
+        }
+      }
+    }
+    return [...map.values()]
+      .filter(m => m.wrong > 0)
+      .sort((a, b) => b.wrong - a.wrong || (b.wrong / b.n) - (a.wrong / a.n) || String(a.tile).localeCompare(String(b.tile)))
+      .slice(0, 3)
+      .map(m => ({
+        tile: m.tile, n: m.n, wrong: m.wrong,
+        recs: [...m.rec.entries()].sort((a, b) => b[1] - a[1]).slice(0, 2).map(e => e[0]),
+      }));
+  }
+
+  /** 结算面板里的「训练曲线 + 常错牌型」区块；返回节点与曲线点，等挂到 DOM 后再画图。 */
+  function trendSection(history, ctx, onClear) {
+    const pts = trendPoints(history);
+    const accs = pts.map(p => p.acc).filter(v => v !== null);
+    const daccs = pts.map(p => p.dacc).filter(v => v !== null);
+    const head = el('div', { class: 'trend-head' },
+      el('h3', { class: 'section-title', text: pts.length ? `训练曲线 · 近 ${pts.length} 局` : '训练曲线' }),
+      pts.length && typeof onClear === 'function'
+        ? el('button', { class: 'link-btn', type: 'button', title: '清空保存在本机浏览器里的训练历史', onclick: onClear, text: '清空历史' })
+        : null);
+    const node = el('section', { class: 'result-section result-trend' }, head);
+
+    if (!pts.length) {
+      node.append(el('p', { class: 'trend-empty', text: '还没有完成的对局。打完一局后，这里会画出你的出牌正确率与决策正确率曲线。' }));
+      return { node, pts };
+    }
+
+    node.append(el('div', { class: 'trend-plot' }));
+    const lastAcc = accs.length ? accs[accs.length - 1] : null;
+    node.append(el('div', { class: 'trend-legend' },
+      el('span', { class: 'trend-key' }, el('i', { class: 'lg lg-acc', 'aria-hidden': 'true' }), '出牌正确率'),
+      daccs.length ? el('span', { class: 'trend-key' }, el('i', { class: 'lg lg-dacc', 'aria-hidden': 'true' }), '决策正确率') : null,
+      el('span', { class: 'trend-avg', text: `近 ${pts.length} 局平均：出牌 ${pct(average(accs))}${daccs.length ? ` · 决策 ${pct(average(daccs))}` : ''}${lastAcc !== null ? ` · 最近 ${pct(lastAcc)}` : ''}` })));
+    node.append(el('p', { class: 'trend-note', text: '曲线保留最近 20 局，历史存在本机浏览器（最多 30 局），刷新或重新开始对局都不会丢。' }));
+
+    const top = mistakeList(history);
+    node.append(el('h3', { class: 'section-title trend-sub', text: '常错牌型 Top 3' }));
+    if (!top.length) {
+      node.append(el('p', { class: 'trend-empty', text: `近 ${pts.length} 局没有打错的牌，继续保持。` }));
+    } else {
+      const rows = top.map(m => {
+        const recTiles = m.recs.length
+          ? m.recs.map(t => tile(t, { ctx, small: true }))
+          : [el('span', { class: 'mk-none', text: '—' })];
+        return el('tr', {},
+          el('td', { class: 'mk-tile' }, tile(m.tile, { ctx, small: true }), el('span', { class: 'mk-name', text: Tiles.tileName(m.tile) })),
+          el('td', { text: String(m.n) }),
+          el('td', { class: 'mk-wrong', text: String(m.wrong) }),
+          el('td', { class: 'mk-rate', text: pct((m.n - m.wrong) / m.n) }),
+          el('td', {}, el('span', { class: 'mk-rec' }, recTiles)));
+      });
+      node.append(el('div', { class: 'mistake-wrap' },
+        el('table', { class: 'mistake-table' },
+          el('thead', {}, el('tr', {}, ['牌型', '你打过', '打错', '正确率', '当时推荐'].map(h => el('th', { text: h })))),
+          el('tbody', {}, rows))));
+    }
+    return { node, pts };
+  }
+
   /** 结算面板：胡牌拆法和得分（或流局原因）、分数变化、本局出牌正确率和每一手的推荐与理由。 */
   function renderResult(round, match, summary, root, onNext, totals = null) {
     const r = round.result;
     const ctx = round.ctx;
-    const parts = [];
-    if (r.type === 'win') {
-      parts.push(el('h2', { text: `${SEAT_NAMES[r.winner]}自摸 ${Tiles.tileName(r.winTile)}` }));
-      const p = round.players[r.winner];
-      parts.push(el('div', { class: 'hand' }, sortHand(p.hand, ctx).map(t => tile(t, { ctx, isNew: t === r.winTile }))),
-        el('div', { class: 'melds' }, p.melds.map(m => meldView(m, ctx))));
-      if (r.fourJokerKong) parts.push(el('p', { text: `4 癞子杠取出：${tileList(r.drawnTiles, ctx)}` }));
-      parts.push(el('p', { text: `拆法：${r.win.name}${r.win.winTileIsJoker ? `（癞子当 ${Tiles.tileName(r.win.winFace)}）` : ''}` }));
-      parts.push(el('ul', {}, r.score.log.map(l => el('li', { text: l }))));
-    } else {
-      parts.push(el('h2', { text: '流局' }), el('p', { text: r.message }));
-      if (r.drawnTiles) parts.push(el('p', { text: `4 癞子杠取出：${tileList(r.drawnTiles, ctx)}` }));
-    }
-    parts.push(el('p', { class: 'deltas' }, '本局：', SEAT_NAMES.map((n, i) =>
-      el('span', { class: 'score' + (r.deltas[i] < 0 ? ' neg' : '') }, `${n} ${r.deltas[i] > 0 ? '+' : ''}${r.deltas[i]}`))));
-    parts.push(el('p', {}, `下一局庄家：${SEAT_NAMES[match.dealer]}（第 ${match.dealerStreak} 庄）`));
+    const hero = [];
+    const detail = [];
+    const isWin = r.type === 'win';
 
-    parts.push(el('h3', { text: `出牌正确率：${summary.correct} / ${summary.total}（${pct(summary.accuracy)}）` }));
-    if (totals) {
-      parts.push(el('p', { text: `本次对局累计（${totals.rounds} 局）：${totals.correct} / ${totals.total}（${pct(totals.total ? totals.correct / totals.total : null)}）` }));
+    if (isWin) {
+      const p = round.players[r.winner];
+      hero.push(
+        el('div', { class: 'hero-kicker', text: r.winner === 0 ? '自摸 · 本局你赢' : '自摸 · 本局结束' }),
+        el('h2', { class: 'hero-title' }, `${SEAT_NAMES[r.winner]}自摸 `, el('span', { class: 'hero-tile' }, tile(r.winTile, { ctx, isNew: true }))),
+        el('div', { class: 'result-hand' },
+          el('div', { class: 'hand' }, sortHand(p.hand, ctx).map(t => tile(t, { ctx, isNew: t === r.winTile }))),
+          el('div', { class: 'melds' }, p.melds.map(m => meldView(m, ctx)))),
+        el('div', { class: 'win-badge' },
+          el('span', { class: 'win-name', text: r.win.name }),
+          el('span', { class: 'win-mult', text: `× ${r.score.multiplier}` }),
+          el('span', { class: 'win-total', text: `+${r.score.total}` })));
+      if (r.fourJokerKong) detail.push(el('p', { class: 'result-line', text: `4 癞子杠取出：${tileList(r.drawnTiles, ctx)}` }));
+      detail.push(el('p', { class: 'result-line', text: `拆法：${r.win.name}${r.win.winTileIsJoker ? `（癞子当 ${Tiles.tileName(r.win.winFace)}）` : ''}` }));
+      detail.push(el('ul', { class: 'score-log' }, r.score.log.map(l => el('li', { text: l }))));
+    } else {
+      hero.push(
+        el('div', { class: 'hero-kicker', text: '本局结束' }),
+        el('h2', { class: 'hero-title', text: '流局' }),
+        el('p', { class: 'hero-sub', text: r.message }));
+      if (r.drawnTiles) detail.push(el('p', { class: 'result-line', text: `4 癞子杠取出：${tileList(r.drawnTiles, ctx)}` }));
     }
+
+    const deltas = el('div', { class: 'deltas' }, SEAT_NAMES.map((n, i) =>
+      el('span', { class: 'delta' + (r.deltas[i] < 0 ? ' neg' : r.deltas[i] > 0 ? ' pos' : '') },
+        el('span', { class: 'delta-name', text: n }),
+        el('span', { class: 'delta-val', text: (r.deltas[i] > 0 ? '+' : '') + r.deltas[i] }))));
+    const nextDealer = el('p', { class: 'next-dealer' }, '下一局庄家：', el('b', { text: SEAT_NAMES[match.dealer] }), `（第 ${match.dealerStreak} 庄）`);
+
+    // 训练统计
+    const stats = [];
+    stats.push(el('div', { class: 'stat-row' },
+      statCard('出牌正确率', summary.correct, summary.total, summary.accuracy),
+      statCard('碰杠 / 自摸决策正确率', summary.decisions.correct, summary.decisions.total, summary.decisions.accuracy)));
+    if (totals) {
+      stats.push(el('p', { class: 'totals-line', text: `本次对局累计（${totals.rounds} 局）：出牌 ${totals.correct} / ${totals.total}（${pct(totals.total ? totals.correct / totals.total : null)}） · 决策 ${totals.decisionCorrect} / ${totals.decisionTotal}（${pct(totals.decisionTotal ? totals.decisionCorrect / totals.decisionTotal : null)}）` }));
+    }
+    // Q5：训练曲线（近 20 局）与常错牌型 Top 3，数据来自 main.js 维护并持久化的 history
+    const trend = totals && Array.isArray(totals.history) ? trendSection(totals.history, ctx, totals.clearHistory) : null;
+    const reviews = [];
     if (summary.entries.length) {
-      parts.push(el('table', { class: 'review' },
-        el('thead', {}, el('tr', {}, ['#', '你打', '推荐', '', '理由'].map(h => el('th', { text: h })))),
-        el('tbody', {}, summary.entries.map(e => el('tr', { class: e.correct ? 'ok' : 'bad' },
+      reviews.push(el('h3', { class: 'section-title', text: `出牌正确率：${summary.correct} / ${summary.total}（${pct(summary.accuracy)}）` }));
+      reviews.push(reviewTable(['#', '你打', '推荐', '', '理由'], summary.entries.map(e =>
+        el('tr', { class: e.correct ? 'ok' : 'bad' },
           el('td', { text: e.index }),
           el('td', {}, tile(e.chosen, { ctx, small: true })),
-          el('td', {}, e.acceptable.map(t => tile(t, { ctx, small: true }))),
-          el('td', { text: e.correct ? '✓' : '✗' }),
-          el('td', { text: e.reason }))))));
+          el('td', { class: 'rec-cell' }, e.acceptable.map(t => tile(t, { ctx, small: true }))),
+          el('td', { class: 'mark', text: e.correct ? '✓' : '✗' }),
+          el('td', { class: 'reason', text: e.reason })))));
     }
     const d = summary.decisions;
     if (d) {
-      parts.push(el('h3', { text: `碰杠/自摸决策正确率：${d.correct} / ${d.total}（${pct(d.accuracy)}）` }));
-      if (totals) {
-        parts.push(el('p', { text: `本次对局累计：${totals.decisionCorrect} / ${totals.decisionTotal}（${pct(totals.decisionTotal ? totals.decisionCorrect / totals.decisionTotal : null)}）` }));
-      }
+      reviews.push(el('h3', { class: 'section-title', text: `碰杠/自摸决策正确率：${d.correct} / ${d.total}（${pct(d.accuracy)}）` }));
       if (d.entries.length) {
-        parts.push(el('table', { class: 'review' },
-          el('thead', {}, el('tr', {}, ['#', '你的决定', '推荐', '', '理由'].map(h => el('th', { text: h })))),
-          el('tbody', {}, d.entries.map(e => el('tr', { class: e.correct ? 'ok' : 'bad' },
+        reviews.push(reviewTable(['#', '你的决定', '推荐', '', '理由'], d.entries.map(e =>
+          el('tr', { class: e.correct ? 'ok' : 'bad' },
             el('td', { text: e.index }),
             el('td', { text: e.chosen }),
             el('td', { text: e.recommended }),
-            el('td', { text: e.correct ? '✓' : '✗' }),
-            el('td', { text: e.reason }))))));
+            el('td', { class: 'mark', text: e.correct ? '✓' : '✗' }),
+            el('td', { class: 'reason', text: e.reason })))));
       }
     }
-    parts.push(el('button', { class: 'primary', type: 'button', onclick: onNext, text: '下一局' }));
-    root.replaceChildren(...parts);
+
+    const card = el('div', { class: 'result-card' + (isWin ? ' is-win' : ' is-drawn') },
+      el('div', { class: 'result-hero' }, hero),
+      el('div', { class: 'result-body' },
+        detail.length ? el('section', { class: 'result-section result-detail' }, detail) : null,
+        el('section', { class: 'result-section result-delta' }, deltas, nextDealer),
+        el('section', { class: 'result-section result-stats' }, stats),
+        trend ? trend.node : null,
+        reviews.length ? el('section', { class: 'result-section result-review' }, reviews) : null),
+      el('div', { class: 'result-foot' },
+        el('button', { class: 'primary', type: 'button', onclick: onNext, text: '下一局' })));
+    root.replaceChildren(card);
     root.hidden = false;
+    root.scrollTop = 0;
+    // 图要按容器实际宽度画，所以等卡片挂进 DOM 之后再画
+    if (trend && trend.pts.length) {
+      const plot = card.querySelector('.trend-plot');
+      if (plot) mountTrend(plot, trend.pts);
+    }
   }
 
   root.SCUI = { SEAT_NAMES, el, tile, hintPick, sortHand, meldView, eventText, renderInfo, renderWalls, renderSeat, renderLog, renderResult, pct };

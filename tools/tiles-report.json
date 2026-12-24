@@ -1,0 +1,456 @@
+{
+  "tiles": 61,
+  "faces": [
+    {
+      "name": "1万",
+      "kind": "num",
+      "numH": 40,
+      "wanH": 30
+    },
+    {
+      "name": "2万",
+      "kind": "num",
+      "numH": 40,
+      "wanH": 30
+    },
+    {
+      "name": "3万",
+      "kind": "num",
+      "numH": 40,
+      "wanH": 30
+    },
+    {
+      "name": "4万（癞子）",
+      "kind": "num",
+      "numH": 40,
+      "wanH": 30
+    },
+    {
+      "name": "5万",
+      "kind": "num",
+      "numH": 40,
+      "wanH": 30
+    },
+    {
+      "name": "6万",
+      "kind": "num",
+      "numH": 40,
+      "wanH": 30
+    },
+    {
+      "name": "7万",
+      "kind": "num",
+      "numH": 40,
+      "wanH": 30
+    },
+    {
+      "name": "8万",
+      "kind": "num",
+      "numH": 40,
+      "wanH": 30
+    },
+    {
+      "name": "9万",
+      "kind": "num",
+      "numH": 40,
+      "wanH": 30
+    },
+    {
+      "name": "1筒",
+      "kind": "dots",
+      "v": "1",
+      "count": 1,
+      "dotPx": 44.5
+    },
+    {
+      "name": "2筒",
+      "kind": "dots",
+      "v": "2",
+      "count": 2,
+      "dotPx": 24.1
+    },
+    {
+      "name": "3筒",
+      "kind": "dots",
+      "v": "3",
+      "count": 3,
+      "dotPx": 16
+    },
+    {
+      "name": "4筒",
+      "kind": "dots",
+      "v": "4",
+      "count": 4,
+      "dotPx": 24.1
+    },
+    {
+      "name": "5筒",
+      "kind": "dots",
+      "v": "5",
+      "count": 5,
+      "dotPx": 16
+    },
+    {
+      "name": "6筒",
+      "kind": "dots",
+      "v": "6",
+      "count": 6,
+      "dotPx": 16
+    },
+    {
+      "name": "7筒",
+      "kind": "dots",
+      "v": "7",
+      "count": 7,
+      "dotPx": 16
+    },
+    {
+      "name": "8筒",
+      "kind": "dots",
+      "v": "8",
+      "count": 8,
+      "dotPx": 12
+    },
+    {
+      "name": "9筒",
+      "kind": "dots",
+      "v": "9",
+      "count": 9,
+      "dotPx": 16
+    },
+    {
+      "name": "1条",
+      "kind": "bird",
+      "parts": 6
+    },
+    {
+      "name": "2条",
+      "kind": "bamboo",
+      "v": "2",
+      "count": 2,
+      "stick": [
+        10.8,
+        37.9
+      ]
+    },
+    {
+      "name": "3条",
+      "kind": "bamboo",
+      "v": "3",
+      "count": 3,
+      "stick": [
+        7.2,
+        37.9
+      ]
+    },
+    {
+      "name": "4条",
+      "kind": "bamboo",
+      "v": "4",
+      "count": 4,
+      "stick": [
+        10.8,
+        37.9
+      ]
+    },
+    {
+      "name": "5条",
+      "kind": "bamboo",
+      "v": "5",
+      "count": 5,
+      "stick": [
+        7.2,
+        25.3
+      ]
+    },
+    {
+      "name": "6条",
+      "kind": "bamboo",
+      "v": "6",
+      "count": 6,
+      "stick": [
+        7.2,
+        25.3
+      ]
+    },
+    {
+      "name": "7条",
+      "kind": "bamboo",
+      "v": "7",
+      "count": 7,
+      "stick": [
+        7.2,
+        25.3
+      ]
+    },
+    {
+      "name": "8条",
+      "kind": "bamboo",
+      "v": "8",
+      "count": 8,
+      "stick": [
+        5.4,
+        19
+      ]
+    },
+    {
+      "name": "9条",
+      "kind": "bamboo",
+      "v": "9",
+      "count": 9,
+      "stick": [
+        7.2,
+        25.3
+      ]
+    },
+    {
+      "name": "红中",
+      "kind": "zhong",
+      "seal": [
+        51.8,
+        51.8
+      ]
+    },
+    {
+      "name": "1万",
+      "kind": "num",
+      "numH": 18.8,
+      "wanH": 14.1
+    },
+    {
+      "name": "2万",
+      "kind": "num",
+      "numH": 18.8,
+      "wanH": 14.1
+    },
+    {
+      "name": "3万",
+      "kind": "num",
+      "numH": 18.8,
+      "wanH": 14.1
+    },
+    {
+      "name": "4万（癞子）",
+      "kind": "num",
+      "numH": 18.8,
+      "wanH": 14.1
+    },
+    {
+      "name": "5万",
+      "kind": "num",
+      "numH": 18.8,
+      "wanH": 14.1
+    },
+    {
+      "name": "6万",
+      "kind": "num",
+      "numH": 18.8,
+      "wanH": 14.1
+    },
+    {
+      "name": "7万",
+      "kind": "num",
+      "numH": 18.8,
+      "wanH": 14.1
+    },
+    {
+      "name": "8万",
+      "kind": "num",
+      "numH": 18.8,
+      "wanH": 14.1
+    },
+    {
+      "name": "9万",
+      "kind": "num",
+      "numH": 18.8,
+      "wanH": 14.1
+    },
+    {
+      "name": "1筒",
+      "kind": "dots",
+      "v": "1",
+      "count": 1,
+      "dotPx": 20.4
+    },
+    {
+      "name": "2筒",
+      "kind": "dots",
+      "v": "2",
+      "count": 2,
+      "dotPx": 11
+    },
+    {
+      "name": "3筒",
+      "kind": "dots",
+      "v": "3",
+      "count": 3,
+      "dotPx": 7.3
+    },
+    {
+      "name": "4筒",
+      "kind": "dots",
+      "v": "4",
+      "count": 4,
+      "dotPx": 11
+    },
+    {
+      "name": "5筒",
+      "kind": "dots",
+      "v": "5",
+      "count": 5,
+      "dotPx": 7.3
+    },
+    {
+      "name": "6筒",
+      "kind": "dots",
+      "v": "6",
+      "count": 6,
+      "dotPx": 7.3
+    },
+    {
+      "name": "7筒",
+      "kind": "dots",
+      "v": "7",
+      "count": 7,
+      "dotPx": 7.3
+    },
+    {
+      "name": "8筒",
+      "kind": "dots",
+      "v": "8",
+      "count": 8,
+      "dotPx": 5.5
+    },
+    {
+      "name": "9筒",
+      "kind": "dots",
+      "v": "9",
+      "count": 9,
+      "dotPx": 7.3
+    },
+    {
+      "name": "1条",
+      "kind": "bird",
+      "parts": 6
+    },
+    {
+      "name": "2条",
+      "kind": "bamboo",
+      "v": "2",
+      "count": 2,
+      "stick": [
+        5,
+        17.4
+      ]
+    },
+    {
+      "name": "3条",
+      "kind": "bamboo",
+      "v": "3",
+      "count": 3,
+      "stick": [
+        3.3,
+        17.4
+      ]
+    },
+    {
+      "name": "4条",
+      "kind": "bamboo",
+      "v": "4",
+      "count": 4,
+      "stick": [
+        5,
+        17.4
+      ]
+    },
+    {
+      "name": "5条",
+      "kind": "bamboo",
+      "v": "5",
+      "count": 5,
+      "stick": [
+        3.3,
+        11.6
+      ]
+    },
+    {
+      "name": "6条",
+      "kind": "bamboo",
+      "v": "6",
+      "count": 6,
+      "stick": [
+        3.3,
+        11.6
+      ]
+    },
+    {
+      "name": "7条",
+      "kind": "bamboo",
+      "v": "7",
+      "count": 7,
+      "stick": [
+        3.3,
+        11.6
+      ]
+    },
+    {
+      "name": "8条",
+      "kind": "bamboo",
+      "v": "8",
+      "count": 8,
+      "stick": [
+        2.5,
+        8.7
+      ]
+    },
+    {
+      "name": "9条",
+      "kind": "bamboo",
+      "v": "9",
+      "count": 9,
+      "stick": [
+        3.3,
+        11.6
+      ]
+    },
+    {
+      "name": "红中",
+      "kind": "zhong",
+      "seal": [
+        23.7,
+        23.7
+      ]
+    },
+    {
+      "name": "5万（推荐打出）",
+      "kind": "num",
+      "numH": 40,
+      "wanH": 30
+    },
+    {
+      "name": "4万（癞子）",
+      "kind": "num",
+      "numH": 40,
+      "wanH": 30
+    },
+    {
+      "name": "back",
+      "kind": "back"
+    },
+    {
+      "name": "back",
+      "kind": "back"
+    },
+    {
+      "name": "7筒",
+      "kind": "dots",
+      "v": "7",
+      "count": 7,
+      "dotPx": 16
+    }
+  ],
+  "problems": [],
+  "samples": {},
+  "facesCount": 61,
+  "errors": []
+}

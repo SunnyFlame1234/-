@@ -4,7 +4,7 @@
  */
 (function (root) {
   'use strict';
-  const { SCTiles: Tiles, SCGame: Game, SCAI: AI, SCTrainer: { Trainer }, SCUI: UI } = root;
+  const { SCTiles: Tiles, SCGame: Game, SCAI: AI, SCTrainer: { Trainer }, SCUI: UI, SCAudio: Sound } = root;
   const HUMAN = 0;
   const $ = id => document.getElementById(id);
   const { el } = UI;
@@ -12,6 +12,8 @@
   const settings = {
     hint: localStorage.getItem('sc.hint') !== '0',
     reveal: localStorage.getItem('sc.reveal') === '1',
+    // Q4：音效默认开，第一次点击页面后出声（浏览器自动播放策略）；关掉后本机记住。
+    sound: localStorage.getItem('sc.sound') !== '0',
     // 提示词 1224 建议第 5 条：其他玩家每人出牌 5 秒。换了新的存储键，旧版存的 0.6 秒不再生效。
     delay: Number(localStorage.getItem('sc.aiDelay') || 5000),
   };
@@ -27,6 +29,50 @@
   /** 整场对局累计的出牌正确率（每局的 Trainer 只管本局）。 */
   const emptyTotals = () => ({ rounds: 0, correct: 0, total: 0, decisionCorrect: 0, decisionTotal: 0 });
   let totals = emptyTotals();
+
+  /**
+   * Q5 训练曲线：每局结束把这一局的正确率和每一手出牌追加到历史，存本机 localStorage（sc.history），
+   * 刷新页面 / 重新开始对局后曲线仍然连续；最多保留最近 30 局，曲线取最近 20 局。
+   */
+  const HISTORY_KEY = 'sc.history';
+  const HISTORY_KEEP = 30;
+  function loadHistory() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+      if (!Array.isArray(raw)) return [];
+      return raw.filter(h => h && typeof h.n === 'number' && typeof h.total === 'number').slice(-HISTORY_KEEP);
+    } catch (err) {
+      return [];
+    }
+  }
+  function saveHistory() {
+    try { localStorage.setItem(HISTORY_KEY, JSON.stringify(history)); } catch (err) { /* 存不了就只在本次会话里留着 */ }
+  }
+  let history = loadHistory();
+
+  function recordRound(s) {
+    history.push({
+      seq: (history.length ? history[history.length - 1].seq || 0 : 0) + 1, // 跨场次连续的训练局序号（曲线横轴）
+      n: match.rounds.length,               // 本次对局的第几局
+      at: Date.now(),
+      acc: s.accuracy,                      // 出牌正确率（0–1 或 null）
+      dacc: s.decisions.accuracy,           // 碰杠/自摸决策正确率
+      correct: s.correct,
+      total: s.total,
+      dCorrect: s.decisions.correct,
+      dTotal: s.decisions.total,
+      // 每一手：[打出的牌, 是否与推荐一致, 推荐的牌]
+      discards: s.entries.map(e => [e.chosen, e.correct ? 1 : 0, e.recommended]),
+    });
+    if (history.length > HISTORY_KEEP) history = history.slice(-HISTORY_KEEP);
+    saveHistory();
+  }
+
+  function clearHistory() {
+    history = [];
+    saveHistory();
+    step(); // 结算面板还开着，重画一次让它变成空状态
+  }
 
   function newMatch() {
     match = new Game.Match({ startDealer: HUMAN });
@@ -65,6 +111,7 @@
 
   /** 执行一个会改变局面的操作，然后继续行牌。规则层报错时显示出来，不让界面卡住。 */
   function act(fn) {
+    const from = round ? round.events.length : 0;
     try {
       fn();
     } catch (err) {
@@ -72,7 +119,23 @@
       setStatus('出错：' + err.message, true);
       return;
     }
+    if (round && round.events.length > from) playEventSound(round.events.slice(from));
     step();
+  }
+
+  /** 新事件里挑最有代表性的一声播放（一次操作可能带摸牌 + 出牌，只放落牌那声）。 */
+  const SOUND_ORDER = ['win', 'drawn', 'kong', 'fourJokerKong', 'addKong', 'concealedKong', 'pung', 'discard', 'draw'];
+  const SOUND_OF = {
+    win: 'win', drawn: 'drawn', kong: 'kong', fourJokerKong: 'kong', addKong: 'kong',
+    concealedKong: 'kong', pung: 'pung', discard: 'discard', draw: 'draw',
+  };
+  function playEventSound(events) {
+    for (const type of SOUND_ORDER) {
+      if (events.some(e => e.type === type)) {
+        Sound.play(SOUND_OF[type]);
+        return;
+      }
+    }
   }
 
   function setStatus(text, isError = false) {
@@ -92,9 +155,12 @@
         totals.total += s.total;
         totals.decisionCorrect += s.decisions.correct;
         totals.decisionTotal += s.decisions.total;
+        recordRound(s);
         render();
       }
       setStatus(round.result.type === 'win' ? '本局结束' : '流局');
+      totals.history = history;
+      totals.clearHistory = clearHistory;
       UI.renderResult(round, match, trainer.summary(), $('result'), newRound, totals);
       return;
     }
@@ -141,12 +207,15 @@
   }
 
   function button(text, onclick, cls = '') {
-    return el('button', { type: 'button', class: cls, onclick, text });
+    // 按钮本身给一声轻触；随后的碰杠/自摸/落牌由 act() 按事件再放对应的那一声
+    return el('button', { type: 'button', class: cls, onclick: () => { Sound.play('click'); onclick(); }, text });
   }
 
   function showHint(lines) {
     if (!settings.hint) return;
-    $('hint').replaceChildren(...lines.map(l => (l instanceof Node ? l : el('div', { text: l }))));
+    $('hint').replaceChildren(
+      el('div', { class: 'hint-title' }, el('span', { class: 'hint-dot', 'aria-hidden': 'true' }), 'AI 建议'),
+      ...lines.map(l => (l instanceof Node ? l : el('div', { class: 'hint-line', text: l }))));
     $('hint').hidden = false;
   }
 
@@ -217,10 +286,19 @@
   function bindSettings() {
     const hint = $('opt-hint');
     const reveal = $('opt-reveal');
+    const sound = $('opt-sound');
     const delay = $('opt-delay');
     hint.checked = settings.hint;
     reveal.checked = settings.reveal;
+    sound.checked = settings.sound;
     delay.value = String(settings.delay);
+    Sound.setEnabled(settings.sound);
+    sound.addEventListener('change', () => {
+      settings.sound = sound.checked;
+      localStorage.setItem('sc.sound', settings.sound ? '1' : '0');
+      Sound.setEnabled(settings.sound);
+      if (settings.sound) Sound.play('draw'); // 打开时给一声确认，顺便解锁音频
+    });
     hint.addEventListener('change', () => {
       settings.hint = hint.checked;
       localStorage.setItem('sc.hint', settings.hint ? '1' : '0');
@@ -237,7 +315,7 @@
       localStorage.setItem('sc.aiDelay', delay.value);
     });
     $('btn-new').addEventListener('click', () => {
-      if (confirm('重新开始对局？累计分数会清零。')) newMatch();
+      if (confirm('重新开始对局？累计分数会清零（训练曲线历史保留）。')) newMatch();
     });
   }
 

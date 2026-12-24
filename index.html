@@ -3,65 +3,94 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>舒城麻将训练版</title>
+  <meta name="color-scheme" content="dark">
+  <title>舒城麻将 · 训练版</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <header class="topbar">
-    <h1>舒城麻将<small>训练版 · 只能自摸 · 不能吃</small></h1>
-    <label><input type="checkbox" id="opt-hint"> 实时提示</label>
-    <label><input type="checkbox" id="opt-reveal"> 显示 AI 手牌</label>
-    <label>AI 每手用时
-      <select id="opt-delay">
-        <option value="5000">5 秒</option>
-        <option value="3000">3 秒</option>
-        <option value="1000">1 秒</option>
-        <option value="300">快速</option>
-      </select>
-    </label>
-    <button type="button" id="btn-new">重新开始</button>
-  </header>
-
-  <main class="layout">
-    <section class="table">
-      <div id="seat2" class="seat top"></div>
-      <div id="seat3" class="seat left"></div>
-      <div class="center board">
-        <!-- 四面牌墙围成一圈：每家面前一面，14 墩，每墩上下两张。 -->
-        <div id="wall2" class="wall wall-top"></div>
-        <div id="wall3" class="wall wall-left"></div>
-        <div class="pond">
-          <!-- 弃牌摆在牌墙里面、各家面前；中间是局面信息。 -->
-          <div id="disc2" class="discards pond-top"></div>
-          <div id="disc3" class="discards pond-left"></div>
-          <div class="pond-center"><div id="info" class="info"></div></div>
-          <div id="disc1" class="discards pond-right"></div>
-          <div id="disc0" class="discards pond-bottom"></div>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-seal" aria-hidden="true">舒</span>
+        <div class="brand-text">
+          <h1>舒城麻将</h1>
+          <small>训练版 · 只能自摸 · 不能吃</small>
         </div>
-        <div id="wall1" class="wall wall-right"></div>
-        <div id="wall0" class="wall wall-bottom"></div>
       </div>
-      <div id="seat1" class="seat right"></div>
-      <div class="me">
-        <div id="status" class="status"></div>
-        <div id="hint" class="hint" hidden></div>
-        <!-- 碰/杠/自摸等按钮居中放在手牌正上方（提示词 1224 第 1 条） -->
-        <div id="actions" class="actions"></div>
-        <div id="seat0" class="seat bottom"></div>
+
+      <div class="controls">
+        <label class="switch" title="出牌前显示 AI 推荐">
+          <input type="checkbox" id="opt-hint">
+          <span class="switch-track" aria-hidden="true"></span>
+          <span class="switch-text">实时提示</span>
+        </label>
+        <label class="switch" title="查看三家 AI 的手牌">
+          <input type="checkbox" id="opt-reveal">
+          <span class="switch-track" aria-hidden="true"></span>
+          <span class="switch-text">显示 AI 手牌</span>
+        </label>
+        <label class="switch" title="落牌、摸牌、碰杠、自摸的音效（浏览器现场合成，无音频文件）">
+          <input type="checkbox" id="opt-sound">
+          <span class="switch-track" aria-hidden="true"></span>
+          <span class="switch-text">音效</span>
+        </label>
+        <label class="field">
+          <span class="field-label">AI 每手用时</span>
+          <select id="opt-delay">
+            <option value="5000">5 秒</option>
+            <option value="3000">3 秒</option>
+            <option value="1000">1 秒</option>
+            <option value="300">快速</option>
+          </select>
+        </label>
+        <button type="button" id="btn-new" class="btn-new">重新开始</button>
       </div>
-    </section>
-    <aside class="side">
-      <div class="legend">
-        <span><i class="key key-rec"></i>推荐打出</span>
-        <span><i class="key key-joker"></i>癞子</span>
-        <span><i class="key key-last"></i>刚打出</span>
-        <span><i class="key key-next"></i>下一张摸这里</span>
-        <span><i class="key key-taken"></i>杠后补牌处</span>
-      </div>
-      <h3>行牌记录</h3>
-      <div id="log" class="log"></div>
-    </aside>
-  </main>
+    </header>
+
+    <main class="layout">
+      <section class="table" aria-label="牌桌">
+        <div id="seat2" class="seat top" data-seat="2"></div>
+        <div id="seat3" class="seat left" data-seat="3"></div>
+        <div class="center board">
+          <!-- 四面牌墙围成一圈：每家面前一面，14 墩，每墩上下两张。 -->
+          <div id="wall2" class="wall wall-top"></div>
+          <div id="wall3" class="wall wall-left"></div>
+          <div class="pond">
+            <!-- 弃牌摆在牌墙里面、各家面前；中间是局面信息。 -->
+            <div id="disc2" class="discards pond-top"></div>
+            <div id="disc3" class="discards pond-left"></div>
+            <div class="pond-center"><div id="info" class="info"></div></div>
+            <div id="disc1" class="discards pond-right"></div>
+            <div id="disc0" class="discards pond-bottom"></div>
+          </div>
+          <div id="wall1" class="wall wall-right"></div>
+          <div id="wall0" class="wall wall-bottom"></div>
+        </div>
+        <div id="seat1" class="seat right" data-seat="1"></div>
+        <div class="me">
+          <div id="status" class="status"></div>
+          <div id="hint" class="hint" hidden></div>
+          <!-- 碰/杠/自摸等按钮居中放在手牌正上方 -->
+          <div id="actions" class="actions"></div>
+          <div id="seat0" class="seat bottom" data-seat="0"></div>
+        </div>
+      </section>
+
+      <aside class="side">
+        <div class="legend">
+          <span><i class="key key-rec"></i>推荐打出</span>
+          <span><i class="key key-joker"></i>癞子</span>
+          <span><i class="key key-last"></i>刚打出</span>
+          <span><i class="key key-next"></i>下一张摸这里</span>
+          <span><i class="key key-taken"></i>杠后补牌处</span>
+        </div>
+        <div class="log-card">
+          <h3>行牌记录</h3>
+          <div id="log" class="log"></div>
+        </div>
+      </aside>
+    </main>
+  </div>
 
   <div id="result" class="result" hidden></div>
 
@@ -74,6 +103,7 @@
   <script src="src/game.js"></script>
   <script src="src/ai.js"></script>
   <script src="src/trainer.js"></script>
+  <script src="src/audio.js"></script>
   <script src="src/ui.js"></script>
   <script src="src/main.js"></script>
 </body>
