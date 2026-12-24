@@ -1,0 +1,12 @@
+{
+  "name": "shucheng-mahjong-v2",
+  "version": "0.1.0",
+  "private": true,
+  "description": "舒城麻将训练版：1 名玩家对 3 个 AI，只能自摸，不能吃，统计出牌正确率",
+  "scripts": {
+    "test": "node --test --test-reporter=spec \"test/**/*.test.js\""
+  },
+  "engines": {
+    "node": ">=21"
+  }
+}

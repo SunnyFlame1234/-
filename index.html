@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>舒城麻将训练版</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1>舒城麻将训练版</h1>
+    <label><input type="checkbox" id="opt-hint"> 实时提示</label>
+    <label><input type="checkbox" id="opt-reveal"> 显示 AI 手牌</label>
+    <label>AI 速度
+      <select id="opt-delay">
+        <option value="150">快</option>
+        <option value="600">中</option>
+        <option value="1200">慢</option>
+      </select>
+    </label>
+    <button type="button" id="btn-new">重新开始</button>
+  </header>
+
+  <main class="layout">
+    <section class="table">
+      <div id="seat2" class="seat top"></div>
+      <div id="seat3" class="seat left"></div>
+      <div class="center">
+        <div id="info" class="info"></div>
+        <details class="walls-box">
+          <summary>牌墙（▶ 摸牌起点，数字为指示牌）</summary>
+          <div id="walls"></div>
+        </details>
+      </div>
+      <div id="seat1" class="seat right"></div>
+      <div class="me">
+        <div id="status" class="status"></div>
+        <div id="actions" class="actions"></div>
+        <div id="hint" class="hint" hidden></div>
+        <div id="seat0" class="seat bottom"></div>
+      </div>
+    </section>
+    <aside class="side">
+      <h3>行牌记录</h3>
+      <div id="log" class="log"></div>
+    </aside>
+  </main>
+
+  <div id="result" class="result" hidden></div>
+
+  <!-- 普通 script 按依赖顺序加载；双击打开（file://）时浏览器不允许 ES 模块。 -->
+  <script src="src/tiles.js"></script>
+  <script src="src/winCheck.js"></script>
+  <script src="src/scoring.js"></script>
+  <script src="src/fourJoker.js"></script>
+  <script src="src/wall.js"></script>
+  <script src="src/game.js"></script>
+  <script src="src/ai.js"></script>
+  <script src="src/trainer.js"></script>
+  <script src="src/ui.js"></script>
+  <script src="src/main.js"></script>
+</body>
+</html>

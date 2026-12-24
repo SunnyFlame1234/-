@@ -1,0 +1,231 @@
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+  background: #1f5f3f;
+  color: #fff;
+  font-size: 14px;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 16px;
+  background: #174a30;
+  flex-wrap: wrap;
+}
+.topbar h1 { font-size: 18px; margin: 0 12px 0 0; }
+.topbar button, .actions button, .result button {
+  padding: 6px 14px;
+  border: 1px solid #c9d8cf;
+  border-radius: 4px;
+  background: #f4f7f5;
+  color: #173;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 1fr 280px;
+  gap: 12px;
+  padding: 12px;
+}
+
+.table {
+  display: grid;
+  grid-template-columns: 220px 1fr 220px;
+  grid-template-areas:
+    "top top top"
+    "left center right"
+    "me me me";
+  gap: 10px;
+}
+.seat.top { grid-area: top; }
+.seat.left { grid-area: left; }
+.seat.right { grid-area: right; }
+.center { grid-area: center; }
+.me { grid-area: me; }
+
+.seat {
+  background: rgba(0, 0, 0, 0.15);
+  border-radius: 6px;
+  padding: 8px;
+  min-height: 90px;
+}
+.seat-head { margin-bottom: 4px; }
+.badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 3px;
+  font-size: 12px;
+}
+.badge.dealer { background: #c0392b; }
+.badge.turn { background: #e6b800; color: #000; }
+
+.hand, .melds, .discards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin: 4px 0;
+  align-items: flex-end;
+}
+.discards { opacity: 0.9; }
+.hand.mine { padding-top: 46px; }
+.meld {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 1px;
+  margin-right: 8px;
+}
+.meld-label { font-size: 11px; margin-right: 2px; color: #cde; }
+.gap { width: 14px; }
+
+/* 牌 */
+.tile {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 52px;
+  border-radius: 4px;
+  background: #fffdf3;
+  border: 1px solid #b8b29a;
+  box-shadow: 0 2px 0 #9d9780;
+  color: #222;
+  padding: 0;
+  line-height: 1.05;
+}
+.tile .face { font-size: 20px; font-weight: bold; }
+.tile .sub { font-size: 11px; }
+.tile.small { width: 26px; height: 36px; }
+.tile.small .face { font-size: 14px; }
+.tile.small .sub { font-size: 9px; }
+.tile.wan .face { color: #b22; }
+.tile.tiao .face { color: #186a2e; }
+.tile.tong .face { color: #1b4f9c; }
+.tile.zhong .face { color: #d00; }
+.tile.joker { background: #ffe27a; border-color: #c79a00; box-shadow: 0 2px 0 #a07c00; }
+.tile.back { background: #2d7d9a; border-color: #1d5d75; box-shadow: 0 2px 0 #174a5c; }
+.tile.clickable:hover { transform: translateY(-6px); }
+.tile.new { margin-left: 2px; outline: 2px solid #fff; }
+/* 推荐高亮用品红：牌面已占用红(万/中)、绿(条)、蓝(筒)、黄(癞子)，桌面为深绿，品红与它们都不撞色 */
+.tile.recommend {
+  position: relative;
+  z-index: 1;
+  outline: 4px solid #e81ccf;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px #fff, 0 0 14px 6px rgba(232, 28, 207, 0.75), 0 2px 0 #9d9780;
+  transform: translateY(-14px);
+  animation: recommend-pulse 1.1s ease-in-out infinite;
+}
+.tile.recommend.clickable:hover { transform: translateY(-16px); }
+.tile.recommend::before {
+  content: "▼推荐";
+  position: absolute;
+  top: -30px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 2px 6px;
+  border: 2px solid #fff;
+  border-radius: 4px;
+  background: #e81ccf;
+  color: #fff;
+  font-size: 12px;
+  font-weight: bold;
+  line-height: 1.2;
+  white-space: nowrap;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+@keyframes recommend-pulse {
+  0%, 100% { box-shadow: 0 0 0 2px #fff, 0 0 10px 4px rgba(232, 28, 207, 0.6), 0 2px 0 #9d9780; }
+  50% { box-shadow: 0 0 0 2px #fff, 0 0 18px 9px rgba(232, 28, 207, 0.95), 0 2px 0 #9d9780; }
+}
+.tile.last { outline: 2px solid #ff5a5a; }
+
+.info > div { margin: 3px 0; }
+.dice { font-size: 16px; color: #ffd76a; }
+.scores .score, .deltas .score { margin-right: 10px; }
+.score.neg { color: #ff9b9b; }
+
+.walls-box { margin-top: 8px; }
+.walls-box summary { cursor: pointer; color: #cde; }
+.wall-row { display: flex; align-items: center; gap: 2px; margin: 3px 0; }
+.wall-name { width: 72px; font-size: 12px; }
+.stack {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 22px;
+  font-size: 9px;
+  border-radius: 2px;
+  background: transparent;
+  border: 1px dashed rgba(255, 255, 255, 0.2);
+}
+.stack.h2 { background: #e8e2c8; border: 1px solid #b8b29a; box-shadow: 0 3px 0 #9d9780; color: #000; }
+.stack.h1 { background: #e8e2c8; border: 1px solid #b8b29a; color: #000; }
+.stack.head { outline: 2px solid #3ce07a; }
+.stack.indicator { background: #ffe27a; width: 30px; }
+
+.status { min-height: 22px; font-size: 15px; margin-bottom: 6px; }
+.status.error { color: #ff9b9b; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; min-height: 4px; margin-bottom: 6px; }
+.actions button.primary { background: #ffd76a; border-color: #c79a00; color: #000; font-weight: bold; }
+.actions button.special { background: #ff9b6a; border-color: #c75a00; color: #000; font-weight: bold; }
+.hint {
+  background: rgba(60, 224, 122, 0.15);
+  border-left: 4px solid #3ce07a;
+  padding: 6px 10px;
+  margin-bottom: 6px;
+}
+.seat.bottom .tile:not(.small) { width: 44px; height: 60px; }
+.seat.bottom .tile:not(.small) .face { font-size: 24px; }
+
+.side h3 { margin: 0 0 6px; }
+.log {
+  height: calc(100vh - 120px);
+  overflow-y: auto;
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.result {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(820px, 94vw);
+  max-height: 90vh;
+  overflow-y: auto;
+  background: #fffdf3;
+  color: #222;
+  border-radius: 8px;
+  padding: 16px 20px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+  z-index: 10;
+}
+.result[hidden] { display: none; }
+.result h2 { margin-top: 0; }
+.result .primary { background: #1f5f3f; color: #fff; border-color: #1f5f3f; margin-top: 8px; }
+.review { border-collapse: collapse; width: 100%; font-size: 13px; }
+.review th, .review td { border-bottom: 1px solid #ddd; padding: 4px 6px; text-align: left; vertical-align: middle; }
+.review tr.bad { background: #fff0f0; }
+.review tr.ok td:nth-child(4) { color: #186a2e; }
+.review tr.bad td:nth-child(4) { color: #c00; }
+
+@media (max-width: 1000px) {
+  .layout { grid-template-columns: 1fr; }
+  .table { grid-template-columns: 1fr; grid-template-areas: "top" "left" "right" "center" "me"; }
+  .log { height: 200px; }
+}
