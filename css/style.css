@@ -1217,13 +1217,11 @@ button { font: inherit; cursor: pointer; }
 /* ==========================================================================
  * 响应式
  * ========================================================================== */
+/* 第 6 轮（Q7 续）：单列断点由 1000 上移到 1240 —— 1001–1240 的三列布局本来最挤（侧席只有 100px、
+   信息卡 272 宽、牌墩 19px），用户确认直接改走单列：牌桌 上→左→右→中→我，侧栏落到牌桌下方；
+   桌面三列（侧席竖排 + 大牌墙）只在 ≥1241 生效。 */
 @media (max-width: 1240px) {
-  .layout { grid-template-columns: minmax(0, 1fr) 240px; padding: 14px; gap: 12px; }
-  .table { grid-template-columns: minmax(84px, 104px) minmax(0, 1fr) minmax(84px, 104px); }
-}
-
-@media (max-width: 1000px) {
-  .layout { grid-template-columns: 1fr; }
+  .layout { grid-template-columns: 1fr; padding: 14px; gap: 12px; }
   .side { position: static; }
   .table {
     grid-template-columns: 1fr;
@@ -1279,7 +1277,7 @@ button { font: inherit; cursor: pointer; }
 /* Q1 桌面优先：手牌区按自身可用宽度算牌宽，14 张 + 摸牌分隔符恒排一行。
    固定开销 80px = 14 个 flex gap（4px）+ .gap 分隔符（16px）+ .new 的 2px 左边距 + 6px 取整余量。
    若浏览器不支持 cqw，该声明被丢弃，自动回落到上面的 clamp() 尺寸。 */
-@media (min-width: 1001px) {
+@media (min-width: 1241px) {
   .seat.bottom .hand.mine {
     width: 100%;
     flex-wrap: nowrap;
@@ -1353,27 +1351,35 @@ button { font: inherit; cursor: pointer; }
     row-gap: 2px;
   }
   .seat.left .meld-label, .seat.right .meld-label { margin: 0; }
-  /* 侧席手牌与碰杠牌：按桌面宽度小幅缩放，牌高 × 14 张正好塞进牌桌中段 */
+  /* 侧席手牌：牌面侧转 90°（真桌朝向）——上家顺时针、下家逆时针，牌的「顶」各自指向玩家。
+     transform 不占布局位：牌盒仍是 --tw×--th（22×30），旋转后视觉是 30 宽×22 高；
+     所以用负 margin-bottom 把相邻牌中心距压到「旋转后牌宽 + 3px 缝」= 30.36−6 = 24.36，
+     手牌列高从 14×33=462 降到约 347，牌桌中段随之变矮（多出来的高度不再硬撑）。 */
   .seat.left .hand .tile, .seat.right .hand .tile {
     --tw: clamp(19px, 1.6vw, 22px);
     --th: calc(var(--tw) * 1.38);
-    margin-bottom: 3px;
+    margin-bottom: -6px;
+    transform: rotate(90deg);
   }
+  .seat.right .hand .tile { transform: rotate(-90deg); }
+  /* 旋转后牌宽多出约 8px（--th − --tw），左右各留 4px，不压到右侧的碰杠列 */
+  .seat.left .hand, .seat.right .hand { padding: 0 4px; }
+  /* 侧席碰杠牌保持正放（不随手中牌旋转）：碰杠是亮出来的小组，字号只有 18×25，转 90° 反而难认 */
   .seat.left .melds .tile.small, .seat.right .melds .tile.small {
     --tw: 18px;
     --th: 25px;
     margin-bottom: 2px;
   }
 
-  /* ---------- 桌面：中间牌墙尽量放大（Q7） ---------- */
+  /* ---------- 桌面：中间牌墙放大（Q7 / 第 6 轮封顶 26） ---------- */
   /* 牌墩：正面看宽 --sw、高 --sw×1.46；侧墙是同一墩牌转 90°，宽高互换。
-     尺寸随桌面宽度在 24～30px 之间伸缩，保证 14 墩不撑破牌桌中段。 */
+     上限按用户确认从 30px 收到 26px：牌桌更矮（1440 宽牌墩 26×38），牌墙仍是 14 墩一面。 */
   .board { padding: 12px; gap: 10px; container-type: inline-size; }
   .table {
-    /* 牌墩宽：取「2.08vw」与「按牌池可用宽度反算」两者较小值，再夹在 19–30px 之间。
+    /* 牌墩宽：取「2.08vw」与「按牌池可用宽度反算」两者较小值，再夹在 19–26px 之间。
        反算式推导：牌池宽 = 牌池容器 − 内边距 24 − 两侧墙 2×(--sh=1.46×--sw) − 列间距 20；
        14 墩墙长 = 14×--sw + 13×3。令两者相等并留 4px 余量 → --sw = (100cqw − 88) / 16.92。 */
-    --sw: clamp(19px, min(2.08vw, (100cqw - 88px) / 16.92), 30px);
+    --sw: clamp(19px, min(2.08vw, (100cqw - 88px) / 16.92), 26px);
     --sh: calc(var(--sw) * 1.46);
   }
   .wall { gap: 3px; }
@@ -1392,12 +1398,7 @@ button { font: inherit; cursor: pointer; }
   .pond-center { padding: 12px 14px; }
 }
 
-/* Q7：1001–1240 宽的窄桌面，侧席只有 100px，碰杠牌再小一号，保证明杠（4 张）也排一行不溢出 */
-@media (min-width: 1001px) and (max-width: 1240px) {
-  .seat.left .melds .tile.small, .seat.right .melds .tile.small { --tw: 15px; --th: 21px; }
-  .pond { grid-template-columns: minmax(44px, 1fr) minmax(272px, 420px) minmax(44px, 1fr); }
-  .pond .tile.small { --tw: 22px; --th: 30px; }
-}
+/* 第 6 轮：原「1001–1240 窄桌面」补丁整段删除——该区间已改为单列（见上方 ≤1240 断点） */
 
 @media (prefers-reduced-motion: reduce) {
   .tile.recommend, .badge.turn, .stack.taken, .tile.new:not(.recommend), .result-card { animation: none; }
@@ -1581,8 +1582,9 @@ html[data-theme="denno"] .status.error { color: #ff6b6b; border-color: #ff6b6b; 
 html[data-theme="denno"] .actions button { border-radius: 4px; background: #111; border-color: #555; color: #fff; box-shadow: none; }
 html[data-theme="denno"] .actions button:hover { background: #2a2a2a; filter: none; }
 html[data-theme="denno"] .actions button:active { transform: translateY(1px); box-shadow: none; }
-html[data-theme="denno"] .actions button.primary { border-color: #e5b343; background: #e5b343; color: #141414; box-shadow: none; }
-html[data-theme="denno"] .actions button.primary:hover { background: #f2c464; filter: none; }
+/* 主操作按钮：青底深字（#00e5ff 与「当前行动方 / 推荐」同色系）——金色只留给牌背与牌墙，避免主按钮与金背撞色 */
+html[data-theme="denno"] .actions button.primary { border-color: #00e5ff; background: #00e5ff; color: #06262b; box-shadow: none; }
+html[data-theme="denno"] .actions button.primary:hover { background: #4deaff; filter: none; }
 html[data-theme="denno"] .actions button.special { border-color: #ff8a3d; background: #ff8a3d; color: #1a0d00; box-shadow: none; }
 html[data-theme="denno"] .actions button.special:hover { background: #ffa35e; filter: none; }
 html[data-theme="denno"] .hint { border-radius: 4px; background: #111; border-color: #111; border-left: 3px solid var(--rec); box-shadow: none; color: #e8e8e8; }
@@ -1658,10 +1660,11 @@ html[data-theme="denno"] .review tr.ok .mark { color: #00e5ff; }
 html[data-theme="denno"] .review tr.bad .mark { color: #ff5555; }
 html[data-theme="denno"] .review tr.bad { background: rgba(255, 70, 70, 0.12); }
 html[data-theme="denno"] .result-foot { background: linear-gradient(180deg, rgba(17, 17, 17, 0), #111 45%); }
-html[data-theme="denno"] .result-foot .primary { border-radius: 4px; border-color: #e5b343; background: #e5b343; color: #141414; box-shadow: none; }
-html[data-theme="denno"] .result-foot .primary:hover { background: #f2c464; filter: none; }
+html[data-theme="denno"] .result-foot .primary { border-radius: 4px; border-color: #00e5ff; background: #00e5ff; color: #06262b; box-shadow: none; }
+html[data-theme="denno"] .result-foot .primary:hover { background: #4deaff; filter: none; }
 html[data-theme="denno"] .result-foot .primary:active { transform: translateY(1px); box-shadow: none; }
 
-@media (max-width: 1000px) {
+/* 電脳主题在单列区间（≤1240）把牌桌边框收窄到 8px、圆角 4px（与徽韵的断点一致） */
+@media (max-width: 1240px) {
   html[data-theme="denno"] .table { border-width: 8px; border-radius: 4px; }
 }

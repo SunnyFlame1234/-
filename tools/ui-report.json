@@ -12,7 +12,7 @@
     "dicePipsVisible": "1",
     "hintVisible": true,
     "hintLines": 4,
-    "status": "轮到你：开局 8条，点一张牌打出",
+    "status": "轮到你：开局 1筒，点一张牌打出",
     "logLines": 1,
     "seatTurn": [
       "seat0"
@@ -24,54 +24,70 @@
       "left": {
         "seat": {
           "w": 116,
-          "h": 590,
+          "h": 523,
           "x": 52,
           "y": 227
         },
+        "headBottom": 55,
+        "handTop": 141,
+        "overlapHeadHand": false,
         "handDir": "column",
         "handRows": 13,
         "handCols": 1,
         "count": 13,
         "tile": {
+          "w": 30,
+          "h": 22
+        },
+        "box": {
           "w": 22,
           "h": 30
         },
+        "rotate": "matrix(0, 1, -1, 0, 0, 0)",
         "insideSeat": true
       },
       "right": {
         "seat": {
           "w": 116,
-          "h": 590,
+          "h": 523,
           "x": 954,
           "y": 227
         },
+        "headBottom": 55,
+        "handTop": 141,
+        "overlapHeadHand": false,
         "handDir": "column",
         "handRows": 13,
         "handCols": 1,
         "count": 13,
         "tile": {
+          "w": 30,
+          "h": 22
+        },
+        "box": {
           "w": 22,
           "h": 30
         },
+        "rotate": "matrix(0, -1, 1, 0, 0, 0)",
         "insideSeat": true
       }
     },
     "wallSize": {
       "stack": {
-        "w": 30,
-        "h": 44
+        "w": 26,
+        "h": 38
       },
       "stackSide": {
-        "w": 44,
-        "h": 30
+        "w": 38,
+        "h": 26
       },
       "wallTop": {
-        "w": 631,
-        "h": 44
+        "w": 642,
+        "h": 38
       },
       "wallLeft": {
-        "w": 44,
-        "h": 458
+        "w": 38,
+        "h": 403
       },
       "stacksPerWall": 14,
       "topOverflow": false,
@@ -80,39 +96,39 @@
     "boxes": {
       "table": {
         "w": 1074,
-        "h": 1207,
+        "h": 1141,
         "x": 24,
         "y": 82
       },
       "board": {
         "w": 762,
-        "h": 590,
+        "h": 523,
         "x": 180,
         "y": 227
       },
       "pond": {
-        "w": 631,
-        "h": 458,
-        "x": 246,
-        "y": 293
+        "w": 642,
+        "h": 403,
+        "x": 240,
+        "y": 287
       },
       "info": {
-        "w": 465,
+        "w": 476,
         "h": 222,
-        "x": 329,
-        "y": 411
+        "x": 323,
+        "y": 377
       },
       "seat0": {
         "w": 1018,
         "h": 186,
         "x": 52,
-        "y": 1075
+        "y": 1008
       },
       "hand": {
         "w": 1018,
         "h": 130,
         "x": 52,
-        "y": 1113
+        "y": 1046
       },
       "side": {
         "w": 300,
@@ -128,13 +144,13 @@
       }
     },
     "faces": {
-      "numTiles": 2,
+      "numTiles": 4,
       "dotFaces": 6,
-      "dots": 35,
-      "dotPx": 12.8,
-      "stickFaces": 6,
-      "sticks": 31,
-      "birds": 0,
+      "dots": 24,
+      "dotPx": 35.7,
+      "stickFaces": 3,
+      "sticks": 15,
+      "birds": 1,
       "zhongSeals": 0,
       "handTile": {
         "w": 58,
@@ -154,7 +170,7 @@
     "dicePipsVisible": "1",
     "hintVisible": true,
     "hintLines": 4,
-    "status": "轮到你：开局 8条，点一张牌打出",
+    "status": "轮到你：开局 1筒，点一张牌打出",
     "logLines": 1,
     "seatTurn": [
       "seat0"
@@ -170,6 +186,9 @@
           "x": 28,
           "y": 316
         },
+        "headBottom": 35,
+        "handTop": 41,
+        "overlapHeadHand": false,
         "handDir": "row",
         "handRows": 4,
         "handCols": 4,
@@ -178,6 +197,11 @@
           "w": 26,
           "h": 36
         },
+        "box": {
+          "w": 26,
+          "h": 36
+        },
+        "rotate": "none",
         "insideSeat": true
       },
       "right": {
@@ -187,6 +211,9 @@
           "x": 201,
           "y": 316
         },
+        "headBottom": 35,
+        "handTop": 41,
+        "overlapHeadHand": false,
         "handDir": "row",
         "handRows": 4,
         "handCols": 4,
@@ -195,6 +222,11 @@
           "w": 26,
           "h": 36
         },
+        "box": {
+          "w": 26,
+          "h": 36
+        },
+        "rotate": "none",
         "insideSeat": true
       }
     },
@@ -270,13 +302,13 @@
       }
     },
     "faces": {
-      "numTiles": 2,
+      "numTiles": 4,
       "dotFaces": 6,
-      "dots": 35,
-      "dotPx": 9.2,
-      "stickFaces": 6,
-      "sticks": 31,
-      "birds": 0,
+      "dots": 24,
+      "dotPx": 25.5,
+      "stickFaces": 3,
+      "sticks": 15,
+      "birds": 1,
       "zhongSeals": 0,
       "handTile": {
         "w": 42,
@@ -287,24 +319,24 @@
   },
   "resultModal": {
     "shown": true,
-    "title": "你自摸 二萬",
-    "kicker": "自摸 · 本局你赢",
+    "title": "下家自摸 ",
+    "kicker": "自摸 · 本局结束",
     "deltas": [
-      "你+9",
-      "下家-3",
-      "对家-3",
-      "上家-3"
+      "你-3",
+      "下家+7",
+      "对家-2",
+      "上家-2"
     ],
     "statCards": [
-      "100%出牌正确率3 / 3",
-      "100%碰杠 / 自摸决策正确率1 / 1"
+      "100%出牌正确率6 / 6",
+      "0%碰杠 / 自摸决策正确率0 / 1"
     ],
-    "totals": "本次对局累计（1 局）：出牌 3 / 3（100%） · 决策 1 / 1（100%）",
+    "totals": "本次对局累计（1 局）：出牌 6 / 6（100%） · 决策 0 / 1（0%）",
     "reviewTables": 2,
     "nextButton": "下一局",
     "cardBox": {
-      "w": 867,
-      "h": 997
+      "w": 854,
+      "h": 982
     },
     "viewport": {
       "w": 1440,
@@ -314,13 +346,45 @@
   },
   "seededHistory": 3,
   "errors": [],
+  "sideReveal": {
+    "left": {
+      "count": 13,
+      "visual": {
+        "w": 30,
+        "h": 22
+      },
+      "rotate": "matrix(0, 1, -1, 0, 0, 0)",
+      "rows": 13,
+      "insideSeat": true
+    },
+    "right": {
+      "count": 13,
+      "visual": {
+        "w": 30,
+        "h": 22
+      },
+      "rotate": "matrix(0, -1, 1, 0, 0, 0)",
+      "rows": 13,
+      "insideSeat": true
+    },
+    "reveals": true
+  },
   "laptop1280": {
+    "stack": {
+      "w": 26,
+      "h": 38
+    },
+    "topOverflow": false,
+    "board": {
+      "w": 602,
+      "h": 523
+    },
     "overflowX": false,
     "handRows": 1,
     "handW": 858,
     "handH": 127,
     "tableW": 914,
-    "tableH": 1148,
+    "tableH": 1137,
     "tile": [
       56,
       77
@@ -332,21 +396,47 @@
     "scrollW": 858,
     "fitsTable": true
   },
+  "tablet1100": {
+    "overflowX": false,
+    "layoutCols": 1,
+    "tableW": 1072,
+    "tableH": 1240,
+    "sideBelowTable": true,
+    "sideHands": {
+      "left": {
+        "dir": "row",
+        "rows": 1,
+        "cols": 13,
+        "transform": "none"
+      },
+      "right": {
+        "dir": "row",
+        "rows": 1,
+        "cols": 13,
+        "transform": "none"
+      }
+    },
+    "stack": {
+      "w": 20,
+      "h": 29
+    },
+    "topOverflow": false
+  },
   "round1Trend": {
     "section": true,
     "title": "训练曲线 · 近 4 局",
     "svg": {
       "w": 828,
       "h": 164,
-      "aria": "近 4 局训练曲线：出牌正确率平均 70%，从 50% 到 100%；决策正确率平均 83%"
+      "aria": "近 4 局训练曲线：出牌正确率平均 70%，从 50% 到 100%；决策正确率平均 50%"
     },
     "plotBox": {
-      "w": 818,
-      "h": 167
+      "w": 805,
+      "h": 164
     },
     "svgBox": {
-      "w": 812,
-      "h": 161,
+      "w": 799,
+      "h": 158,
       "inside": true
     },
     "lines": [
@@ -362,12 +452,12 @@
       }
     ],
     "accDots": 4,
-    "daccDots": 2,
+    "daccDots": 3,
     "dotTips": [
       "第 1 局（本场第 1 局） · 出牌正确率 50%（5/10） · 决策正确率 100%（1/1）",
       "第 2 局（本场第 2 局） · 出牌正确率 70%（7/10）",
       "第 3 局（本场第 3 局） · 出牌正确率 60%（6/10） · 决策正确率 50%（1/2）",
-      "第 4 局（本场第 1 局） · 出牌正确率 100%（3/3） · 决策正确率 100%（1/1）"
+      "第 4 局（本场第 1 局） · 出牌正确率 100%（6/6） · 决策正确率 0%（0/1）"
     ],
     "axisLabels": [
       "100%",
@@ -379,7 +469,7 @@
     "legend": [
       "出牌正确率",
       "决策正确率",
-      "近 4 局平均：出牌 70% · 决策 83% · 最近 100%"
+      "近 4 局平均：出牌 70% · 决策 50% · 最近 100%"
     ],
     "note": "曲线保留最近 20 局，历史存在本机浏览器（最多 30 局），刷新或重新开始对局都不会丢。",
     "mistakeHeaders": [
@@ -390,9 +480,9 @@
       "当时推荐"
     ],
     "mistakeRows": [
-      "五萬5万 | 2 | 2 | 0% | ",
-      "中=9条红中 | 2 | 2 | 0% | 九萬",
-      "3筒 | 3 | 2 | 33% | "
+      "中=1条红中 | 2 | 2 | 0% | 九萬",
+      "3筒 | 3 | 2 | 33% | ",
+      "五萬5万 | 3 | 2 | 33% | "
     ],
     "recTiles": 4,
     "emptyText": null,
@@ -401,24 +491,24 @@
   "historyAfter1": 4,
   "resultModal2": {
     "shown": true,
-    "title": "上家自摸 八萬癞",
-    "kicker": "自摸 · 本局结束",
+    "title": "你自摸 中=7万",
+    "kicker": "自摸 · 本局你赢",
     "deltas": [
-      "你-4",
-      "下家-2",
+      "你+7",
+      "下家-3",
       "对家-2",
-      "上家+8"
+      "上家-2"
     ],
     "statCards": [
-      "100%出牌正确率9 / 9",
-      "0%碰杠 / 自摸决策正确率0 / 1"
+      "100%出牌正确率1 / 1",
+      "100%碰杠 / 自摸决策正确率1 / 1"
     ],
-    "totals": "本次对局累计（2 局）：出牌 12 / 12（100%） · 决策 1 / 2（50%）",
+    "totals": "本次对局累计（2 局）：出牌 7 / 7（100%） · 决策 1 / 2（50%）",
     "reviewTables": 2,
     "nextButton": "下一局",
     "cardBox": {
-      "w": 854,
-      "h": 982
+      "w": 861,
+      "h": 990
     },
     "viewport": {
       "w": 1440,
@@ -435,12 +525,12 @@
       "aria": "近 5 局训练曲线：出牌正确率平均 76%，从 50% 到 100%；决策正确率平均 63%"
     },
     "plotBox": {
-      "w": 805,
-      "h": 164
+      "w": 812,
+      "h": 166
     },
     "svgBox": {
-      "w": 799,
-      "h": 158,
+      "w": 806,
+      "h": 160,
       "inside": true
     },
     "lines": [
@@ -461,8 +551,8 @@
       "第 1 局（本场第 1 局） · 出牌正确率 50%（5/10） · 决策正确率 100%（1/1）",
       "第 2 局（本场第 2 局） · 出牌正确率 70%（7/10）",
       "第 3 局（本场第 3 局） · 出牌正确率 60%（6/10） · 决策正确率 50%（1/2）",
-      "第 4 局（本场第 1 局） · 出牌正确率 100%（3/3） · 决策正确率 100%（1/1）",
-      "第 5 局（本场第 2 局） · 出牌正确率 100%（9/9） · 决策正确率 0%（0/1）"
+      "第 4 局（本场第 1 局） · 出牌正确率 100%（6/6） · 决策正确率 0%（0/1）",
+      "第 5 局（本场第 2 局） · 出牌正确率 100%（1/1） · 决策正确率 100%（1/1）"
     ],
     "axisLabels": [
       "100%",
@@ -485,9 +575,9 @@
       "当时推荐"
     ],
     "mistakeRows": [
-      "五萬5万 | 2 | 2 | 0% | ",
-      "中=8万红中 | 2 | 2 | 0% | 九萬",
-      "3筒 | 4 | 2 | 50% | "
+      "中=7万红中 | 2 | 2 | 0% | 九萬",
+      "3筒 | 3 | 2 | 33% | ",
+      "五萬5万 | 3 | 2 | 33% | "
     ],
     "recTiles": 4,
     "emptyText": null,
@@ -497,58 +587,18 @@
   "historySample": {
     "seq": 5,
     "n": 2,
-    "at": 1798106867097,
+    "at": 1798107832000,
     "acc": 1,
-    "dacc": 0,
-    "correct": 9,
-    "total": 9,
-    "dCorrect": 0,
+    "dacc": 1,
+    "correct": 1,
+    "total": 1,
+    "dCorrect": 1,
     "dTotal": 1,
     "discards": [
       [
-        "w1",
+        "t1",
         1,
-        "w1"
-      ],
-      [
-        "w4",
-        1,
-        "b2"
-      ],
-      [
-        "b2",
-        1,
-        "b2"
-      ],
-      [
-        "w9",
-        1,
-        "w9"
-      ],
-      [
-        "b3",
-        1,
-        "b3"
-      ],
-      [
-        "t6",
-        1,
-        "t8"
-      ],
-      [
-        "t6",
-        1,
-        "t7"
-      ],
-      [
-        "t3",
-        1,
-        "t3"
-      ],
-      [
-        "t7",
-        1,
-        "b3"
+        "t1"
       ]
     ]
   },
@@ -573,11 +623,11 @@
     "enabled": true,
     "state": "running",
     "counts": {
-      "discard": 45,
-      "pung": 4,
+      "discard": 28,
+      "draw": 3,
       "click": 2,
-      "win": 2,
-      "draw": 3
+      "pung": 1,
+      "win": 2
     },
     "voices": [
       "click",
@@ -610,7 +660,7 @@
       "allInsideSeat": true,
       "seat": {
         "w": 116,
-        "h": 590
+        "h": 523
       }
     },
     "rightKong": {
@@ -620,7 +670,7 @@
       "allInsideSeat": true,
       "seat": {
         "w": 116,
-        "h": 590
+        "h": 523
       }
     }
   },
@@ -629,20 +679,24 @@
     "tableBg": "rgb(12, 47, 36)",
     "tableBgImage": "radial-gradient(at 50% 42%, rgba(47, 157, 122, 0.42) 0%, rgba(20, 87, 63, 0.55) 42%, rgba(9, 42, 32, 0.92) 100%), repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.1) 0px, rgba(0, 0, 0, 0.1) 1px, rgba(0, 0, 0, 0) 1px, rgba(0, 0, 0, 0) 6px), repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.035) 0px, rgba(255, 255, 255, 0.035) 1px, rgba(0, 0, 0, 0) 1px, rgba(0, 0, 0, 0) 6px), none",
     "tileBg": "rgba(0, 0, 0, 0)",
-    "stackBack": null,
+    "stackBack": "rgba(0, 0, 0, 0)",
     "newBtnRadius": "999px",
+    "primaryBtn": {
+      "bg": "rgba(0, 0, 0, 0)",
+      "color": "rgb(37, 26, 8)"
+    },
     "boxes": {
       "table": {
         "w": 1074,
-        "h": 1052
+        "h": 944
       },
       "board": {
         "w": 762,
-        "h": 590
+        "h": 523
       },
       "stack": {
-        "w": 30,
-        "h": 44
+        "w": 26,
+        "h": 38
       }
     }
   },
@@ -658,9 +712,9 @@
     "tableBorder": "rgb(0, 0, 0)",
     "tableRadius": "6px",
     "infoBg": "rgb(17, 17, 17)",
-    "tileBg": "rgb(255, 248, 220)",
+    "tileBg": "rgb(255, 255, 255)",
     "tileBgImage": "none",
-    "tileBorder": "rgb(229, 179, 67)",
+    "tileBorder": "rgb(112, 112, 112)",
     "tileRadius": "5px",
     "stackBack": "rgb(229, 179, 67)",
     "stackBackImage": "none",
@@ -672,19 +726,23 @@
     "scoreFont": "Georgia, \"Times New Roman\", \"Songti SC\", SimSun, serif",
     "seatNameTurn": "rgb(0, 229, 255)",
     "keyNextOutline": "rgb(0, 229, 255)",
+    "primaryBtn": {
+      "bg": "rgb(0, 229, 255)",
+      "color": "rgb(6, 38, 43)"
+    },
     "overflowX": false,
     "boxes": {
       "table": {
         "w": 1074,
-        "h": 1011
+        "h": 1141
       },
       "board": {
         "w": 762,
-        "h": 590
+        "h": 523
       },
       "stack": {
-        "w": 30,
-        "h": 44
+        "w": 26,
+        "h": 38
       }
     }
   },

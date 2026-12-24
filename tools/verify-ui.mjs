@@ -150,13 +150,23 @@ const metricsExpr = `(() => {
         const t0 = tiles[0];
         const sr = s.getBoundingClientRect();
         const tr0 = t0 ? t0.getBoundingClientRect() : null;
+        const head = s.querySelector('.seat-head');
+        const hr = head ? head.getBoundingClientRect() : null;
+        const hb = hand ? hand.getBoundingClientRect() : null;
         return {
           seat: box(id),
+          // 席头与手牌列是否互压（旋转后手牌列变矮，看它是否还贴着席头）
+          headBottom: hr ? Math.round(hr.bottom - sr.top) : null,
+          handTop: hb ? Math.round(hb.top - sr.top) : null,
+          overlapHeadHand: hr && hb ? hb.top < hr.bottom - 1 : null,
           handDir: hand ? getComputedStyle(hand).flexDirection : null,
           handRows: new Set(tiles.map(t => Math.round(t.offsetTop))).size,
           handCols: new Set(tiles.map(t => Math.round(t.offsetLeft))).size,
           count: tiles.length,
+          // 第 6 轮：侧席牌面侧转 90°（getBoundingClientRect 给的是旋转后的视觉外框，offsetWidth/Height 是布局盒）
           tile: tr0 ? { w: Math.round(tr0.width), h: Math.round(tr0.height) } : null,
+          box: t0 ? { w: t0.offsetWidth, h: t0.offsetHeight } : null,
+          rotate: t0 ? getComputedStyle(t0).transform : null,
           insideSeat: tiles.every(t => { const r = t.getBoundingClientRect(); return r.left >= sr.left - 1 && r.right <= sr.right + 1 && r.top >= sr.top - 1 && r.bottom <= sr.bottom + 1; }),
         };
       };
@@ -196,6 +206,29 @@ const report = { url: pageUrl, browser, desktop: null, mobile: null, resultModal
 report.desktop = await evaluate(metricsExpr);
 await shot('v2-desktop.png');
 
+// 第 6 轮：默认侧席牌是牌背（看不出朝向），临时打开「显示 AI 手牌」拍一张牌面侧转 90° 的实拍，再关回去
+await evaluate(`(() => { const cb = document.getElementById('opt-reveal'); cb.checked = true; cb.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+await sleep(400);
+report.sideReveal = await evaluate(`(() => {
+  const one = id => {
+    const s = document.querySelector(id); if (!s) return null;
+    const tiles = [...s.querySelectorAll('.hand .tile')];
+    const t0 = tiles[0];
+    const sr = s.getBoundingClientRect();
+    return {
+      count: tiles.length,
+      visual: t0 ? (() => { const r = t0.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height) }; })() : null,
+      rotate: t0 ? getComputedStyle(t0).transform : null,
+      rows: new Set(tiles.map(t => Math.round(t.offsetTop))).size,
+      insideSeat: tiles.every(t => { const r = t.getBoundingClientRect(); return r.left >= sr.left - 1 && r.right <= sr.right + 1 && r.top >= sr.top - 1 && r.bottom <= sr.bottom + 1; }),
+    };
+  };
+  return { left: one('#seat3'), right: one('#seat1'), reveals: document.getElementById('opt-reveal').checked };
+})()`);
+await shot('v2-side-rotated.png');
+await evaluate(`(() => { const cb = document.getElementById('opt-reveal'); cb.checked = false; cb.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+await sleep(250);
+
 // 笔记本视口 1280×800：Q1 桌面优先，手牌必须单行不折行
 await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
 await sleep(500);
@@ -207,7 +240,12 @@ report.laptop1280 = await evaluate(`(() => {
   const items = [...handEl.children];
   const t = document.querySelector('.table').getBoundingClientRect();
   const h = handEl.getBoundingClientRect();
+  const st = document.querySelector('.wall-top .stack');
+  const wt = document.querySelector('.wall-top');
   return {
+    stack: st ? { w: Math.round(st.getBoundingClientRect().width), h: Math.round(st.getBoundingClientRect().height) } : null,
+    topOverflow: wt ? wt.scrollWidth > wt.clientWidth + 1 : null,
+    board: (() => { const b = document.querySelector('.board').getBoundingClientRect(); return { w: Math.round(b.width), h: Math.round(b.height) }; })(),
     overflowX: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
     handRows: tops.size,
     handW: Math.round(h.width), handH: Math.round(h.height),
@@ -220,6 +258,38 @@ report.laptop1280 = await evaluate(`(() => {
   };
 })()`);
 await shot('v2-laptop-1280.png');
+
+// 第 6 轮：1100×900（原 1001–1240「窄桌面」区间）改为单列 —— 侧栏落到牌桌下方、左右两家回到横排
+await send('Emulation.setDeviceMetricsOverride', { width: 1100, height: 900, deviceScaleFactor: 1, mobile: false });
+await sleep(500);
+report.tablet1100 = await evaluate(`(() => {
+  const q = s => document.querySelector(s);
+  const t = q('.table').getBoundingClientRect();
+  const side = q('.side').getBoundingClientRect();
+  const layout = getComputedStyle(q('.layout'));
+  const seatHand = id => {
+    const hand = q(id + ' .hand');
+    const ts = [...hand.querySelectorAll('.tile')];
+    return {
+      dir: getComputedStyle(hand).flexDirection,
+      rows: new Set(ts.map(x => Math.round(x.offsetTop))).size,
+      cols: new Set(ts.map(x => Math.round(x.offsetLeft))).size,
+      transform: ts[0] ? getComputedStyle(ts[0]).transform : null,
+    };
+  };
+  const st = q('.wall-top .stack').getBoundingClientRect();
+  const wt = q('.wall-top');
+  return {
+    overflowX: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
+    layoutCols: layout.gridTemplateColumns.split(' ').length,
+    tableW: Math.round(t.width), tableH: Math.round(t.height),
+    sideBelowTable: Math.round(side.y) >= Math.round(t.y + t.height) - 2,
+    sideHands: { left: seatHand('#seat3'), right: seatHand('#seat1') },
+    stack: { w: Math.round(st.width), h: Math.round(st.height) },
+    topOverflow: wt ? wt.scrollWidth > wt.clientWidth + 1 : null,
+  };
+})()`);
+await shot('v2-tablet-1100.png');
 
 // 移动端视口
 await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
@@ -410,6 +480,8 @@ const cssProbe = `(() => {
   const cs = (s, p) => { const n = document.querySelector(s); return n ? getComputedStyle(n)[p] : null; };
   const box = s => { const n = document.querySelector(s); if (!n) return null; const r = n.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height) }; };
   const wan = document.querySelector('#seat0 .hand.mine .tile.wan');
+  // 牌背取「任意一面墙里的一层牌背」——起牌位置随机，某一面墙可能整面被发完，不能写死 .wall-top
+  const lyr = document.querySelector('.wall .lyr:not(.up)');
   return {
     theme: document.documentElement.dataset.theme || null,
     toggle: document.getElementById('opt-theme')?.checked ?? null,
@@ -419,9 +491,10 @@ const cssProbe = `(() => {
     tableBg: cs('.table', 'backgroundColor'), tableBgImage: cs('.table', 'backgroundImage'),
     tableBorder: cs('.table', 'borderTopColor'), tableRadius: cs('.table', 'borderTopLeftRadius'),
     infoBg: cs('.pond-center', 'backgroundColor'),
-    tileBg: cs('#seat0 .hand.mine .tile', 'backgroundColor'), tileBgImage: cs('#seat0 .hand.mine .tile', 'backgroundImage'),
-    tileBorder: cs('#seat0 .hand.mine .tile', 'borderTopColor'), tileRadius: cs('#seat0 .hand.mine .tile', 'borderTopLeftRadius'),
-    stackBack: cs('.wall-top .lyr', 'backgroundColor'), stackBackImage: cs('.wall-top .lyr', 'backgroundImage'),
+    // 普通白牌：避开「推荐打出」（青底）与癞子（淡金底 + 金框）这两张特殊牌
+    tileBg: cs('#seat0 .hand.mine .tile:not(.recommend):not(.joker)', 'backgroundColor'), tileBgImage: cs('#seat0 .hand.mine .tile:not(.recommend):not(.joker)', 'backgroundImage'),
+    tileBorder: cs('#seat0 .hand.mine .tile:not(.recommend):not(.joker)', 'borderTopColor'), tileRadius: cs('#seat0 .hand.mine .tile:not(.recommend):not(.joker)', 'borderTopLeftRadius'),
+    stackBack: lyr ? getComputedStyle(lyr).backgroundColor : null, stackBackImage: lyr ? getComputedStyle(lyr).backgroundImage : null,
     backTile: cs('#seat2 .tile.back', 'backgroundColor'),
     wanNum: wan ? getComputedStyle(wan.querySelector('.face-num')).color : null,
     wanSub: wan ? getComputedStyle(wan.querySelector('.sub-wan')).color : null,
@@ -429,6 +502,12 @@ const cssProbe = `(() => {
     scoreFont: cs('.score-val', 'fontFamily'),
     seatNameTurn: cs('.seat.is-turn .seat-name', 'color'),
     keyNextOutline: cs('.key-next', 'outlineColor'),
+    // 主操作按钮颜色：临时塞一个 .primary 进 #actions 读计算样式再移除（自摸 / 碰杠时弹出的主按钮同款）
+    primaryBtn: (() => {
+      const a = document.getElementById('actions'); if (!a) return null;
+      const b = document.createElement('button'); b.className = 'primary'; b.type = 'button'; b.textContent = '探针';
+      a.append(b); const s = getComputedStyle(b); const out = { bg: s.backgroundColor, color: s.color }; b.remove(); return out;
+    })(),
     overflowX: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
     boxes: { table: box('.table'), board: box('.board'), stack: box('.wall-top .stack') },
   };
@@ -438,7 +517,7 @@ const toggleTheme = on => evaluate(`(() => { const cb = document.getElementById(
 report.themeBaseline = await evaluate(`(() => {
   const cs = (s, p) => { const n = document.querySelector(s); return n ? getComputedStyle(n)[p] : null; };
   const box = s => { const n = document.querySelector(s); if (!n) return null; const r = n.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height) }; };
-  return { theme: document.documentElement.dataset.theme || null, tableBg: cs('.table', 'backgroundColor'), tableBgImage: cs('.table', 'backgroundImage'), tileBg: cs('#seat0 .hand.mine .tile', 'backgroundColor'), stackBack: cs('.wall-top .lyr', 'backgroundColor'), newBtnRadius: cs('#btn-new', 'borderTopLeftRadius'), boxes: { table: box('.table'), board: box('.board'), stack: box('.wall-top .stack') } };
+  return { theme: document.documentElement.dataset.theme || null, tableBg: cs('.table', 'backgroundColor'), tableBgImage: cs('.table', 'backgroundImage'), tileBg: cs('#seat0 .hand.mine .tile:not(.recommend):not(.joker)', 'backgroundColor'), stackBack: cs('.wall .lyr:not(.up)', 'backgroundColor'), newBtnRadius: cs('#btn-new', 'borderTopLeftRadius'), primaryBtn: (() => { const a = document.getElementById('actions'); if (!a) return null; const b = document.createElement('button'); b.className = 'primary'; b.type = 'button'; a.append(b); const s = getComputedStyle(b); const out = { bg: s.backgroundColor, color: s.color }; b.remove(); return out; })(), boxes: { table: box('.table'), board: box('.board'), stack: box('.wall-top .stack') } };
 })()`);
 await toggleTheme(true);
 await sleep(400);
