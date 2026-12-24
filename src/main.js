@@ -16,7 +16,15 @@
     sound: localStorage.getItem('sc.sound') !== '0',
     // 提示词 1224 建议第 5 条：其他玩家每人出牌 5 秒。换了新的存储键，旧版存的 0.6 秒不再生效。
     delay: Number(localStorage.getItem('sc.aiDelay') || 5000),
+    // Q8：「電脳」主题（参考 kobalab/Majiang 的暗夜扁平风格），默认关 = 徽韵；开了本机记住。
+    theme: localStorage.getItem('sc.theme') === 'denno',
   };
+  /** Q8：主题只换 CSS（<html data-theme="denno">），不改 DOM 结构、不改对局逻辑。 */
+  function applyTheme() {
+    if (settings.theme) document.documentElement.setAttribute('data-theme', 'denno');
+    else document.documentElement.removeAttribute('data-theme');
+  }
+  applyTheme();
   /** 别人打出牌后等 AI 决定碰杠的时间。只是给人看清刚打出的牌，不算进每手的 5 秒。 */
   const CLAIM_DELAY = 500;
 
@@ -313,6 +321,13 @@
     delay.addEventListener('change', () => {
       settings.delay = Number(delay.value);
       localStorage.setItem('sc.aiDelay', delay.value);
+    });
+    const theme = $('opt-theme');
+    theme.checked = settings.theme;
+    theme.addEventListener('change', () => {
+      settings.theme = theme.checked;
+      localStorage.setItem('sc.theme', settings.theme ? 'denno' : 'huiyun');
+      applyTheme();
     });
     $('btn-new').addEventListener('click', () => {
       if (confirm('重新开始对局？累计分数会清零（训练曲线历史保留）。')) newMatch();

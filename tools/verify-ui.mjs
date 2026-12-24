@@ -403,6 +403,75 @@ report.sideMelds = await evaluate(`(() => {
   };
 })()`);
 
+// ---------- 「電脳」主题（Q8） ----------
+// 顶栏「電脳主题」开关打开后：<html data-theme="denno">，桌面/牌面/牌背/信息板换成電脳麻将的取色，
+// 且牌桌尺寸不变（只换颜色与质感，不动布局）。测完再刷新一次确认本机记住，最后切回默认。
+const cssProbe = `(() => {
+  const cs = (s, p) => { const n = document.querySelector(s); return n ? getComputedStyle(n)[p] : null; };
+  const box = s => { const n = document.querySelector(s); if (!n) return null; const r = n.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height) }; };
+  const wan = document.querySelector('#seat0 .hand.mine .tile.wan');
+  return {
+    theme: document.documentElement.dataset.theme || null,
+    toggle: document.getElementById('opt-theme')?.checked ?? null,
+    stored: localStorage.getItem('sc.theme'),
+    bodyBg: cs('body', 'backgroundColor'), bodyBgImage: cs('body', 'backgroundImage'),
+    topbarBg: cs('.topbar', 'backgroundColor'),
+    tableBg: cs('.table', 'backgroundColor'), tableBgImage: cs('.table', 'backgroundImage'),
+    tableBorder: cs('.table', 'borderTopColor'), tableRadius: cs('.table', 'borderTopLeftRadius'),
+    infoBg: cs('.pond-center', 'backgroundColor'),
+    tileBg: cs('#seat0 .hand.mine .tile', 'backgroundColor'), tileBgImage: cs('#seat0 .hand.mine .tile', 'backgroundImage'),
+    tileBorder: cs('#seat0 .hand.mine .tile', 'borderTopColor'), tileRadius: cs('#seat0 .hand.mine .tile', 'borderTopLeftRadius'),
+    stackBack: cs('.wall-top .lyr', 'backgroundColor'), stackBackImage: cs('.wall-top .lyr', 'backgroundImage'),
+    backTile: cs('#seat2 .tile.back', 'backgroundColor'),
+    wanNum: wan ? getComputedStyle(wan.querySelector('.face-num')).color : null,
+    wanSub: wan ? getComputedStyle(wan.querySelector('.sub-wan')).color : null,
+    newBtnBg: cs('#btn-new', 'backgroundColor'), newBtnRadius: cs('#btn-new', 'borderTopLeftRadius'),
+    scoreFont: cs('.score-val', 'fontFamily'),
+    seatNameTurn: cs('.seat.is-turn .seat-name', 'color'),
+    keyNextOutline: cs('.key-next', 'outlineColor'),
+    overflowX: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
+    boxes: { table: box('.table'), board: box('.board'), stack: box('.wall-top .stack') },
+  };
+})()`;
+const toggleTheme = on => evaluate(`(() => { const cb = document.getElementById('opt-theme'); cb.checked = ${on}; cb.dispatchEvent(new Event('change', { bubbles: true })); return cb.checked; })()`);
+
+report.themeBaseline = await evaluate(`(() => {
+  const cs = (s, p) => { const n = document.querySelector(s); return n ? getComputedStyle(n)[p] : null; };
+  const box = s => { const n = document.querySelector(s); if (!n) return null; const r = n.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height) }; };
+  return { theme: document.documentElement.dataset.theme || null, tableBg: cs('.table', 'backgroundColor'), tableBgImage: cs('.table', 'backgroundImage'), tileBg: cs('#seat0 .hand.mine .tile', 'backgroundColor'), stackBack: cs('.wall-top .lyr', 'backgroundColor'), newBtnRadius: cs('#btn-new', 'borderTopLeftRadius'), boxes: { table: box('.table'), board: box('.board'), stack: box('.wall-top .stack') } };
+})()`);
+await toggleTheme(true);
+await sleep(400);
+await shot('v2-theme-denno-result.png');      // 结算面板在電脳主题下的样子（此刻面板还开着）
+await evaluate(`(() => { const b = document.querySelector('#result .result-foot .primary'); if (b) b.click(); })()`);
+await sleep(700);                              // 点「下一局」收起结算面板，露出牌桌（新一局三家手牌 = 金背）
+report.themeDenno = await evaluate(cssProbe);
+await shot('v2-theme-denno.png');
+// 刷新一次：index.html 头部的小脚本要在首屏前就挂上 data-theme，开关也要是勾上的
+await evaluate(`(setTimeout(() => location.reload(), 60), true)`);
+await sleep(1800);
+report.themePersist = await evaluate(`(() => {
+  const cs = (s, p) => { const n = document.querySelector(s); return n ? getComputedStyle(n)[p] : null; };
+  return { theme: document.documentElement.dataset.theme || null, toggle: document.getElementById('opt-theme')?.checked ?? null, stored: localStorage.getItem('sc.theme'), tableBg: cs('.table', 'backgroundColor'), overflowX: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1 };
+})()`);
+// 手机视口下電脳主题也不横向溢出
+await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+await sleep(600);
+report.themeDennoMobile = await evaluate(`(() => {
+  const cs = (s, p) => { const n = document.querySelector(s); return n ? getComputedStyle(n)[p] : null; };
+  const t = document.querySelector('.table').getBoundingClientRect();
+  return { theme: document.documentElement.dataset.theme || null, tableBg: cs('.table', 'backgroundColor'), tableBorderWidth: cs('.table', 'borderTopWidth'), tableRadius: cs('.table', 'borderTopLeftRadius'), table: { w: Math.round(t.width), h: Math.round(t.height) }, overflowX: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1, topOverflow: (() => { const w = document.querySelector('.wall-top'); return w ? w.scrollWidth > w.clientWidth + 1 : null; })() };
+})()`);
+await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1100, deviceScaleFactor: 1, mobile: false });
+await sleep(400);
+// 切回徽韵：属性移除、存储记 huiyun、牌桌回到徽韵配色
+await toggleTheme(false);
+await sleep(300);
+report.themeOff = await evaluate(`(() => {
+  const cs = (s, p) => { const n = document.querySelector(s); return n ? getComputedStyle(n)[p] : null; };
+  return { theme: document.documentElement.dataset.theme || null, toggle: document.getElementById('opt-theme')?.checked ?? null, stored: localStorage.getItem('sc.theme'), tableBg: cs('.table', 'backgroundColor'), overflowX: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1 };
+})()`);
+
 writeFileSync(resolve(__dirname, 'ui-report.json'), JSON.stringify(report, null, 2));
 console.log(JSON.stringify(report, null, 2));
 

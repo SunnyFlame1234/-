@@ -1403,3 +1403,265 @@ button { font: inherit; cursor: pointer; }
   .tile.recommend, .badge.turn, .stack.taken, .tile.new:not(.recommend), .result-card { animation: none; }
   .tile.clickable, .switch-track, .switch-track::after { transition: none; }
 }
+
+/* ==========================================================================
+ * 第 5 轮（Q8）：「電脳」主题 —— 参考 kobalab/Majiang（電脳麻将）的暗夜扁平风格
+ *
+ * 只在 <html data-theme="denno"> 时生效（顶栏「電脳主题」开关，存 sc.theme）；没有这个属性时
+ * 仍然是上面的「徽韵·墨绿鎏金」。只换颜色与质感，不改任何尺寸、间距、断点与 DOM 结构，
+ * 所以 Q1–Q7 的布局结论（手牌单行、侧席单列、牌墙放大）在这套主题下同样成立。
+ *
+ * 取材（读的是对方的 CSS 与 80×112 牌图，不引用任何图片/字体/代码）：
+ *   桌面纯色 #115544 · 页面纯黑 #000 · 信息板 #111 圆角 4px · 强调青色 #0ff、负分红色 #f00
+ *   牌面纯白 #fff + 1px 灰边 #707070 · 牌背金色 #e5b343 · 万子数字黑 + 萬 红 #990000
+ *   标题楷体、数字 Georgia · 扁平无渐变、无发光、无圆角胶囊
+ * ========================================================================== */
+html[data-theme="denno"] {
+  --ink-950: #000000;
+  --ink-900: #000000;
+  --ink-800: #0b0b0b;
+  --jade-900: #0c3f33;
+  --jade-700: #115544;
+  --jade-500: #115544;
+  --jade-300: #1f8a6c;
+  --wood-900: #000000;
+  --wood-700: #0b0b0b;
+  --wood-500: #161616;
+  --brass: #e5b343;
+  --brass-soft: #f2c464;
+  --brass-dim: rgba(229, 179, 67, 0.32);
+  --ivory: #ffffff;
+  --ivory-2: #f4f4f4;
+  --ivory-edge: #707070;
+  --back: #e5b343;
+  --back-dark: #a07d29;
+  --wan: #990000;
+  --tiao: #003300;
+  --tong: #0b2b22;
+  --zhong: #990000;
+  --rec: #00e5ff;
+  --rec-bg: #eaffff;
+  --text: #ffffff;
+  --muted: #b4b4b4;
+  --panel: #111111;
+  --panel-line: #262626;
+  --font-num: Georgia, "Times New Roman", "Songti SC", "SimSun", serif;
+}
+
+/* ---------- 页面与顶栏 ---------- */
+html[data-theme="denno"] body { background: #000; }
+html[data-theme="denno"] body::before { display: none; }           /* 去掉宣纸斜纹 */
+html[data-theme="denno"] .topbar { background: #0a0a0a; backdrop-filter: none; border-bottom: 1px solid #222; box-shadow: none; }
+html[data-theme="denno"] .brand-seal { border-radius: 4px; background: #b01d18; box-shadow: none; }
+html[data-theme="denno"] .brand-text h1 { color: #fff; letter-spacing: 2px; text-shadow: none; }
+html[data-theme="denno"] .brand-text small { color: #aaa; }
+
+html[data-theme="denno"] .switch { color: #bbb; }
+html[data-theme="denno"] .switch-track { border-radius: 4px; background: #222; border-color: #444; }
+html[data-theme="denno"] .switch-track::after { border-radius: 2px; background: #999; }
+html[data-theme="denno"] .switch input:checked + .switch-track { background: #e5b343; border-color: #e5b343; }
+html[data-theme="denno"] .switch input:checked + .switch-track::after { background: #111; }
+html[data-theme="denno"] .switch input:checked ~ .switch-text { color: #e5b343; }
+html[data-theme="denno"] .field { color: #bbb; }
+html[data-theme="denno"] .field select { border-radius: 4px; background: #111; border-color: #444; color: #fff; }
+html[data-theme="denno"] .field select:hover { border-color: #888; }
+html[data-theme="denno"] .btn-new { border-radius: 4px; background: #111; border-color: #555; color: #fff; }
+html[data-theme="denno"] .btn-new:hover { background: #2b2b2b; }
+
+/* ---------- 牌桌与座位 ---------- */
+/* 桌框保持 12px 宽（≤1000 宽时 8px），只换颜色，牌桌外框尺寸与徽韵完全一致 */
+html[data-theme="denno"] .table { border-color: #000; border-radius: 6px; background: #115544; box-shadow: none; }
+html[data-theme="denno"] .table::before { display: none; }
+html[data-theme="denno"] .board { background: transparent; box-shadow: none; }
+html[data-theme="denno"] .pond { background: transparent; border-color: transparent; }
+html[data-theme="denno"] .pond-center { background: #111; border-color: #111; border-radius: 4px; box-shadow: none; }
+html[data-theme="denno"] .seat { background: transparent; border-color: transparent; box-shadow: none; }
+/* 行动中：電脳麻将只把当前玩家的名字变青（#0ff）；这里同样只让「名字 + 头像 + 行动中角标」变青，不描边框 */
+html[data-theme="denno"] .seat.is-turn { background: transparent; border-color: transparent; box-shadow: none; }
+html[data-theme="denno"] .seat.bottom .seat-head { border-radius: 4px; background: #111; border-color: #111; }
+html[data-theme="denno"] .avatar { border-radius: 4px; background: #111; color: #fff; box-shadow: none; }
+html[data-theme="denno"] .seat.is-turn .avatar { color: #00e5ff; }
+html[data-theme="denno"] .seat-name { color: #fff; }
+html[data-theme="denno"] .seat.is-turn .seat-name { color: #00e5ff; }
+html[data-theme="denno"] .badge { border-radius: 2px; }
+html[data-theme="denno"] .badge.dealer { background: #b01d18; color: #fff; box-shadow: none; }
+html[data-theme="denno"] .badge.turn { background: #00e5ff; color: #00262b; border-radius: 2px; animation: none; }
+
+/* ---------- 局面信息（黑底 #111，数字 Georgia，正分青 / 负分红） ---------- */
+html[data-theme="denno"] .info-head { border-bottom-color: #333; }
+html[data-theme="denno"] .info-round { color: #fff; }
+html[data-theme="denno"] .info-dealer { color: #aaa; }
+html[data-theme="denno"] .info-dealer b { color: #fff; }
+html[data-theme="denno"] .info-note { color: #ddd; }
+html[data-theme="denno"] .info-kong-row { border-top-color: #333; }
+html[data-theme="denno"] .info-wall-num { color: #fff; font-family: var(--font-num); }
+html[data-theme="denno"] .info-wall-unit { color: #aaa; }
+html[data-theme="denno"] .wall-gauge { border-radius: 0; background: #333; }
+html[data-theme="denno"] .wall-gauge i { border-radius: 0; background: #e5b343; }
+html[data-theme="denno"] .score { border-radius: 2px; background: #1b1b1b; border-color: #2a2a2a; }
+html[data-theme="denno"] .score-name { color: #aaa; }
+html[data-theme="denno"] .score-val { font-family: var(--font-num); color: #fff; }
+html[data-theme="denno"] .score.pos .score-val { color: #00e5ff; }
+html[data-theme="denno"] .score.neg .score-val { color: #ff5555; }
+
+/* ---------- 骰子 ---------- */
+html[data-theme="denno"] .die { border-radius: 3px; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5); }
+html[data-theme="denno"] .die i { background: #111; }
+
+/* ---------- 牌墙：牌背金色 #e5b343（電脳麻将牌背实拍色）；提示色改青色，避免与金背撞色 ---------- */
+html[data-theme="denno"] .lyr { border-color: #a07d29; background: #e5b343; box-shadow: 0 2px 2px rgba(0, 0, 0, 0.35); }
+html[data-theme="denno"] .lyr.top { box-shadow: 0 2px 2px rgba(0, 0, 0, 0.35); }
+html[data-theme="denno"] .lyr.top::after { display: none; }
+html[data-theme="denno"] .lyr.up { background: #fff; border-color: #e5b343; box-shadow: none; }
+html[data-theme="denno"] .lyr.up.wan { color: #990000; }
+html[data-theme="denno"] .lyr.up.tong { color: #0b2b22; }
+html[data-theme="denno"] .lyr.up.tiao { color: #003300; }
+html[data-theme="denno"] .stack.next { outline: 2px solid #00e5ff; outline-offset: 1px; box-shadow: none; }
+html[data-theme="denno"] .stack.head::after { background: #fff; }
+html[data-theme="denno"] .stack.tail { outline-color: #ff9d3d; }
+html[data-theme="denno"] .stack.taken { outline-color: #ff8a3d; }
+
+/* ---------- 牌：纯白牌面 + 1px 灰边 #707070，扁平无厚度；牌背金色 ---------- */
+html[data-theme="denno"] .tile {
+  border-radius: 5px;
+  border-color: #707070;
+  background: #fff;
+  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.45);
+  color: #141414;
+}
+html[data-theme="denno"] .tile.small { border-radius: 3px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45); }
+html[data-theme="denno"] .tile.back { border-color: #a07d29; background: #e5b343; box-shadow: 0 2px 3px rgba(0, 0, 0, 0.45); }
+html[data-theme="denno"] .tile.back.small { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45); }
+html[data-theme="denno"] .tile.wan { color: #141414; }
+html[data-theme="denno"] .tile.wan .sub-wan { color: #990000; }   /* 电脳麻将：万子数字黑、萬 红 */
+html[data-theme="denno"] .tile.tong { color: #0b2b22; }
+html[data-theme="denno"] .tile.tiao { color: #003300; }
+html[data-theme="denno"] .tile.zhong { color: #990000; }
+html[data-theme="denno"] .dot { background: radial-gradient(circle at 50% 50%, #fff 0 15%, var(--tong) 17% 40%, #fff 42% 53%, var(--tong) 55% 100%); }
+html[data-theme="denno"] .dot.red { --tong: #a02a1a; }
+html[data-theme="denno"] .dot.big { background: radial-gradient(circle at 50% 50%, #fff 0 11%, var(--tong) 13% 28%, #fff 30% 37%, var(--tong) 39% 56%, #fff 58% 65%, var(--tong) 67% 100%); }
+html[data-theme="denno"] .stick { background: linear-gradient(90deg, #002b00 0%, #0a6b2e 28%, #1f9a4d 45%, #0a6b2e 62%, #002b00 100%); }
+html[data-theme="denno"] .stick.red { background: linear-gradient(90deg, #330000 0%, #8c1a14 28%, #d24a3c 45%, #8c1a14 62%, #330000 100%); }
+/* 红中：不做朱印方块，直接一个大的红「中」，和日本牌一致 */
+html[data-theme="denno"] .zhong-char {
+  width: auto;
+  aspect-ratio: auto;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: #b01d18;
+  font-size: calc(var(--th) * 0.56);
+}
+
+/* 癞子：金框 + 淡金底 + 直角角标 */
+html[data-theme="denno"] .tile.joker { border: 2px solid #e5b343; background: #fff8dc; box-shadow: 0 2px 3px rgba(0, 0, 0, 0.45); }
+html[data-theme="denno"] .joker-tag { border-radius: 2px; background: #e5b343; color: #111; box-shadow: none; }
+
+/* 刚打出的牌：白色圆点（金色已让给牌背） */
+html[data-theme="denno"] .tile.last::after { background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); }
+
+/* 推荐打出：品红 → 青色 #00e5ff（电脳麻将的强调色），仍是「抬高 + 双圈 + 标签 + 其余变暗」多重线索 */
+html[data-theme="denno"] .tile.recommend,
+html[data-theme="denno"] .seat.bottom .tile.recommend:not(.small) {
+  border: 2px solid var(--rec);
+  background: var(--rec-bg);
+  outline: 2px solid var(--rec);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px #fff;
+  animation: none;
+}
+html[data-theme="denno"] .tile.recommend::before { border-radius: 3px; background: var(--rec); color: #00262b; box-shadow: none; }
+html[data-theme="denno"] .tile.recommend.clickable:hover { transform: translateY(-21px); }
+html[data-theme="denno"] .hand.mine.hinting .tile:not(.recommend) { filter: none; opacity: 0.8; }
+html[data-theme="denno"] .hand.mine.hinting .tile.clickable:not(.recommend):hover { opacity: 1; }
+
+/* ---------- 状态条、操作按钮、AI 建议 ---------- */
+html[data-theme="denno"] .status { border-radius: 4px; background: #111; border-color: #111; color: #fff; box-shadow: none; }
+html[data-theme="denno"] .status.error { color: #ff6b6b; border-color: #ff6b6b; }
+html[data-theme="denno"] .actions button { border-radius: 4px; background: #111; border-color: #555; color: #fff; box-shadow: none; }
+html[data-theme="denno"] .actions button:hover { background: #2a2a2a; filter: none; }
+html[data-theme="denno"] .actions button:active { transform: translateY(1px); box-shadow: none; }
+html[data-theme="denno"] .actions button.primary { border-color: #e5b343; background: #e5b343; color: #141414; box-shadow: none; }
+html[data-theme="denno"] .actions button.primary:hover { background: #f2c464; filter: none; }
+html[data-theme="denno"] .actions button.special { border-color: #ff8a3d; background: #ff8a3d; color: #1a0d00; box-shadow: none; }
+html[data-theme="denno"] .actions button.special:hover { background: #ffa35e; filter: none; }
+html[data-theme="denno"] .hint { border-radius: 4px; background: #111; border-color: #111; border-left: 3px solid var(--rec); box-shadow: none; color: #e8e8e8; }
+html[data-theme="denno"] .hint-title,
+html[data-theme="denno"] .hint-pick-label { color: var(--rec); }
+html[data-theme="denno"] .hint-dot { box-shadow: none; }
+
+/* ---------- 侧栏图例与行牌记录 ---------- */
+html[data-theme="denno"] .legend,
+html[data-theme="denno"] .log-card { border-radius: 4px; background: #111; border-color: #262626; box-shadow: none; }
+html[data-theme="denno"] .legend { color: #b4b4b4; }
+html[data-theme="denno"] .log-card h3 { color: #fff; }
+html[data-theme="denno"] .log-card h3::before { border-radius: 0; background: #00e5ff; }
+html[data-theme="denno"] .log { color: #d0d0d0; scrollbar-color: #555 transparent; }
+html[data-theme="denno"] .log::-webkit-scrollbar-thumb { background: #555; border-radius: 0; }
+html[data-theme="denno"] .log-line { border-bottom-color: #222; }
+html[data-theme="denno"] .log-line.latest { color: #fff; }
+html[data-theme="denno"] .key-rec { outline-color: var(--rec); }
+html[data-theme="denno"] .key-joker { background: #fff8dc; border-color: #e5b343; }
+html[data-theme="denno"] .key-last { background: #fff; box-shadow: none; }
+html[data-theme="denno"] .key-next { outline-color: #00e5ff; box-shadow: none; }
+html[data-theme="denno"] .meld-label { border-radius: 2px; color: #e5b343; background: #111; border-color: #333; }
+
+/* ---------- 结算面板（黑 80% 蒙层 + #111 卡片 + 细线表格） ---------- */
+html[data-theme="denno"] .result { background: rgba(0, 0, 0, 0.8); backdrop-filter: none; }
+html[data-theme="denno"] .result-card { border-radius: 6px; background: #111; border-color: #333; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8); scrollbar-color: #555 transparent; }
+html[data-theme="denno"] .result-hero { background: none; border-bottom-color: #333; }
+html[data-theme="denno"] .hero-kicker { border-radius: 2px; border-color: #444; color: #bbb; }
+html[data-theme="denno"] .hero-title { color: #fff; text-shadow: none; }
+html[data-theme="denno"] .hero-sub { color: #aaa; }
+html[data-theme="denno"] .win-badge { border-radius: 2px; background: #0a0a0a; border-color: #333; }
+html[data-theme="denno"] .win-name { color: #fff; }
+html[data-theme="denno"] .win-mult { border-radius: 2px; background: #e5b343; color: #141414; }
+html[data-theme="denno"] .win-total { color: #00e5ff; font-family: var(--font-num); }
+html[data-theme="denno"] .result-section { border-top-color: #262626; }
+html[data-theme="denno"] .result-line { color: #ddd; }
+html[data-theme="denno"] .score-log { border-radius: 0; background: #0a0a0a; border-color: #262626; }
+html[data-theme="denno"] .score-log li { color: #ccc; }
+html[data-theme="denno"] .delta { border-radius: 2px; background: #171717; border-color: #262626; }
+html[data-theme="denno"] .delta-name { color: #aaa; }
+html[data-theme="denno"] .delta-val { font-family: var(--font-num); color: #fff; }
+html[data-theme="denno"] .delta.pos .delta-val { color: #00e5ff; }
+html[data-theme="denno"] .delta.neg .delta-val { color: #ff5555; }
+html[data-theme="denno"] .next-dealer { color: #aaa; }
+html[data-theme="denno"] .next-dealer b { color: #fff; }
+html[data-theme="denno"] .stat-card { border-radius: 4px; background: #171717; border-color: #262626; }
+html[data-theme="denno"] .stat-ring::before { background: #171717; }
+html[data-theme="denno"] .stat-ring-val { color: #fff; font-family: var(--font-num); }
+html[data-theme="denno"] .stat-label { color: #aaa; }
+html[data-theme="denno"] .stat-detail { color: #fff; font-family: var(--font-num); }
+html[data-theme="denno"] .totals-line { color: #bbb; }
+html[data-theme="denno"] .section-title { color: #fff; }
+html[data-theme="denno"] .link-btn { border-radius: 2px; border-color: #555; color: #bbb; }
+html[data-theme="denno"] .link-btn:hover { color: #ff8b8b; border-color: #ff8b8b; background: rgba(255, 90, 90, 0.12); }
+html[data-theme="denno"] .trend-plot { border-radius: 4px; background: #0a0a0a; border-color: #262626; }
+html[data-theme="denno"] .trend-dot.acc { stroke: #111; }
+html[data-theme="denno"] .trend-dot.dacc { fill: #111; }
+html[data-theme="denno"] .trend-axis { fill: #9a9a9a; }
+html[data-theme="denno"] .trend-legend { color: #ccc; }
+html[data-theme="denno"] .trend-avg { color: #aaa; }
+html[data-theme="denno"] .trend-note { color: #999; }
+html[data-theme="denno"] .mistake-wrap,
+html[data-theme="denno"] .review-wrap { border-radius: 4px; border-color: #262626; }
+html[data-theme="denno"] .mistake-table th,
+html[data-theme="denno"] .review th { background: #171717; border-bottom-color: #262626; color: #aaa; }
+html[data-theme="denno"] .mistake-table td,
+html[data-theme="denno"] .review td { border-bottom-color: #222; }
+html[data-theme="denno"] .mk-name { color: #fff; }
+html[data-theme="denno"] .mk-wrong { color: #ff6666; font-family: var(--font-num); }
+html[data-theme="denno"] .mk-rate { color: #fff; font-family: var(--font-num); }
+html[data-theme="denno"] .review .reason { color: #ccc; }
+html[data-theme="denno"] .review tr.ok .mark { color: #00e5ff; }
+html[data-theme="denno"] .review tr.bad .mark { color: #ff5555; }
+html[data-theme="denno"] .review tr.bad { background: rgba(255, 70, 70, 0.12); }
+html[data-theme="denno"] .result-foot { background: linear-gradient(180deg, rgba(17, 17, 17, 0), #111 45%); }
+html[data-theme="denno"] .result-foot .primary { border-radius: 4px; border-color: #e5b343; background: #e5b343; color: #141414; box-shadow: none; }
+html[data-theme="denno"] .result-foot .primary:hover { background: #f2c464; filter: none; }
+html[data-theme="denno"] .result-foot .primary:active { transform: translateY(1px); box-shadow: none; }
+
+@media (max-width: 1000px) {
+  html[data-theme="denno"] .table { border-width: 8px; border-radius: 4px; }
+}

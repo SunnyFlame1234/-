@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="dark">
   <title>舒城麻将 · 训练版</title>
+  <!-- Q8：上次选了「電脳」主题（sc.theme = denno）时，在首屏渲染前就把 data-theme 挂上，避免先闪一下徽韵 -->
+  <script>try { if (localStorage.getItem('sc.theme') === 'denno') document.documentElement.dataset.theme = 'denno'; } catch (e) { /* 读不了本机存储就按默认主题 */ }</script>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -33,6 +35,11 @@
           <input type="checkbox" id="opt-sound">
           <span class="switch-track" aria-hidden="true"></span>
           <span class="switch-text">音效</span>
+        </label>
+        <label class="switch" title="切换界面主题：关 = 徽韵（墨绿鎏金），开 = 電脳（暗夜扁平，参考 kobalab/Majiang）">
+          <input type="checkbox" id="opt-theme">
+          <span class="switch-track" aria-hidden="true"></span>
+          <span class="switch-text">電脳主题</span>
         </label>
         <label class="field">
           <span class="field-label">AI 每手用时</span>

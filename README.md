@@ -6,16 +6,16 @@
 - 运行：用浏览器直接打开 `index.html`，不需要安装和构建。
 - 规则测试：`npm test`（Node 21 及以上；等同于 `node --test --test-reporter=spec "test/**/*.test.js"`。Node 24 上 `node --test test/` 会把目录当成模块加载而报错，不要用）
 - 旧项目 `../shucheng-mahjong/` 只作参考，不在上面修改。
-- 界面自检：`node tools/verify-ui.mjs`（用本机 Edge/Chrome 无头模式打开页面，依次检查桌面 1440×1100、笔记本 1280×800、手机 390×844 的布局指标与控制台报错，自动打完两局验证结算面板、训练曲线、常错牌型、音效计数与清空历史，并检查侧席单列手牌、牌墙牌墩尺寸与侧席碰杠排版；产物见 `tools/ui-report.json` 与 `tools/shots/`；`tools/shots/` 不入库，提交的截图见 `docs/screenshots/`）
+- 界面自检：`node tools/verify-ui.mjs`（用本机 Edge/Chrome 无头模式打开页面，依次检查桌面 1440×1100、笔记本 1280×800、手机 390×844 的布局指标与控制台报错，自动打完两局验证结算面板、训练曲线、常错牌型、音效计数与清空历史，检查侧席单列手牌、牌墙牌墩尺寸与侧席碰杠排版，并切换验证「電脳」主题、刷新后记住与切回徽韵；产物见 `tools/ui-report.json` 与 `tools/shots/`；`tools/shots/` 不入库，提交的截图见 `docs/screenshots/`）
 - 牌面自检：`node tools/verify-tiles.mjs`（校验 28 种牌面 + 红中的点数/竹节/幺鸡部件数量与是否越界，输出 `tools/tiles-report.json` 与 `tools/shots/tiles-gallery.png`）
 - 牌面规格表（直接在浏览器打开，看全 28 种大牌、小牌与状态样例）：`tools/tiles-gallery.html`
 - UI 深化设计与改前/改后对照：[docs/UI深化设计.md](docs/UI深化设计.md)
-- 实拍截图：`docs/screenshots/v2-desktop.png`、`v2-laptop-1280.png`、`v2-mobile.png`、`v2-result.png`、`v2-result-mobile.png`、`tiles-gallery.png`
-- 本机存储键：`sc.hint`（实时提示）、`sc.reveal`（显示 AI 手牌）、`sc.sound`（音效）、`sc.aiDelay`（AI 每手用时）、`sc.history`（训练历史，最多 30 局，可在结算面板「清空历史」）
+- 实拍截图：`docs/screenshots/v2-desktop.png`、`v2-laptop-1280.png`、`v2-mobile.png`、`v2-result.png`、`v2-result-mobile.png`、`v2-theme-denno.png`（電脳主题）、`v2-theme-denno-result.png`（電脳主题结算）、`tiles-gallery.png`
+- 本机存储键：`sc.hint`（实时提示）、`sc.reveal`（显示 AI 手牌）、`sc.sound`（音效）、`sc.aiDelay`（AI 每手用时）、`sc.history`（训练历史，最多 30 局，可在结算面板「清空历史」）、`sc.theme`（界面主题：`huiyun` 徽韵 / `denno` 電脳）
 
 ## 本版改了什么（UI 深化，规则零改动）
 
-- 主题「徽韵·墨绿鎏金」：徽墨底 + 舒席（竹编）绿呢桌面 + 木框鎏金线 + 象牙牌面 + 墨玉牌背，全部纯 CSS，0 图片、0 外部字体。
+- 主题「徽韵·墨绿鎏金」（默认）：徽墨底 + 舒席（竹编）绿呢桌面 + 木框鎏金线 + 象牙牌面 + 墨玉牌背，全部纯 CSS，0 图片、0 外部字体。另一套「電脳」主题可在顶栏一键切换（见下）。
 - 顶栏：品牌印章 + 滑轨开关 + 胶囊按钮。
 - 牌桌：席位头像与状态（庄家 / 行动中金边呼吸）；九宫格点位 CSS 骰子；翻开→癞子指示；牌墙余量条；四家累计分卡。
 - **图形化牌面**（全 CSS 绘制，无位图）：
@@ -30,10 +30,11 @@
 - **音效（Q4）**：新增 `src/audio.js`，用 Web Audio API 现场合成 7 种音效——按钮轻触、摸牌、落牌、碰、杠（明杠/暗杠/补杠/4 癞子杠）、自摸（五声音阶上行）、流局（三音下行），**不引入任何音频文件**；顶栏「音效」开关（`sc.sound`，默认开），首次点击页面后出声（遵守浏览器自动播放策略）。
 - **训练曲线（Q5）**：结算面板新增「训练曲线 · 近 N 局」——SVG 折线（出牌正确率鎏金实线 + 决策正确率米白虚线，某局没有可统计项时断开），带悬停提示、图例与「近 N 局平均 / 最近」；下方「常错牌型 Top 3」按打出的牌聚合（牌型 / 你打过 / 打错 / 正确率 / 当时推荐）；右上「清空历史」。历史存本机 `sc.history`（最多 30 局，曲线取近 20 局），刷新或「重新开始对局」都不丢。
 - **侧席单列 + 大牌墙（Q7）**：桌面（≥1001px）上家 / 下家的手牌改为**一列竖排**（13~14 张自上而下，牌 22×30），席位从 210px 收窄到 116px，让出的宽度全给中间；牌墩 20×29 → **30×44**（面积约 2.3 倍），牌池 482 → **631** 宽，牌池中心列上限 320 → 520px。碰 / 杠的牌放在手牌右侧第二列（碰 3 张、明杠 4 张都排一行，没有碰杠时该列 0 宽）。手机端牌墩按视口收缩，14 墩不再顶出牌池。
+- **「電脳」主题（Q8，可选皮肤，默认仍为徽韵）**：顶栏多一个「電脳主题」开关（`sc.theme` 记住选择、刷新不闪）。打开后换一套纯 CSS 覆盖的暗夜扁平皮肤——纯黑页、纯色绿桌 `#115544`、纯白牌面（灰边）、**金色牌背与金色牌墙 `#e5b343`**、深灰面板 `#111`、青色 `#00e5ff` 只标当前行动方 / 下一张摸牌 / 推荐牌 / 加分，数字改用 Georgia；去掉渐变、竹编纹、木框与大圆角，关闭呼吸动画。配色参考开源项目 `kobalab/Majiang`（電脳麻将）的取色，**只取色、不引用其任何图片/字体/代码**；牌桌尺寸、断点与玩法不受影响，切回徽韵一键还原。
 - 响应式：≤1000px 单列（侧席回到横排折行），≤640px 左右两家并排、手牌可横滑；桌面 / 笔记本 / 手机三视口均无横向溢出。
 - 无障碍：牌与骰子带 `aria-label`（图形化后仍保留「六万（癞子）（推荐打出）」这类语义文本），焦点环可见，动效受 `prefers-reduced-motion` 控制。
 
-改动文件：`index.html`、`css/style.css`、`src/ui.js`、`src/audio.js`（新增）、`src/main.js`（提示区、音效挂钩、训练历史）；新增 `tools/verify-ui.mjs`、`tools/verify-tiles.mjs`、`tools/tiles-gallery.html`、`docs/`。
+改动文件：`index.html`（含主题首屏防闪脚本与 `#opt-theme` 开关）、`css/style.css`（含「電脳」主题覆盖段）、`src/ui.js`、`src/audio.js`（新增）、`src/main.js`（提示区、音效挂钩、训练历史、`applyTheme`/`sc.theme`）；新增 `tools/verify-ui.mjs`、`tools/verify-tiles.mjs`、`tools/tiles-gallery.html`、`docs/`。
 规则模块（`tiles / winCheck / scoring / fourJoker / wall / game / ai / trainer`）与 `test/` 未改动，64 项测试全部通过。
 
 状态：规则、牌墙、行牌、AI、训练统计和界面都已实现，64 项测试全部通过。详见需求文档第 15 节。

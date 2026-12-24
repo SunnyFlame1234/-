@@ -3,7 +3,7 @@
   "browser": "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
   "desktop": {
     "title": "舒城麻将 · 训练版",
-    "tiles": 61,
+    "tiles": 57,
     "handTiles": 14,
     "clickable": 14,
     "stacks": 56,
@@ -12,7 +12,7 @@
     "dicePipsVisible": "1",
     "hintVisible": true,
     "hintLines": 4,
-    "status": "轮到你：开局 7条，点一张牌打出",
+    "status": "轮到你：开局 8条，点一张牌打出",
     "logLines": 1,
     "seatTurn": [
       "seat0"
@@ -128,13 +128,13 @@
       }
     },
     "faces": {
-      "numTiles": 4,
-      "dotFaces": 2,
-      "dots": 11,
+      "numTiles": 2,
+      "dotFaces": 6,
+      "dots": 35,
       "dotPx": 12.8,
       "stickFaces": 6,
-      "sticks": 42,
-      "birds": 2,
+      "sticks": 31,
+      "birds": 0,
       "zhongSeals": 0,
       "handTile": {
         "w": 58,
@@ -145,7 +145,7 @@
   },
   "mobile": {
     "title": "舒城麻将 · 训练版",
-    "tiles": 61,
+    "tiles": 57,
     "handTiles": 14,
     "clickable": 14,
     "stacks": 56,
@@ -154,7 +154,7 @@
     "dicePipsVisible": "1",
     "hintVisible": true,
     "hintLines": 4,
-    "status": "轮到你：开局 7条，点一张牌打出",
+    "status": "轮到你：开局 8条，点一张牌打出",
     "logLines": 1,
     "seatTurn": [
       "seat0"
@@ -270,13 +270,13 @@
       }
     },
     "faces": {
-      "numTiles": 4,
-      "dotFaces": 2,
-      "dots": 11,
+      "numTiles": 2,
+      "dotFaces": 6,
+      "dots": 35,
       "dotPx": 9.2,
       "stickFaces": 6,
-      "sticks": 42,
-      "birds": 2,
+      "sticks": 31,
+      "birds": 0,
       "zhongSeals": 0,
       "handTile": {
         "w": 42,
@@ -287,24 +287,24 @@
   },
   "resultModal": {
     "shown": true,
-    "title": "上家自摸 ",
-    "kicker": "自摸 · 本局结束",
+    "title": "你自摸 二萬",
+    "kicker": "自摸 · 本局你赢",
     "deltas": [
-      "你-16",
-      "下家-12",
-      "对家-12",
-      "上家+40"
+      "你+9",
+      "下家-3",
+      "对家-3",
+      "上家-3"
     ],
     "statCards": [
-      "100%出牌正确率6 / 6",
-      "0%碰杠 / 自摸决策正确率0 / 1"
+      "100%出牌正确率3 / 3",
+      "100%碰杠 / 自摸决策正确率1 / 1"
     ],
-    "totals": "本次对局累计（1 局）：出牌 6 / 6（100%） · 决策 0 / 1（0%）",
+    "totals": "本次对局累计（1 局）：出牌 3 / 3（100%） · 决策 1 / 1（100%）",
     "reviewTables": 2,
     "nextButton": "下一局",
     "cardBox": {
-      "w": 854,
-      "h": 982
+      "w": 867,
+      "h": 997
     },
     "viewport": {
       "w": 1440,
@@ -338,15 +338,15 @@
     "svg": {
       "w": 828,
       "h": 164,
-      "aria": "近 4 局训练曲线：出牌正确率平均 70%，从 50% 到 100%；决策正确率平均 50%"
+      "aria": "近 4 局训练曲线：出牌正确率平均 70%，从 50% 到 100%；决策正确率平均 83%"
     },
     "plotBox": {
-      "w": 805,
-      "h": 164
+      "w": 818,
+      "h": 167
     },
     "svgBox": {
-      "w": 799,
-      "h": 158,
+      "w": 812,
+      "h": 161,
       "inside": true
     },
     "lines": [
@@ -362,12 +362,12 @@
       }
     ],
     "accDots": 4,
-    "daccDots": 3,
+    "daccDots": 2,
     "dotTips": [
       "第 1 局（本场第 1 局） · 出牌正确率 50%（5/10） · 决策正确率 100%（1/1）",
       "第 2 局（本场第 2 局） · 出牌正确率 70%（7/10）",
       "第 3 局（本场第 3 局） · 出牌正确率 60%（6/10） · 决策正确率 50%（1/2）",
-      "第 4 局（本场第 1 局） · 出牌正确率 100%（6/6） · 决策正确率 0%（0/1）"
+      "第 4 局（本场第 1 局） · 出牌正确率 100%（3/3） · 决策正确率 100%（1/1）"
     ],
     "axisLabels": [
       "100%",
@@ -379,7 +379,7 @@
     "legend": [
       "出牌正确率",
       "决策正确率",
-      "近 4 局平均：出牌 70% · 决策 50% · 最近 100%"
+      "近 4 局平均：出牌 70% · 决策 83% · 最近 100%"
     ],
     "note": "曲线保留最近 20 局，历史存在本机浏览器（最多 30 局），刷新或重新开始对局都不会丢。",
     "mistakeHeaders": [
@@ -391,8 +391,8 @@
     ],
     "mistakeRows": [
       "五萬5万 | 2 | 2 | 0% | ",
-      "中=3筒红中 | 2 | 2 | 0% | 九萬",
-      "癞3筒 | 3 | 2 | 33% | "
+      "中=9条红中 | 2 | 2 | 0% | 九萬",
+      "3筒 | 3 | 2 | 33% | "
     ],
     "recTiles": 4,
     "emptyText": null,
@@ -401,20 +401,20 @@
   "historyAfter1": 4,
   "resultModal2": {
     "shown": true,
-    "title": "上家自摸 五萬癞",
+    "title": "上家自摸 八萬癞",
     "kicker": "自摸 · 本局结束",
     "deltas": [
-      "你-2",
-      "下家-3",
+      "你-4",
+      "下家-2",
       "对家-2",
-      "上家+7"
+      "上家+8"
     ],
     "statCards": [
-      "100%出牌正确率3 / 3",
-      "—碰杠 / 自摸决策正确率0 / 0"
+      "100%出牌正确率9 / 9",
+      "0%碰杠 / 自摸决策正确率0 / 1"
     ],
-    "totals": "本次对局累计（2 局）：出牌 9 / 9（100%） · 决策 0 / 1（0%）",
-    "reviewTables": 1,
+    "totals": "本次对局累计（2 局）：出牌 12 / 12（100%） · 决策 1 / 2（50%）",
+    "reviewTables": 2,
     "nextButton": "下一局",
     "cardBox": {
       "w": 854,
@@ -432,7 +432,7 @@
     "svg": {
       "w": 828,
       "h": 164,
-      "aria": "近 5 局训练曲线：出牌正确率平均 76%，从 50% 到 100%；决策正确率平均 50%"
+      "aria": "近 5 局训练曲线：出牌正确率平均 76%，从 50% 到 100%；决策正确率平均 63%"
     },
     "plotBox": {
       "w": 805,
@@ -447,7 +447,7 @@
       {
         "cls": "dacc",
         "m": 2,
-        "l": 1
+        "l": 2
       },
       {
         "cls": "acc",
@@ -461,8 +461,8 @@
       "第 1 局（本场第 1 局） · 出牌正确率 50%（5/10） · 决策正确率 100%（1/1）",
       "第 2 局（本场第 2 局） · 出牌正确率 70%（7/10）",
       "第 3 局（本场第 3 局） · 出牌正确率 60%（6/10） · 决策正确率 50%（1/2）",
-      "第 4 局（本场第 1 局） · 出牌正确率 100%（6/6） · 决策正确率 0%（0/1）",
-      "第 5 局（本场第 2 局） · 出牌正确率 100%（3/3）"
+      "第 4 局（本场第 1 局） · 出牌正确率 100%（3/3） · 决策正确率 100%（1/1）",
+      "第 5 局（本场第 2 局） · 出牌正确率 100%（9/9） · 决策正确率 0%（0/1）"
     ],
     "axisLabels": [
       "100%",
@@ -474,7 +474,7 @@
     "legend": [
       "出牌正确率",
       "决策正确率",
-      "近 5 局平均：出牌 76% · 决策 50% · 最近 100%"
+      "近 5 局平均：出牌 76% · 决策 63% · 最近 100%"
     ],
     "note": "曲线保留最近 20 局，历史存在本机浏览器（最多 30 局），刷新或重新开始对局都不会丢。",
     "mistakeHeaders": [
@@ -485,8 +485,8 @@
       "当时推荐"
     ],
     "mistakeRows": [
-      "五萬癞5万 | 2 | 2 | 0% | ",
-      "中=5万红中 | 2 | 2 | 0% | 九萬",
+      "五萬5万 | 2 | 2 | 0% | ",
+      "中=8万红中 | 2 | 2 | 0% | 九萬",
       "3筒 | 4 | 2 | 50% | "
     ],
     "recTiles": 4,
@@ -497,28 +497,58 @@
   "historySample": {
     "seq": 5,
     "n": 2,
-    "at": 1798105596046,
+    "at": 1798106867097,
     "acc": 1,
-    "dacc": null,
-    "correct": 3,
-    "total": 3,
+    "dacc": 0,
+    "correct": 9,
+    "total": 9,
     "dCorrect": 0,
-    "dTotal": 0,
+    "dTotal": 1,
     "discards": [
       [
-        "w6",
+        "w1",
         1,
-        "b3"
+        "w1"
+      ],
+      [
+        "w4",
+        1,
+        "b2"
+      ],
+      [
+        "b2",
+        1,
+        "b2"
+      ],
+      [
+        "w9",
+        1,
+        "w9"
       ],
       [
         "b3",
         1,
-        "w8"
+        "b3"
       ],
       [
-        "w8",
+        "t6",
         1,
-        "w8"
+        "t8"
+      ],
+      [
+        "t6",
+        1,
+        "t7"
+      ],
+      [
+        "t3",
+        1,
+        "t3"
+      ],
+      [
+        "t7",
+        1,
+        "b3"
       ]
     ]
   },
@@ -543,11 +573,11 @@
     "enabled": true,
     "state": "running",
     "counts": {
-      "discard": 36,
-      "click": 1,
-      "pung": 3,
-      "kong": 1,
-      "win": 2
+      "discard": 45,
+      "pung": 4,
+      "click": 2,
+      "win": 2,
+      "draw": 3
     },
     "voices": [
       "click",
@@ -593,5 +623,95 @@
         "h": 590
       }
     }
+  },
+  "themeBaseline": {
+    "theme": null,
+    "tableBg": "rgb(12, 47, 36)",
+    "tableBgImage": "radial-gradient(at 50% 42%, rgba(47, 157, 122, 0.42) 0%, rgba(20, 87, 63, 0.55) 42%, rgba(9, 42, 32, 0.92) 100%), repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.1) 0px, rgba(0, 0, 0, 0.1) 1px, rgba(0, 0, 0, 0) 1px, rgba(0, 0, 0, 0) 6px), repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.035) 0px, rgba(255, 255, 255, 0.035) 1px, rgba(0, 0, 0, 0) 1px, rgba(0, 0, 0, 0) 6px), none",
+    "tileBg": "rgba(0, 0, 0, 0)",
+    "stackBack": null,
+    "newBtnRadius": "999px",
+    "boxes": {
+      "table": {
+        "w": 1074,
+        "h": 1052
+      },
+      "board": {
+        "w": 762,
+        "h": 590
+      },
+      "stack": {
+        "w": 30,
+        "h": 44
+      }
+    }
+  },
+  "themeDenno": {
+    "theme": "denno",
+    "toggle": true,
+    "stored": "denno",
+    "bodyBg": "rgb(0, 0, 0)",
+    "bodyBgImage": "none",
+    "topbarBg": "rgb(10, 10, 10)",
+    "tableBg": "rgb(17, 85, 68)",
+    "tableBgImage": "none",
+    "tableBorder": "rgb(0, 0, 0)",
+    "tableRadius": "6px",
+    "infoBg": "rgb(17, 17, 17)",
+    "tileBg": "rgb(255, 248, 220)",
+    "tileBgImage": "none",
+    "tileBorder": "rgb(229, 179, 67)",
+    "tileRadius": "5px",
+    "stackBack": "rgb(229, 179, 67)",
+    "stackBackImage": "none",
+    "backTile": "rgb(229, 179, 67)",
+    "wanNum": "rgb(20, 20, 20)",
+    "wanSub": "rgb(153, 0, 0)",
+    "newBtnBg": "rgb(17, 17, 17)",
+    "newBtnRadius": "4px",
+    "scoreFont": "Georgia, \"Times New Roman\", \"Songti SC\", SimSun, serif",
+    "seatNameTurn": "rgb(0, 229, 255)",
+    "keyNextOutline": "rgb(0, 229, 255)",
+    "overflowX": false,
+    "boxes": {
+      "table": {
+        "w": 1074,
+        "h": 1011
+      },
+      "board": {
+        "w": 762,
+        "h": 590
+      },
+      "stack": {
+        "w": 30,
+        "h": 44
+      }
+    }
+  },
+  "themePersist": {
+    "theme": "denno",
+    "toggle": true,
+    "stored": "denno",
+    "tableBg": "rgb(17, 85, 68)",
+    "overflowX": false
+  },
+  "themeDennoMobile": {
+    "theme": "denno",
+    "tableBg": "rgb(17, 85, 68)",
+    "tableBorderWidth": "8px",
+    "tableRadius": "4px",
+    "table": {
+      "w": 370,
+      "h": 1264
+    },
+    "overflowX": false,
+    "topOverflow": false
+  },
+  "themeOff": {
+    "theme": null,
+    "toggle": false,
+    "stored": "huiyun",
+    "tableBg": "rgb(12, 47, 36)",
+    "overflowX": false
   }
 }
