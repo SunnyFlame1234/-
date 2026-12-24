@@ -5,7 +5,6 @@
 - 规则和约束见 [需求文档.md](需求文档.md)（唯一权威来源）。
 - 运行：用浏览器直接打开 `index.html`，不需要安装和构建。
 - 规则测试：`npm test`（Node 21 及以上；等同于 `node --test --test-reporter=spec "test/**/*.test.js"`。Node 24 上 `node --test test/` 会把目录当成模块加载而报错，不要用）
-- 浏览器里跑规则测试：双击打开 `test.html`（和 `npm test` 是同一批测试，不需要 Node）。
 - 旧项目 `../shucheng-mahjong/` 只作参考，不在上面修改。
 
 状态：规则、牌墙、行牌、AI、训练统计和界面都已实现，64 项测试全部通过。详见需求文档第 15 节。
