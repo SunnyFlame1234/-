@@ -119,20 +119,40 @@
     );
   }
 
-  /** 四面牌墙：每面 14 墩，按顺时针顺序。数字是这一墩还剩几张；▶ 是摸牌起点；翻开的指示牌直接显示。 */
-  function renderWalls(round, root) {
+  /**
+   * 四面牌墙，画在牌桌中央四周：roots[seat] 是这一家面前那面墙的容器。
+   * 每墩画成上下两张扣着的牌背，摸一张少一张；翻开的指示牌正面朝上；
+   * 下一张要摸的墩金色高亮，开局起牌处有小圆点，末尾虚线框，杠后补牌刚取走的墩橙色闪烁。
+   * 墩的排列方向由 CSS 决定：抓牌顺时针，屏幕上是 下→左→上→右。
+   */
+  function renderWalls(round, roots) {
     const snap = round.wall.snapshot();
-    root.replaceChildren(...snap.map((stacks, seat) => el('div', { class: 'wall-row' },
-      el('span', { class: 'wall-name', text: SEAT_NAMES[seat] + '的牌墙' }),
-      stacks.map(st => {
+    snap.forEach((stacks, seat) => {
+      const root = roots[seat];
+      if (!root) return;
+      root.title = `${SEAT_NAMES[seat]}面前的牌墙`;
+      root.replaceChildren(...stacks.map(st => {
         const n = (st.top !== null) + (st.bottom !== null);
         const cls = ['stack', 'h' + n];
-        if (st.isHead) cls.push('head');
-        if (st.isIndicator) cls.push('indicator');
-        const title = st.isIndicator ? `指示牌 ${Tiles.tileName(round.setup.indicator.tile)}` : `${n} 张`;
-        return el('span', { class: cls.join(' '), title },
-          st.isIndicator && st.top !== null ? Tiles.tileName(st.top) : st.isHead ? '▶' : '');
-      }))));
+        const notes = [`${n} 张`];
+        if (st.isNext) { cls.push('next'); notes.push('下一张从这里摸'); }
+        if (st.isHead) { cls.push('head'); notes.push('开局起牌处'); }
+        if (st.isTail) { cls.push('tail'); notes.push('末尾：杠后补牌从这里倒数'); }
+        if (st.justTaken) { cls.push('taken'); notes.push('刚从这里补牌'); }
+        const faceUp = st.isIndicator && st.top !== null;
+        if (faceUp) notes.push(`指示牌 ${Tiles.tileName(st.top)}`);
+        const layer = (which, tileId) => {
+          if (tileId === null) return null;
+          if (which === 'top' && faceUp) {
+            const isZ = tileId === Tiles.ZHONG;
+            return el('i', { class: 'lyr top up ' + (isZ ? 'zhong' : SUIT_CLASS[Tiles.suitOf(tileId)]) },
+              isZ ? '中' : NUMERALS[Tiles.valueOf(tileId)] + Tiles.SUIT_NAMES[Tiles.suitOf(tileId)]);
+          }
+          return el('i', { class: 'lyr ' + which });
+        };
+        return el('span', { class: cls.join(' '), title: notes.join('，') }, layer('bottom', st.bottom), layer('top', st.top));
+      }));
+    });
   }
 
   /** 一家的区域：手牌（别人的扣着）、碰杠、弃牌。 */

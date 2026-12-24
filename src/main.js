@@ -102,7 +102,7 @@
 
   function render() {
     UI.renderInfo(round, match, $('info'));
-    UI.renderWalls(round, $('walls'));
+    UI.renderWalls(round, [0, 1, 2, 3].map(s => $('wall' + s)));
     for (let s = 1; s < 4; s++) UI.renderSeat(round, s, $('seat' + s), { reveal: settings.reveal || !!round.result });
     UI.renderSeat(round, HUMAN, $('seat0'), { handNode: humanHand() });
     UI.renderLog(round, $('log'));

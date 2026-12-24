@@ -78,6 +78,8 @@
       this.skipStacks = Math.min(dice[0], dice[1]);
       this.headRing = (ringStartOfSeat(this.startWallSeat) + this.skipStacks) % RING;
       this.indicator = null;
+      /** 最近一次从末尾方向取牌（杠后补牌、4 癞子杠）动过的墩，给界面高亮用。 */
+      this.lastTailTake = null;
     }
 
     /** 从头往尾的第 i 墩（0 起）在圈里的位置。 */
@@ -113,6 +115,7 @@
       const live = this.liveStacks();
       if (!live.length) return null;
       const ring = live[0];
+      this.lastTailTake = null;
       return this.takeFrom(ring, this.stacks[ring].top !== null ? 'top' : 'bottom');
     }
 
@@ -158,6 +161,7 @@
       if (live.length < n) return { skipped: true, tile: null, dice: dice.slice(), countFromTail: n, liveStacks: live.length };
       const ring = live[live.length - n];
       const taken = this.takeFrom(ring, this.stacks[ring].top !== null ? 'top' : 'bottom');
+      this.lastTailTake = [ring];
       return { ...taken, skipped: false, dice: dice.slice(), countFromTail: n };
     }
 
@@ -176,11 +180,20 @@
           if (this.stacks[ring][want] !== null) picked.push(this.takeFrom(ring, want));
         }
       }
+      this.lastTailTake = [...new Set(picked.map(x => x.ring))];
       return picked;
     }
 
-    /** 给界面用：每家牌墙 14 墩（顺时针顺序）的当前状态。 */
+    /**
+     * 给界面用：每家牌墙 14 墩（顺时针顺序）的当前状态。
+     * isHead 开局摸牌起点；isNext 下一张正常摸牌的墩；isTail 末尾（杠后补牌从这里倒数）；
+     * isIndicator 翻开的指示牌所在墩；justTaken 刚从末尾方向取走牌的墩（杠后补牌、4 癞子杠），下一次正常摸牌后清除。
+     */
     snapshot() {
+      const live = this.liveStacks();
+      const next = live.length ? live[0] : -1;
+      const tail = live.length ? live[live.length - 1] : -1;
+      const justTaken = new Set(this.lastTailTake || []);
       return Array.from({ length: SEATS }, (_, seat) => {
         const start = ringStartOfSeat(seat);
         return Array.from({ length: STACKS_PER_WALL }, (_, k) => {
@@ -191,7 +204,10 @@
             top: s.top,
             bottom: s.bottom,
             isHead: ring === this.headRing,
+            isNext: ring === next,
+            isTail: ring === tail,
             isIndicator: !!this.indicator && this.indicator.ring === ring,
+            justTaken: justTaken.has(ring),
           };
         });
       });

@@ -161,3 +161,37 @@ test('开局：固定随机数可复现，112 张牌不多不少', () => {
   assert.equal(snap.flat().filter(s => s.isHead).length, 1);
   assert.equal(snap.flat().filter(s => s.isIndicator).length, 1);
 });
+test('牌墙快照：摸一张少一张，标出下一张、末尾、指示牌和杠后补牌取走的墩', () => {
+  const wall = newWall(2, [4, 6]);
+  wall.deal();
+  wall.revealIndicator();
+  const flat = () => wall.snapshot().flat();
+  const count = () => flat().reduce((n, s) => n + (s.top !== null) + (s.bottom !== null), 0);
+  assert.equal(count(), wall.remaining);
+  // 发了 53 张：头在第 18 墩，发到第 44 墩上层，下一张是第 44 墩下层；末尾是第 17 墩（指示牌）。
+  const one = key => flat().filter(s => s[key]).map(s => s.ring);
+  assert.deepEqual(one('isHead'), [18]);
+  assert.deepEqual(one('isNext'), [44]);
+  assert.deepEqual(one('isTail'), [17]);
+  assert.deepEqual(one('isIndicator'), [17]);
+  assert.deepEqual(one('justTaken'), []);
+
+  const before = wall.remaining;
+  wall.draw();
+  assert.equal(count(), before - 1);
+  assert.deepEqual(one('isNext'), [45]);
+
+  // 杠后补牌：从末尾倒数第 5 墩（第 13 墩）取上层，那一墩标为刚取走。
+  wall.drawReplacement([2, 3]);
+  const s13 = flat().find(s => s.ring === 13);
+  assert.equal(s13.top, null);
+  assert.equal(s13.bottom, 'R13B');
+  assert.deepEqual(one('justTaken'), [13]);
+  // 下一次正常摸牌后清除高亮。
+  wall.draw();
+  assert.deepEqual(one('justTaken'), []);
+
+  // 4 癞子杠取走的墩也标出来。
+  const got = wall.takeEight('top');
+  assert.deepEqual(one('justTaken').sort((a, b) => a - b), [...new Set(got.map(x => x.ring))].sort((a, b) => a - b));
+});

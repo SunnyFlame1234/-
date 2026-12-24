@@ -26,17 +26,22 @@
     <section class="table">
       <div id="seat2" class="seat top"></div>
       <div id="seat3" class="seat left"></div>
-      <div class="center">
-        <div id="info" class="info"></div>
-        <div class="legend">
-          <span><i class="key key-rec"></i>推荐打出</span>
-          <span><i class="key key-joker"></i>癞子</span>
-          <span><i class="key key-last"></i>刚打出</span>
+      <div class="center board">
+        <!-- 四面牌墙围成一圈：每家面前一面，14 墩，每墩上下两张。 -->
+        <div id="wall2" class="wall wall-top"></div>
+        <div id="wall3" class="wall wall-left"></div>
+        <div class="pond">
+          <div id="info" class="info"></div>
+          <div class="legend">
+            <span><i class="key key-rec"></i>推荐打出</span>
+            <span><i class="key key-joker"></i>癞子</span>
+            <span><i class="key key-last"></i>刚打出</span>
+            <span><i class="key key-next"></i>下一张</span>
+            <span><i class="key key-taken"></i>杠后补牌</span>
+          </div>
         </div>
-        <details class="walls-box">
-          <summary>牌墙（▶ 摸牌起点，数字为指示牌）</summary>
-          <div id="walls"></div>
-        </details>
+        <div id="wall1" class="wall wall-right"></div>
+        <div id="wall0" class="wall wall-bottom"></div>
       </div>
       <div id="seat1" class="seat right"></div>
       <div class="me">
