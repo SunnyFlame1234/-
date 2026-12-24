@@ -105,6 +105,18 @@
     }
   }
 
+  /** 最近一次杠后补牌的骰子（说明书：开杠后直接掷骰子，从牌堆倒着按点数拿牌）。本局还没有杠过就不显示。 */
+  function kongDiceLine(round) {
+    const e = round.events.slice().reverse().find(x =>
+      (x.type === 'draw' && x.source === 'replacement') || x.type === 'replacementSkipped');
+    if (!e) return null;
+    const sum = e.dice[0] + e.dice[1];
+    const rest = e.type === 'replacementSkipped'
+      ? `（和 ${sum}）牌墙只剩 ${e.liveStacks} 墩，${SEAT_NAMES[e.seat]}不补牌、跳过`
+      : ` → ${SEAT_NAMES[e.seat]}从末尾倒数第 ${e.countFromTail} 墩补牌`;
+    return el('div', {}, '杠后骰子 ', el('b', { class: 'dice', text: `${e.dice[0]} · ${e.dice[1]}` }), rest);
+  }
+
   function renderInfo(round, match, root) {
     const s = round.setup;
     root.replaceChildren(
@@ -113,6 +125,7 @@
         ` → 从${SEAT_NAMES[s.startWallSeat]}的牌墙起牌，留 ${s.skipStacks} 墩`),
       el('div', {}, '翻开 ', tile(s.indicator.tile, { small: true }), ' 癞子 ', tile(round.ctx.joker, { small: true, ctx: round.ctx }),
         round.ctx.joker === Tiles.ZHONG ? '' : `，红中当 ${Tiles.tileName(round.ctx.joker)} 用（不是癞子）`),
+      kongDiceLine(round),
       el('div', {}, `牌墙剩 `, el('b', { text: round.wall.remaining }), ' 张'),
       el('div', { class: 'scores' }, '累计分：', SEAT_NAMES.map((name, i) =>
         el('span', { class: 'score' + (match.scores[i] < 0 ? ' neg' : '') }, `${name} ${match.scores[i]}`))),
@@ -193,7 +206,7 @@
   }
 
   /** 结算面板：胡牌拆法和得分（或流局原因）、分数变化、本局出牌正确率和每一手的推荐与理由。 */
-  function renderResult(round, match, summary, root, onNext) {
+  function renderResult(round, match, summary, root, onNext, totals = null) {
     const r = round.result;
     const ctx = round.ctx;
     const parts = [];
@@ -214,6 +227,9 @@
     parts.push(el('p', {}, `下一局庄家：${SEAT_NAMES[match.dealer]}（第 ${match.dealerStreak} 庄）`));
 
     parts.push(el('h3', { text: `出牌正确率：${summary.correct} / ${summary.total}（${pct(summary.accuracy)}）` }));
+    if (totals) {
+      parts.push(el('p', { text: `本次对局累计（${totals.rounds} 局）：${totals.correct} / ${totals.total}（${pct(totals.total ? totals.correct / totals.total : null)}）` }));
+    }
     if (summary.entries.length) {
       parts.push(el('table', { class: 'review' },
         el('thead', {}, el('tr', {}, ['#', '你打', '推荐', '', '理由'].map(h => el('th', { text: h })))),

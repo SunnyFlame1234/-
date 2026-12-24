@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>舒城麻将 · 浏览器规则测试</title>
+  <style>
+    body { font: 14px/1.6 system-ui, sans-serif; margin: 16px; background: #171a24; color: #eee; }
+    h1 { color: #ffd76a; font-size: 20px; }
+    #summary { font-size: 16px; margin: 8px 0 16px; }
+    .ok { color: #7fdc9a; } .bad { color: #ff8a80; }
+    details { margin: 6px 0; } summary { cursor: pointer; }
+    iframe { width: 100%; height: 240px; border: 1px solid #444; background: #fff; margin-top: 4px; }
+  </style>
+</head>
+<body>
+  <h1>舒城麻将规则测试（浏览器版）</h1>
+  <p>与 <code>npm test</code> 跑同一批测试文件，双击打开即可，不需要 Node。</p>
+  <div id="summary">运行中……</div>
+  <div id="files"></div>
+  <script>
+    (function () {
+      'use strict';
+      const FILES = ['rules.test.js', 'wall.test.js', 'game.test.js', 'ai.test.js', 'edge.test.js'];
+      const results = {};
+      const box = document.getElementById('files');
+      const summary = document.getElementById('summary');
+      const heads = {};
+      for (const f of FILES) {
+        const d = document.createElement('details');
+        const s = document.createElement('summary');
+        s.textContent = `${f}：运行中……`;
+        const frame = document.createElement('iframe');
+        frame.src = 'test/runner.html?f=' + encodeURIComponent(f);
+        d.append(s, frame);
+        box.append(d);
+        heads[f] = { s, d };
+      }
+      window.addEventListener('message', e => {
+        const m = e.data;
+        if (!m || m.type !== 'sc-test-result' || !heads[m.file]) return;
+        results[m.file] = m;
+        const pass = m.results.filter(r => r.ok).length;
+        const failed = m.results.length - pass + (m.loadError ? 1 : 0);
+        const h = heads[m.file];
+        h.s.className = failed ? 'bad' : 'ok';
+        h.s.textContent = `${m.file}：${pass} 通过${failed ? `，${failed} 失败` : ''}${m.loadError ? `（${m.loadError}）` : ''}`;
+        if (failed) h.d.open = true;
+        const done = Object.keys(results).length;
+        const all = Object.values(results);
+        const p = all.reduce((n, r) => n + r.results.filter(x => x.ok).length, 0);
+        const fl = all.reduce((n, r) => n + r.results.filter(x => !x.ok).length + (r.loadError ? 1 : 0), 0);
+        summary.className = fl ? 'bad' : 'ok';
+        summary.textContent = `${done === FILES.length ? '全部完成' : `已完成 ${done}/${FILES.length} 个文件`}：通过 ${p}，失败 ${fl}`;
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -24,9 +24,12 @@
   let timer = null;
   let ticker = null;
   let settled = false;
+  /** 整场对局累计的出牌正确率（每局的 Trainer 只管本局）。 */
+  let totals = { rounds: 0, correct: 0, total: 0 };
 
   function newMatch() {
     match = new Game.Match({ startDealer: HUMAN });
+    totals = { rounds: 0, correct: 0, total: 0 };
     newRound();
   }
 
@@ -82,10 +85,14 @@
       if (!settled) {
         settled = true;
         match.finishRound(round);
+        const s = trainer.summary();
+        totals.rounds++;
+        totals.correct += s.correct;
+        totals.total += s.total;
         render();
       }
       setStatus(round.result.type === 'win' ? '本局结束' : '流局');
-      UI.renderResult(round, match, trainer.summary(), $('result'), newRound);
+      UI.renderResult(round, match, trainer.summary(), $('result'), newRound, totals);
       return;
     }
     if (round.phase === 'claim') {
