@@ -8,7 +8,7 @@
 </head>
 <body>
   <header class="topbar">
-    <h1>舒城麻将训练版</h1>
+    <h1>舒城麻将<small>训练版 · 只能自摸 · 不能吃</small></h1>
     <label><input type="checkbox" id="opt-hint"> 实时提示</label>
     <label><input type="checkbox" id="opt-reveal"> 显示 AI 手牌</label>
     <label>AI 速度
@@ -27,6 +27,11 @@
       <div id="seat3" class="seat left"></div>
       <div class="center">
         <div id="info" class="info"></div>
+        <div class="legend">
+          <span><i class="key key-rec"></i>推荐打出</span>
+          <span><i class="key key-joker"></i>癞子</span>
+          <span><i class="key key-last"></i>刚打出</span>
+        </div>
         <details class="walls-box">
           <summary>牌墙（▶ 摸牌起点，数字为指示牌）</summary>
           <div id="walls"></div>

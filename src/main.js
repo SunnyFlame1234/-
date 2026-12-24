@@ -108,7 +108,8 @@
       ctx, isNew, highlight: acceptable.includes(t),
       onclick: canDiscard ? () => act(() => trainer.discard(round, t)) : undefined,
     });
-    return el('div', { class: 'hand mine' }, sorted.map(t => make(t, false)), drawn ? el('span', { class: 'gap' }) : null, drawn ? make(drawn, true) : null);
+    // 有推荐时其余手牌稍微变暗，推荐的牌不靠颜色也能一眼认出来（条子是绿色，和桌面、牌背同色系）。
+    return el('div', { class: 'hand mine' + (acceptable.length ? ' hinting' : '') }, sorted.map(t => make(t, false)), drawn ? el('span', { class: 'gap' }) : null, drawn ? make(drawn, true) : null);
   }
 
   function button(text, onclick, cls = '') {
@@ -117,7 +118,7 @@
 
   function showHint(lines) {
     if (!settings.hint) return;
-    $('hint').replaceChildren(...lines.map(l => el('div', { text: l })));
+    $('hint').replaceChildren(...lines.map(l => (l instanceof Node ? l : el('div', { text: l }))));
     $('hint').hidden = false;
   }
 
@@ -156,6 +157,7 @@
     const a = AI.chooseTurnAction(round, HUMAN);
     const special = turnActionText(a);
     if (special) lines.push(special);
+    lines.push(UI.hintPick(h.acceptable, round.ctx));
     lines.push(h.text);
     if (h.acceptable.length > 1) lines.push(`同样好：${h.acceptable.map(Tiles.tileName).join('、')}`);
     for (const e of h.top.slice(1)) lines.push('· ' + e.text);

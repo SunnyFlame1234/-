@@ -26,27 +26,40 @@
     return node;
   }
 
+  /** 牌面用汉字数字，和实物麻将一样上面是数字、下面是花色（参考 3DChinese-Mahjong 的牌面）。 */
+  const NUMERALS = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
+
   /**
    * 一张牌。opts: {ctx, small, back, onclick, highlight, title, isNew}
-   * 癞子加金边；红中（不是癞子时）下方注明代哪张牌。
+   * 癞子加金框和角标“癞”；红中（不是癞子时）下方注明代哪张牌。
+   * 推荐的牌（highlight）不只靠颜色区分：抬高、浅粉底、双圈、上方“推荐”标签，见 style.css。
    */
   function tile(t, opts = {}) {
     if (opts.back) return el('span', { class: 'tile back' + (opts.small ? ' small' : '') });
     const ctx = opts.ctx;
     const isZ = t === Tiles.ZHONG;
+    const joker = !!(ctx && Tiles.isJoker(t, ctx));
     const cls = ['tile', isZ ? 'zhong' : SUIT_CLASS[Tiles.suitOf(t)]];
     if (opts.small) cls.push('small');
-    if (ctx && Tiles.isJoker(t, ctx)) cls.push('joker');
+    if (joker) cls.push('joker');
     if (opts.highlight) cls.push('recommend');
     if (opts.isNew) cls.push('new');
     if (opts.onclick) cls.push('clickable');
     let sub = isZ ? '' : Tiles.SUIT_NAMES[Tiles.suitOf(t)];
-    if (isZ && ctx && !Tiles.isJoker(t, ctx)) sub = '=' + Tiles.tileName(ctx.joker);
-    const title = opts.title || Tiles.tileName(t) + (ctx && Tiles.isJoker(t, ctx) ? '（癞子）' : '');
+    if (isZ && ctx && !joker) sub = '=' + Tiles.tileName(ctx.joker);
+    const title = opts.title || Tiles.tileName(t) + (joker ? '（癞子）' : '') + (opts.highlight ? '（推荐打出）' : '');
     const tag = opts.onclick ? 'button' : 'span';
-    return el(tag, { class: cls.join(' '), title, onclick: opts.onclick, type: opts.onclick ? 'button' : undefined },
-      el('span', { class: 'face', text: isZ ? '中' : String(Tiles.valueOf(t)) }),
-      el('span', { class: 'sub', text: sub }));
+    return el(tag, { class: cls.join(' '), title, 'aria-label': title, onclick: opts.onclick, type: opts.onclick ? 'button' : undefined },
+      el('span', { class: 'face', text: isZ ? '中' : NUMERALS[Tiles.valueOf(t)] }),
+      sub ? el('span', { class: 'sub', text: sub }) : null,
+      joker ? el('span', { class: 'joker-tag', text: '癞' }) : null);
+  }
+
+  /** 提示框里“推荐打出”那一行：直接画出推荐的牌，不用对照文字去手牌里找。 */
+  function hintPick(tiles, ctx) {
+    return el('div', { class: 'hint-pick' },
+      el('span', { class: 'hint-pick-label', text: '推荐打出' }),
+      tiles.map(t => tile(t, { ctx, small: true })));
   }
 
   function sortHand(hand, ctx) {
@@ -189,5 +202,5 @@
     root.hidden = false;
   }
 
-  root.SCUI = { SEAT_NAMES, el, tile, sortHand, meldView, eventText, renderInfo, renderWalls, renderSeat, renderLog, renderResult, pct };
+  root.SCUI = { SEAT_NAMES, el, tile, hintPick, sortHand, meldView, eventText, renderInfo, renderWalls, renderSeat, renderLog, renderResult, pct };
 })(typeof self !== 'undefined' ? self : globalThis);

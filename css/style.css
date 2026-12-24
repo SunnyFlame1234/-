@@ -1,50 +1,97 @@
+/*
+ * 舒城麻将训练版 样式
+ * 配色参考开源项目 wangchaozhi/3DChinese-Mahjong（MIT）：深蓝底、绿呢桌面配木框、象牙白牌面配墨绿牌背、
+ * 半透明深色面板配金色标题；牌面汉字数字，万红、筒蓝、条绿。
+ *
+ * 颜色分工（互不重复，避免“推荐的牌看不清”）：
+ *   红/蓝/绿  只用于牌面花色        金色  癞子、最后打出、标题
+ *   品红      只用于“推荐打出”      墨绿  桌面和牌背
+ * 推荐的牌还靠形状区分：抬高、浅粉底、双圈、上方“推荐”标签，其余手牌变暗。
+ */
+
+:root {
+  --bg: #171a24;
+  --felt: #1a5738;
+  --felt-light: #237048;
+  --felt-dark: #12432a;
+  --wood: #54361f;
+  --wood-dark: #3a2414;
+  --ivory: #f7f5e6;
+  --ivory-edge: #d9d3b8;
+  --back: #217357;
+  --back-dark: #165240;
+  --panel: rgba(8, 12, 18, 0.62);
+  --gold: #ffd76a;
+  --gold-soft: #f3dfa2;
+  --rec: #e81ccf;
+  --rec-bg: #ffe0f8;
+  --wan: #b8211c;
+  --tong: #1f479e;
+  --tiao: #126b2e;
+  --zhong: #c41a1a;
+  --text: #e9ece6;
+  --muted: #b7c4ba;
+}
+
 * { box-sizing: border-box; }
 
 body {
   margin: 0;
-  font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
-  background: #1f5f3f;
-  color: #fff;
+  font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif;
+  background: var(--bg);
+  color: var(--text);
   font-size: 14px;
 }
 
-button {
-  font: inherit;
-  cursor: pointer;
-}
+button { font: inherit; cursor: pointer; }
 
+/* ---------- 顶栏 ---------- */
 .topbar {
   display: flex;
   align-items: center;
   gap: 16px;
   padding: 8px 16px;
-  background: #174a30;
+  background: rgba(5, 8, 12, 0.85);
+  border-bottom: 1px solid rgba(255, 215, 106, 0.18);
   flex-wrap: wrap;
 }
-.topbar h1 { font-size: 18px; margin: 0 12px 0 0; }
+.topbar h1 { font-size: 19px; margin: 0 12px 0 0; color: var(--gold); letter-spacing: 1px; }
+.topbar h1 small { font-size: 12px; font-weight: normal; color: var(--muted); margin-left: 10px; letter-spacing: 0; }
+.topbar label { color: var(--muted); }
+.topbar select { margin-left: 4px; }
+
 .topbar button, .actions button, .result button {
   padding: 6px 14px;
-  border: 1px solid #c9d8cf;
-  border-radius: 4px;
-  background: #f4f7f5;
-  color: #173;
+  border: 1px solid rgba(255, 215, 106, 0.5);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--gold-soft);
 }
+.topbar button:hover, .actions button:hover { background: rgba(255, 215, 106, 0.14); }
 
+/* ---------- 布局 ---------- */
 .layout {
   display: grid;
   grid-template-columns: 1fr 280px;
-  gap: 12px;
-  padding: 12px;
+  gap: 14px;
+  padding: 14px;
 }
 
+/* 牌桌：绿呢 + 木框 */
 .table {
   display: grid;
-  grid-template-columns: 220px 1fr 220px;
+  grid-template-columns: 230px 1fr 230px;
   grid-template-areas:
     "top top top"
     "left center right"
     "me me me";
   gap: 10px;
+  padding: 14px;
+  border: 12px solid var(--wood);
+  outline: 2px solid var(--wood-dark);
+  border-radius: 16px;
+  background: radial-gradient(ellipse at 50% 45%, var(--felt-light) 0%, var(--felt) 55%, var(--felt-dark) 100%);
+  box-shadow: inset 0 0 50px rgba(0, 0, 0, 0.45), 0 10px 30px rgba(0, 0, 0, 0.55);
 }
 .seat.top { grid-area: top; }
 .seat.left { grid-area: left; }
@@ -53,90 +100,178 @@ button {
 .me { grid-area: me; }
 
 .seat {
-  background: rgba(0, 0, 0, 0.15);
-  border-radius: 6px;
-  padding: 8px;
+  background: rgba(0, 0, 0, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 10px;
+  padding: 8px 10px;
   min-height: 90px;
 }
 .seat-head { margin-bottom: 4px; }
+.seat-head b { color: var(--gold-soft); font-size: 15px; }
 .badge {
   display: inline-block;
   margin-left: 6px;
-  padding: 0 6px;
-  border-radius: 3px;
+  padding: 0 7px;
+  border-radius: 10px;
   font-size: 12px;
+  line-height: 18px;
 }
-.badge.dealer { background: #c0392b; }
-.badge.turn { background: #e6b800; color: #000; }
+.badge.dealer { background: #c0392b; color: #fff; }
+.badge.turn { background: var(--gold); color: #222; }
+
+.center {
+  background: var(--panel);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.info > div { margin: 4px 0; }
+.info b { color: var(--gold); }
+.dice { font-size: 16px; }
+.scores .score, .deltas .score { margin-right: 10px; }
+.score.neg { color: #ff9b9b; }
+
+.legend { display: flex; gap: 14px; margin-top: 8px; font-size: 12px; color: var(--muted); flex-wrap: wrap; }
+.key { display: inline-block; width: 12px; height: 16px; border-radius: 2px; vertical-align: -3px; margin-right: 5px; }
+.key-rec { background: var(--rec-bg); outline: 2px solid var(--rec); }
+.key-joker { background: #ffe9a8; border: 2px solid #d4a017; }
+.key-last { width: 10px; height: 10px; border-radius: 50%; vertical-align: -1px; background: var(--gold); box-shadow: 0 0 6px var(--gold); }
 
 .hand, .melds, .discards {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px;
-  margin: 4px 0;
+  gap: 3px;
+  margin: 6px 0;
   align-items: flex-end;
 }
-.discards { opacity: 0.9; }
-.hand.mine { padding-top: 46px; }
+.discards { row-gap: 7px; }
+.hand.mine { padding-top: 46px; gap: 4px; }
 .meld {
   display: inline-flex;
   align-items: flex-end;
   gap: 1px;
-  margin-right: 8px;
+  margin-right: 10px;
 }
-.meld-label { font-size: 11px; margin-right: 2px; color: #cde; }
-.gap { width: 14px; }
+.meld-label { font-size: 11px; margin-right: 3px; color: var(--muted); }
+.gap { width: 16px; }
 
-/* 牌 */
+/* ---------- 牌：象牙白牌面 + 墨绿牌背（用阴影画出厚度） ---------- */
 .tile {
+  position: relative;
   display: inline-flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 1px;
   width: 38px;
   height: 52px;
-  border-radius: 4px;
-  background: #fffdf3;
-  border: 1px solid #b8b29a;
-  box-shadow: 0 2px 0 #9d9780;
+  margin-bottom: 5px; /* 给下面的“牌身厚度”阴影留位置 */
+  border-radius: 5px;
+  border: 1px solid var(--ivory-edge);
+  background: linear-gradient(180deg, #fffef7 0%, var(--ivory) 70%, #ece7cf 100%);
+  box-shadow: 0 2px 0 #e4dec6, 0 5px 0 var(--back), 0 6px 6px rgba(0, 0, 0, 0.35);
   color: #222;
   padding: 0;
-  line-height: 1.05;
+  line-height: 1;
+  vertical-align: middle;
 }
-.tile .face { font-size: 20px; font-weight: bold; }
-.tile .sub { font-size: 11px; }
-.tile.small { width: 26px; height: 36px; }
-.tile.small .face { font-size: 14px; }
-.tile.small .sub { font-size: 9px; }
-.tile.wan .face { color: #b22; }
-.tile.tiao .face { color: #186a2e; }
-.tile.tong .face { color: #1b4f9c; }
-.tile.zhong .face { color: #d00; }
-.tile.joker { background: #ffe27a; border-color: #c79a00; box-shadow: 0 2px 0 #a07c00; }
-.tile.back { background: #2d7d9a; border-color: #1d5d75; box-shadow: 0 2px 0 #174a5c; }
-.tile.clickable:hover { transform: translateY(-6px); }
-.tile.new { margin-left: 2px; outline: 2px solid #fff; }
-/* 推荐高亮用品红：牌面已占用红(万/中)、绿(条)、蓝(筒)、黄(癞子)，桌面为深绿，品红与它们都不撞色 */
-.tile.recommend {
-  position: relative;
-  z-index: 1;
-  outline: 4px solid #e81ccf;
+.tile .face { font-size: 18px; font-weight: 600; }
+.tile .sub { font-size: 15px; font-weight: 600; }
+.tile.small { width: 26px; height: 36px; border-radius: 3px; margin-bottom: 3px;
+  box-shadow: 0 1px 0 #e4dec6, 0 3px 0 var(--back), 0 4px 4px rgba(0, 0, 0, 0.3); }
+.tile.small .face { font-size: 12px; }
+.tile.small .sub { font-size: 10px; }
+.seat.bottom .tile:not(.small) { width: 46px; height: 64px; }
+.seat.bottom .tile:not(.small) .face { font-size: 22px; }
+.seat.bottom .tile:not(.small) .sub { font-size: 19px; }
+
+.tile.wan { color: var(--wan); }
+.tile.tong { color: var(--tong); }
+.tile.tiao { color: var(--tiao); }
+.tile.zhong { color: var(--zhong); }
+.tile.zhong .face { font-size: 24px; }
+.tile.zhong .sub { font-size: 9px; color: #555; font-weight: normal; }
+.tile.small.zhong .face { font-size: 16px; }
+.tile.small.zhong .sub { font-size: 8px; }
+.seat.bottom .tile.zhong:not(.small) .face { font-size: 30px; }
+.seat.bottom .tile.zhong:not(.small) .sub { font-size: 10px; }
+
+/* 癞子：金框 + 右上角“癞” */
+.tile.joker {
+  border: 2px solid #d4a017;
+  background: linear-gradient(180deg, #fffbea 0%, #ffeeb5 100%);
+}
+.joker-tag {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #d4a017;
+  color: #fff;
+  font-size: 10px;
+  font-weight: bold;
+  line-height: 16px;
+  text-align: center;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+.tile.small .joker-tag { width: 12px; height: 12px; line-height: 12px; font-size: 8px; top: -5px; right: -5px; }
+
+/* 扣着的牌：墨绿牌背，下面露一条象牙白牌身 */
+.tile.back {
+  border-color: var(--back-dark);
+  background: linear-gradient(180deg, #2c8a69 0%, var(--back) 60%, var(--back-dark) 100%);
+  box-shadow: 0 2px 0 var(--ivory), 0 4px 0 var(--ivory-edge), 0 5px 5px rgba(0, 0, 0, 0.35);
+}
+
+.tile.clickable { transition: transform 0.09s ease-out, filter 0.09s; }
+.tile.clickable:hover { transform: translateY(-8px); }
+.tile.clickable:focus-visible { outline: 2px dashed #fff; outline-offset: 2px; }
+.tile.new { margin-left: 2px; }
+.result .tile.new { outline: 3px solid var(--gold); outline-offset: 1px; }
+
+/* 刚打出的那张：金色圆点（参考项目用黄色小球标记），不用红色，免得和万子撞色 */
+.tile.last::after {
+  content: "";
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 6px 2px rgba(255, 215, 106, 0.8);
+}
+
+/* 有推荐时其余手牌变暗；鼠标移上去恢复，方便看清再出 */
+.hand.mine.hinting .tile:not(.recommend) { filter: brightness(0.72) saturate(0.7); }
+.hand.mine.hinting .tile.clickable:not(.recommend):hover { filter: none; }
+
+/* 推荐打出：抬高 + 浅粉底 + 白/品红双圈 + 光晕 + “推荐”标签。
+   底色变浅粉而不是深色，条子的绿字照样清楚；品红不和红/蓝/绿花色、金色癞子、墨绿桌面撞色。 */
+.tile.recommend,
+.seat.bottom .tile.recommend:not(.small) {
+  z-index: 2;
+  border: 2px solid var(--rec);
+  background: linear-gradient(180deg, #fff8fd 0%, var(--rec-bg) 100%);
+  outline: 3px solid var(--rec);
   outline-offset: 2px;
-  box-shadow: 0 0 0 2px #fff, 0 0 14px 6px rgba(232, 28, 207, 0.75), 0 2px 0 #9d9780;
-  transform: translateY(-14px);
+  box-shadow: 0 0 0 2px #fff, 0 0 16px 6px rgba(232, 28, 207, 0.7);
+  transform: translateY(-18px);
   animation: recommend-pulse 1.1s ease-in-out infinite;
 }
-.tile.recommend.clickable:hover { transform: translateY(-16px); }
+.tile.recommend.clickable:hover { transform: translateY(-20px); }
 .tile.recommend::before {
-  content: "▼推荐";
+  content: "▼ 推荐";
   position: absolute;
   top: -30px;
   left: 50%;
   transform: translateX(-50%);
-  padding: 2px 6px;
+  padding: 2px 7px;
   border: 2px solid #fff;
-  border-radius: 4px;
-  background: #e81ccf;
+  border-radius: 10px;
+  background: var(--rec);
   color: #fff;
   font-size: 12px;
   font-weight: bold;
@@ -145,20 +280,19 @@ button {
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
 }
 @keyframes recommend-pulse {
-  0%, 100% { box-shadow: 0 0 0 2px #fff, 0 0 10px 4px rgba(232, 28, 207, 0.6), 0 2px 0 #9d9780; }
-  50% { box-shadow: 0 0 0 2px #fff, 0 0 18px 9px rgba(232, 28, 207, 0.95), 0 2px 0 #9d9780; }
+  0%, 100% { box-shadow: 0 0 0 2px #fff, 0 0 10px 4px rgba(232, 28, 207, 0.55); }
+  50% { box-shadow: 0 0 0 2px #fff, 0 0 20px 9px rgba(232, 28, 207, 0.95); }
 }
-.tile.last { outline: 2px solid #ff5a5a; }
+@media (prefers-reduced-motion: reduce) {
+  .tile.recommend { animation: none; }
+  .tile.clickable { transition: none; }
+}
 
-.info > div { margin: 3px 0; }
-.dice { font-size: 16px; color: #ffd76a; }
-.scores .score, .deltas .score { margin-right: 10px; }
-.score.neg { color: #ff9b9b; }
-
-.walls-box { margin-top: 8px; }
-.walls-box summary { cursor: pointer; color: #cde; }
-.wall-row { display: flex; align-items: center; gap: 2px; margin: 3px 0; }
-.wall-name { width: 72px; font-size: 12px; }
+/* ---------- 牌墙：扣着的墩是墨绿牌背 ---------- */
+.walls-box { margin-top: 10px; }
+.walls-box summary { cursor: pointer; color: var(--muted); }
+.wall-row { display: flex; align-items: center; gap: 2px; margin: 4px 0; }
+.wall-name { width: 72px; font-size: 12px; color: var(--muted); }
 .stack {
   display: inline-flex;
   align-items: center;
@@ -168,64 +302,80 @@ button {
   font-size: 9px;
   border-radius: 2px;
   background: transparent;
-  border: 1px dashed rgba(255, 255, 255, 0.2);
+  border: 1px dashed rgba(255, 255, 255, 0.18);
 }
-.stack.h2 { background: #e8e2c8; border: 1px solid #b8b29a; box-shadow: 0 3px 0 #9d9780; color: #000; }
-.stack.h1 { background: #e8e2c8; border: 1px solid #b8b29a; color: #000; }
-.stack.head { outline: 2px solid #3ce07a; }
-.stack.indicator { background: #ffe27a; width: 30px; }
+.stack.h2, .stack.h1 {
+  border: 1px solid var(--back-dark);
+  background: linear-gradient(180deg, #2c8a69, var(--back));
+  color: var(--gold);
+}
+.stack.h2 { box-shadow: 0 1px 0 var(--ivory), 0 3px 0 var(--back-dark), 0 4px 0 var(--ivory); }
+.stack.h1 { box-shadow: 0 1px 0 var(--ivory); }
+.stack.head { outline: 2px solid var(--gold); }
+.stack.indicator { width: 30px; background: #ffeeb5; border-color: #d4a017; color: #222; font-weight: bold; }
 
-.status { min-height: 22px; font-size: 15px; margin-bottom: 6px; }
+/* ---------- 操作区和提示 ---------- */
+.status { min-height: 22px; font-size: 15px; margin-bottom: 6px; color: var(--gold-soft); }
 .status.error { color: #ff9b9b; }
 .actions { display: flex; gap: 8px; flex-wrap: wrap; min-height: 4px; margin-bottom: 6px; }
-.actions button.primary { background: #ffd76a; border-color: #c79a00; color: #000; font-weight: bold; }
-.actions button.special { background: #ff9b6a; border-color: #c75a00; color: #000; font-weight: bold; }
+.actions button.primary { background: var(--gold); border-color: #c79a00; color: #222; font-weight: bold; }
+.actions button.special { background: #ff9b6a; border-color: #c75a00; color: #222; font-weight: bold; }
 .hint {
-  background: rgba(60, 224, 122, 0.15);
-  border-left: 4px solid #3ce07a;
+  background: var(--panel);
+  border-left: 4px solid var(--rec);
+  border-radius: 0 8px 8px 0;
   padding: 6px 10px;
   margin-bottom: 6px;
-}
-.seat.bottom .tile:not(.small) { width: 44px; height: 60px; }
-.seat.bottom .tile:not(.small) .face { font-size: 24px; }
-
-.side h3 { margin: 0 0 6px; }
-.log {
-  height: calc(100vh - 120px);
-  overflow-y: auto;
-  background: rgba(0, 0, 0, 0.2);
-  border-radius: 6px;
-  padding: 6px 8px;
-  font-size: 12px;
   line-height: 1.6;
 }
+.hint-pick { display: flex; align-items: center; gap: 6px; margin: 2px 0 4px; }
+.hint-pick-label { color: #ff9cf0; font-weight: bold; margin-right: 2px; }
+.hint-pick .tile { outline: 2px solid var(--rec); outline-offset: 1px; }
 
+/* ---------- 行牌记录 ---------- */
+.side h3 { margin: 0 0 8px; color: var(--gold); }
+.log {
+  height: calc(100vh - 130px);
+  overflow-y: auto;
+  background: var(--panel);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-size: 12px;
+  line-height: 1.7;
+  color: #d6dbd2;
+}
+
+/* ---------- 结算面板 ---------- */
 .result {
   position: fixed;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  width: min(820px, 94vw);
+  width: min(840px, 94vw);
   max-height: 90vh;
   overflow-y: auto;
-  background: #fffdf3;
-  color: #222;
-  border-radius: 8px;
-  padding: 16px 20px;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+  background: rgba(16, 20, 28, 0.97);
+  color: var(--text);
+  border: 1px solid rgba(255, 215, 106, 0.35);
+  border-radius: 12px;
+  padding: 18px 22px;
+  box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.45), 0 10px 40px rgba(0, 0, 0, 0.6);
   z-index: 10;
 }
 .result[hidden] { display: none; }
-.result h2 { margin-top: 0; }
-.result .primary { background: #1f5f3f; color: #fff; border-color: #1f5f3f; margin-top: 8px; }
+.result h2 { margin-top: 0; color: var(--gold); }
+.result h3 { color: var(--gold-soft); }
+.result .primary { background: var(--gold); color: #222; border-color: #c79a00; font-weight: bold; margin-top: 8px; padding: 8px 22px; }
 .review { border-collapse: collapse; width: 100%; font-size: 13px; }
-.review th, .review td { border-bottom: 1px solid #ddd; padding: 4px 6px; text-align: left; vertical-align: middle; }
-.review tr.bad { background: #fff0f0; }
-.review tr.ok td:nth-child(4) { color: #186a2e; }
-.review tr.bad td:nth-child(4) { color: #c00; }
+.review th, .review td { border-bottom: 1px solid rgba(255, 255, 255, 0.1); padding: 5px 6px; text-align: left; vertical-align: middle; }
+.review th { color: var(--muted); font-weight: normal; }
+.review tr.bad { background: rgba(255, 90, 90, 0.12); }
+.review tr.ok td:nth-child(4) { color: #6fe39a; }
+.review tr.bad td:nth-child(4) { color: #ff8080; }
 
 @media (max-width: 1000px) {
   .layout { grid-template-columns: 1fr; }
-  .table { grid-template-columns: 1fr; grid-template-areas: "top" "left" "right" "center" "me"; }
+  .table { grid-template-columns: 1fr; grid-template-areas: "top" "left" "right" "center" "me"; border-width: 8px; }
   .log { height: 200px; }
 }
