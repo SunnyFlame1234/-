@@ -31,14 +31,12 @@
         <div id="wall2" class="wall wall-top"></div>
         <div id="wall3" class="wall wall-left"></div>
         <div class="pond">
-          <div id="info" class="info"></div>
-          <div class="legend">
-            <span><i class="key key-rec"></i>推荐打出</span>
-            <span><i class="key key-joker"></i>癞子</span>
-            <span><i class="key key-last"></i>刚打出</span>
-            <span><i class="key key-next"></i>下一张</span>
-            <span><i class="key key-taken"></i>杠后补牌</span>
-          </div>
+          <!-- 弃牌摆在牌墙里面、各家面前；中间是局面信息。 -->
+          <div id="disc2" class="discards pond-top"></div>
+          <div id="disc3" class="discards pond-left"></div>
+          <div class="pond-center"><div id="info" class="info"></div></div>
+          <div id="disc1" class="discards pond-right"></div>
+          <div id="disc0" class="discards pond-bottom"></div>
         </div>
         <div id="wall1" class="wall wall-right"></div>
         <div id="wall0" class="wall wall-bottom"></div>
@@ -46,12 +44,20 @@
       <div id="seat1" class="seat right"></div>
       <div class="me">
         <div id="status" class="status"></div>
-        <div id="actions" class="actions"></div>
         <div id="hint" class="hint" hidden></div>
+        <!-- 碰/杠/自摸等按钮居中放在手牌正上方（提示词 1224 第 1 条） -->
+        <div id="actions" class="actions"></div>
         <div id="seat0" class="seat bottom"></div>
       </div>
     </section>
     <aside class="side">
+      <div class="legend">
+        <span><i class="key key-rec"></i>推荐打出</span>
+        <span><i class="key key-joker"></i>癞子</span>
+        <span><i class="key key-last"></i>刚打出</span>
+        <span><i class="key key-next"></i>下一张摸这里</span>
+        <span><i class="key key-taken"></i>杠后补牌处</span>
+      </div>
       <h3>行牌记录</h3>
       <div id="log" class="log"></div>
     </aside>

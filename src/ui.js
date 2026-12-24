@@ -155,7 +155,7 @@
     });
   }
 
-  /** 一家的区域：手牌（别人的扣着）、碰杠、弃牌。 */
+  /** 一家的区域：手牌（别人的扣着）、碰杠。弃牌画在牌墙里面这一家面前（#disc0–3），没有就画在座位里。 */
   function renderSeat(round, seat, root, { reveal = false, handNode = null } = {}) {
     const p = round.players[seat];
     const ctx = round.ctx;
@@ -172,7 +172,14 @@
       if (last && i === p.discards.length - 1) node.classList.add('last');
       return node;
     }));
-    root.replaceChildren(head, hand, melds, discards);
+    const pond = typeof document !== 'undefined' && document.getElementById('disc' + seat);
+    if (pond) {
+      pond.replaceChildren(...discards.childNodes);
+      pond.title = `${SEAT_NAMES[seat]}打出的牌`;
+      root.replaceChildren(head, hand, melds);
+    } else {
+      root.replaceChildren(head, hand, melds, discards);
+    }
   }
 
   function renderLog(round, root) {
