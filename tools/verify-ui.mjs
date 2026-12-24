@@ -141,6 +141,40 @@ const metricsExpr = `(() => {
     overflowX,
     tilesInsideTable,
     handScrollable,
+    // Q7：上家 / 下家手牌是否一列竖排（桌面），牌的朝向与是否溢出侧席
+    seatLayout: (() => {
+      const one = id => {
+        const s = q(id); if (!s) return null;
+        const hand = s.querySelector('.hand');
+        const tiles = hand ? [...hand.querySelectorAll('.tile')] : [];
+        const t0 = tiles[0];
+        const sr = s.getBoundingClientRect();
+        const tr0 = t0 ? t0.getBoundingClientRect() : null;
+        return {
+          seat: box(id),
+          handDir: hand ? getComputedStyle(hand).flexDirection : null,
+          handRows: new Set(tiles.map(t => Math.round(t.offsetTop))).size,
+          handCols: new Set(tiles.map(t => Math.round(t.offsetLeft))).size,
+          count: tiles.length,
+          tile: tr0 ? { w: Math.round(tr0.width), h: Math.round(tr0.height) } : null,
+          insideSeat: tiles.every(t => { const r = t.getBoundingClientRect(); return r.left >= sr.left - 1 && r.right <= sr.right + 1 && r.top >= sr.top - 1 && r.bottom <= sr.bottom + 1; }),
+        };
+      };
+      return { left: one('#seat3'), right: one('#seat1') };
+    })(),
+    // Q7：中间牌墙的牌墩尺寸（正面墩 / 侧面墩）与顶墙是否溢出
+    wallSize: (() => {
+      const size = n => n ? { w: Math.round(n.getBoundingClientRect().width), h: Math.round(n.getBoundingClientRect().height) } : null;
+      const wt = q('.wall-top'), wl = q('.wall-left');
+      return {
+        stack: size(q('.wall-top .stack')),
+        stackSide: size(q('.wall-left .stack')),
+        wallTop: size(wt), wallLeft: size(wl),
+        stacksPerWall: qa('.wall-top .stack').length,
+        topOverflow: wt ? wt.scrollWidth > wt.clientWidth + 1 : null,
+        sideOverflow: wl ? wl.scrollHeight > wl.clientHeight + 1 : null,
+      };
+    })(),
     boxes: { table: box('.table'), board: box('.board'), pond: box('.pond'), info: box('.pond-center'), seat0: box('#seat0'), hand: box('#seat0 .hand.mine'), side: box('.side'), topbar: box('.topbar') },
     faces: {
       numTiles: qa('#seat0 .face-num').length,
@@ -335,6 +369,38 @@ report.clearHistory = await evaluate(`(() => {
   if (!btn) return { btn: null };
   btn.click();
   return { btn: btn.textContent, historyLen: (() => { try { return JSON.parse(localStorage.getItem('sc.history') || '[]').length; } catch (e) { return -1; } })(), emptyText: document.querySelector('#result .trend-empty')?.textContent || null, svgGone: !document.querySelector('#result .trend-svg') };
+})()`);
+
+// 侧席碰杠牌（Q7）：手牌一列竖排后，碰（3 张）/ 明杠（4 张）放在手牌右侧第二列。
+// 这里往侧席临时塞两个假碰杠块（只在 DOM 上验证排版，不影响对局与存档）。
+report.sideMelds = await evaluate(`(() => {
+  const src = document.querySelector('#seat2 .hand .tile.small');
+  const fake = (id, n, label) => {
+    const melds = document.querySelector(id + ' .melds');
+    const meld = document.createElement('span'); meld.className = 'meld'; meld.dataset.mock = '1';
+    const lb = document.createElement('span'); lb.className = 'meld-label'; lb.textContent = label;
+    const ts = document.createElement('span'); ts.className = 'meld-tiles';
+    for (let i = 0; i < n; i++) ts.append(src.cloneNode(true));
+    meld.append(lb, ts); melds.append(meld);
+  };
+  fake('#seat3', 3, '碰'); fake('#seat1', 4, '明杠');
+  const read = id => {
+    const s = document.querySelector(id);
+    const sr = s.getBoundingClientRect();
+    const tiles = [...s.querySelectorAll('.hand .tile, .melds .tile')];
+    const mt = [...s.querySelectorAll('.meld[data-mock] .tile')];
+    return {
+      meldTiles: mt.length,
+      meldRows: new Set(mt.map(t => Math.round(t.offsetTop))).size,
+      meldCols: new Set(mt.map(t => Math.round(t.offsetLeft))).size,
+      allInsideSeat: tiles.every(t => { const r = t.getBoundingClientRect(); return r.left >= sr.left - 1 && r.right <= sr.right + 1 && r.top >= sr.top - 1 && r.bottom <= sr.bottom + 1; }),
+      seat: { w: Math.round(sr.width), h: Math.round(sr.height) },
+    };
+  };
+  return {
+    overflowX: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
+    leftPung: read('#seat3'), rightKong: read('#seat1'),
+  };
 })()`);
 
 writeFileSync(resolve(__dirname, 'ui-report.json'), JSON.stringify(report, null, 2));

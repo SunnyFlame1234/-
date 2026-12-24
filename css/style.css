@@ -218,11 +218,12 @@ button { font: inherit; cursor: pointer; }
   padding: 18px 24px 30px;
 }
 
-/* 牌桌：徽墨底 + 舒席（竹编）绿呢 + 木框 + 鎏金内线 */
+/* 牌桌：徽墨底 + 舒席（竹编）绿呢 + 木框 + 鎏金内线
+   两侧只留「一列牌」的宽度（上家 / 下家手牌竖排），把余下宽度全让给中间牌墙。 */
 .table {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(150px, 210px) minmax(0, 1fr) minmax(150px, 210px);
+  grid-template-columns: minmax(76px, 116px) minmax(0, 1fr) minmax(76px, 116px);
   grid-template-areas:
     "top top top"
     "left center right"
@@ -1218,7 +1219,7 @@ button { font: inherit; cursor: pointer; }
  * ========================================================================== */
 @media (max-width: 1240px) {
   .layout { grid-template-columns: minmax(0, 1fr) 240px; padding: 14px; gap: 12px; }
-  .table { grid-template-columns: minmax(120px, 160px) minmax(0, 1fr) minmax(120px, 160px); }
+  .table { grid-template-columns: minmax(84px, 104px) minmax(0, 1fr) minmax(84px, 104px); }
 }
 
 @media (max-width: 1000px) {
@@ -1261,6 +1262,13 @@ button { font: inherit; cursor: pointer; }
   .seat.left, .seat.right { align-self: stretch; }
   .seat.top { min-width: 0; width: 100%; }
   .seat.bottom .tile:not(.small) { --tw: 42px; --th: 60px; }
+  /* 手机窄屏：牌墩按视口收窄，14 墩正好排在牌池宽度内（20px 的固定墩宽在 390 宽会顶出牌池 30px） */
+  .table {
+    --sw: clamp(11px, calc((100vw - 178px) / 14), 20px);
+    --sh: calc(var(--sw) * 1.46);
+  }
+  .wall-top .stack, .wall-bottom .stack { width: var(--sw); height: var(--sh); }
+  .wall-left .stack, .wall-right .stack { width: var(--sh); height: var(--sw); }
   .stat-row { grid-template-columns: 1fr; }
   .deltas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .result-hero { padding: 16px 14px 14px; }
@@ -1281,6 +1289,114 @@ button { font: inherit; cursor: pointer; }
     --tw: min(58px, calc((100cqw - 80px) / 14));
     --th: calc(var(--tw) * 1.38);
   }
+
+  /* ---------- 桌面：上家 / 下家手牌一列竖排（Q7） ---------- */
+  /* 侧席只占一列牌的宽度：席头（头像 / 名字 / 庄·行动中）绝对定位在顶部竖排，
+     下方手牌 13~14 张自上而下排一列；碰杠牌并排放在手牌右侧（没有碰杠时该块 display:none，
+     手牌列严格居中）。手牌与碰杠都是 flex:none，谁都不会被压缩变形。 */
+  .seat.left, .seat.right {
+    position: relative;
+    align-self: stretch;
+    justify-self: center;
+    width: 100%;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 86px 4px 10px;
+    text-align: center;
+  }
+  .seat.left .seat-head, .seat.right .seat-head {
+    position: absolute;
+    top: 12px;
+    left: 0;
+    right: 0;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 3px;
+    margin: 0;
+    min-height: 0;
+  }
+  .seat.left .seat-name, .seat.right .seat-name { font-size: 14px; line-height: 1.2; }
+  .seat.left .hand, .seat.right .hand {
+    flex: none;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0;
+    margin: 0;
+  }
+  .seat.left .melds, .seat.right .melds {
+    flex: none;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    margin: 0;
+    max-width: 79px;
+  }
+  .seat.left .melds:empty, .seat.right .melds:empty { display: none; }
+  .seat.left .meld, .seat.right .meld {
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    margin: 0;
+  }
+  .seat.left .meld-tiles, .seat.right .meld-tiles {
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: 79px;
+    row-gap: 2px;
+  }
+  .seat.left .meld-label, .seat.right .meld-label { margin: 0; }
+  /* 侧席手牌与碰杠牌：按桌面宽度小幅缩放，牌高 × 14 张正好塞进牌桌中段 */
+  .seat.left .hand .tile, .seat.right .hand .tile {
+    --tw: clamp(19px, 1.6vw, 22px);
+    --th: calc(var(--tw) * 1.38);
+    margin-bottom: 3px;
+  }
+  .seat.left .melds .tile.small, .seat.right .melds .tile.small {
+    --tw: 18px;
+    --th: 25px;
+    margin-bottom: 2px;
+  }
+
+  /* ---------- 桌面：中间牌墙尽量放大（Q7） ---------- */
+  /* 牌墩：正面看宽 --sw、高 --sw×1.46；侧墙是同一墩牌转 90°，宽高互换。
+     尺寸随桌面宽度在 24～30px 之间伸缩，保证 14 墩不撑破牌桌中段。 */
+  .board { padding: 12px; gap: 10px; container-type: inline-size; }
+  .table {
+    /* 牌墩宽：取「2.08vw」与「按牌池可用宽度反算」两者较小值，再夹在 19–30px 之间。
+       反算式推导：牌池宽 = 牌池容器 − 内边距 24 − 两侧墙 2×(--sh=1.46×--sw) − 列间距 20；
+       14 墩墙长 = 14×--sw + 13×3。令两者相等并留 4px 余量 → --sw = (100cqw − 88) / 16.92。 */
+    --sw: clamp(19px, min(2.08vw, (100cqw - 88px) / 16.92), 30px);
+    --sh: calc(var(--sw) * 1.46);
+  }
+  .wall { gap: 3px; }
+  .wall-top .stack, .wall-bottom .stack { width: var(--sw); height: var(--sh); }
+  .wall-left .stack, .wall-right .stack { width: var(--sh); height: var(--sw); }
+  /* 两层牌错开的距离随墩高走，放大后不显得像一整块 */
+  .wall-top .lyr, .wall-bottom .lyr { height: calc(100% - 10px); }
+  .wall-top .lyr.top, .wall-bottom .lyr.top { bottom: 10px; }
+  /* 翻开的指示牌字随牌墩放大 */
+  .lyr.up { font-size: 11px; }
+  .wall-left .lyr.up, .wall-right .lyr.up { font-size: 10px; }
+  .lyr.up.zhong { font-size: 14px; }
+
+  /* 牌池中心给得更宽，整块牌墙区域放大后不显得空 */
+  .pond { padding: 10px; gap: 8px; grid-template-columns: minmax(64px, 1fr) minmax(320px, 520px) minmax(64px, 1fr); }
+  .pond-center { padding: 12px 14px; }
+}
+
+/* Q7：1001–1240 宽的窄桌面，侧席只有 100px，碰杠牌再小一号，保证明杠（4 张）也排一行不溢出 */
+@media (min-width: 1001px) and (max-width: 1240px) {
+  .seat.left .melds .tile.small, .seat.right .melds .tile.small { --tw: 15px; --th: 21px; }
+  .pond { grid-template-columns: minmax(44px, 1fr) minmax(272px, 420px) minmax(44px, 1fr); }
+  .pond .tile.small { --tw: 22px; --th: 30px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

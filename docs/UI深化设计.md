@@ -1,8 +1,8 @@
-# 舒城麻将训练版 · UI 深化设计说明（v2「徽韵」主题 · 第 3 轮）
+# 舒城麻将训练版 · UI 深化设计说明（v2「徽韵」主题 · 第 4 轮）
 
 > 基线：`SunnyFlame1234/-`（舒城麻将训练版 v2，纯 HTML + CSS + 原生 JS，无构建、无依赖）
 > 只动界面/表现层（`index.html` / `css/style.css` / `src/ui.js` / `src/audio.js` / `src/main.js`），规则层与 `test/` 零改动。
-> 已确认并落地：Q1 桌面优先 · Q2 图形化牌面 · Q3 徽韵墨绿 · **Q4 音效** · **Q5 训练曲线**；Q6（大模型复盘）未确认，默认不做。
+> 已确认并落地：Q1 桌面优先 · Q2 图形化牌面 · Q3 徽韵墨绿 · **Q4 音效** · **Q5 训练曲线** · **Q7 上家/下家手牌一列竖排 + 中间牌墙放大**；Q6（大模型复盘）未确认，默认不做。
 > 日期：2026-12-24
 
 ---
@@ -17,7 +17,8 @@
 | 4 | 按 **Q1 桌面优先**：`1fr + 300px` 侧栏、`max-width 1640`；手牌牌宽按手牌区可用宽度反算，**1280×800 笔记本上 14 张恒排一行**。 | 见 4.7 断点表与 5.2 实测（`laptop1280.handRows: 1`、`rowCounts: [14]`）。 |
 | 5 | **Q4 音效已落地**：新增 `src/audio.js`，用 Web Audio API 现场合成 7 种音效（按钮 / 摸牌 / 落牌 / 碰 / 杠 / 自摸 / 流局），**不引入任何音频文件**；顶栏新增「音效」开关（`sc.sound`，默认开）；首次点击页面后出声，遵守浏览器自动播放策略。 | 点任何按钮或打一张牌即可听到；自检见 `ui-report.json` 的 `audio`（`state: "running"` + 各音效计数）。 |
 | 6 | **Q5 训练曲线已落地**：结算面板新增「训练曲线 · 近 N 局」（SVG 折线：出牌正确率鎏金实线 + 决策正确率米白虚线）、图例与均值、**常错牌型 Top 3** 表（牌型 / 你打过 / 打错 / 正确率 / 当时推荐）与「清空历史」。历史存本机 `sc.history`（最多 30 局，曲线取近 20 局），刷新或重新开始对局都不丢。 | 打完一局看结算面板；自检见 `ui-report.json` 的 `round1Trend / round2Trend / historyAfter1 / historyAfter2 / clearHistory`。 |
-| 7 | 规则与训练口径未被改动：`npm test` **64/64**；牌面自检 **61 牌面 0 问题**；无头浏览器自动打完**两局**、控制台 **0 报错**；桌面 / 笔记本 / 手机三视口与手机结算面板均无横向溢出。 | 见 5.2，可复跑三条命令。 |
+| 7 | **Q7 侧席单列 + 牌墙放大已落地（桌面 ≥1001px）**：上家 / 下家手牌改成**一列竖排**（13~14 张自上而下），席位收窄到 116px，让出的宽度全给中间；牌墩从 20×29 放大到 **30×44**（面积约 2.3 倍，14 墩一面墙），牌池中心加宽到 320–520px。碰 / 杠的牌放在手牌右侧第二列，没有碰杠时该列自动收成 0 宽。 | 桌面 1440 看牌桌；自检见 `ui-report.json` 的 `seatLayout`、`wallSize`、`sideMelds`。 |
+| 8 | 规则与训练口径未被改动：`npm test` **64/64**；牌面自检 **61 牌面 0 问题**；无头浏览器自动打完**两局**、控制台 **0 报错**；桌面 / 笔记本 / 手机三视口与手机结算面板均无横向溢出。 | 见 5.2，可复跑三条命令。 |
 
 ---
 
@@ -31,7 +32,7 @@
 | 验证环境 | Windows / Microsoft Edge（Chromium，无头模式 `--headless=new`）/ Node v22.23.4 |
 | 未验证环境 | Firefox、Safari、真实手机触屏、无楷体字体的系统（回落到宋体/明体）、不支持 `cqw` 容器的旧浏览器、**没有 Web Audio 的旧浏览器（音效自动静默，不影响玩法）**、真实扬声器外放的主观音量 |
 | 非 Godot 工程 | 本次任务目标为网页工程，不涉及 Godot 项目配置、`.tscn`、`check_godot_project.py`；对应结论以「不适用」记录，不伪造通过项 |
-| 已确认决策 | Q1 桌面优先；Q2 图形化牌面；Q3 徽韵墨绿；**Q4 音效（需要）**；**Q5 训练曲线（需要）** —— 用户 2026-12-24 确认 |
+| 已确认决策 | Q1 桌面优先；Q2 图形化牌面；Q3 徽韵墨绿；**Q4 音效（需要）**；**Q5 训练曲线（需要）**；**Q7 上家/下家手牌一列竖排 + 尽量加大中间牌墙** —— 用户 2026-12-24 确认 |
 
 **显式假设（已按 Q1–Q5 收敛）**
 
@@ -62,6 +63,9 @@
 | 13 | 结算面板只有「本局」与「本次对局累计」两行文字，看不出正确率涨没涨、哪种牌老打错（Q5 要） | 基线 `ui.js` 结算只有本局统计 | 每局结束把 `{seq, acc, dacc, correct, total, discards}` 追加进 `sc.history`（最多 30 局）；结算面板画近 20 局 SVG 折线（双线 + 虚线分段 + 悬停提示）+ 图例均值 + 常错牌型 Top 3 + 清空历史 | 已核验（`historyAfter1: 4 → historyAfter2: 5`、`lines.acc: m1 l4`、`dacc: m2 l2`、3 行常错表） |
 | 14 | SVG 折线用 `viewBox` 缩放会让轴标签字体在宽屏/窄屏间忽大忽小 | 设计预判 | `mountTrend` 按 `.trend-plot` 实际像素宽度传 `w/h`，`viewBox` 与像素 1:1；`ResizeObserver` 在窗口/视口变化时重画 | 已核验（桌面 806×160、手机 338×131，`inside: true`） |
 | 15 | （Godot 专属项）工程配置、场景树、设计冻结清单 | 本项目非 Godot | 不适用，不生成伪造证据 | 不适用 |
+| 16 | 上家 / 下家手牌横排 3 行（6 列）占掉左右各 210px，两张侧席把中间牌墙挤到 574 宽（Q7 要） | 改动前实测：`.seat.left/.right` 210×193、手牌 3 行 6 列、`.board` 574×440、牌墩 20×29、牌池 482×346 | 侧席改**一列竖排**（flex 行：手牌列 + 碰杠列；席头绝对定位在顶部竖排），席位收窄到 `minmax(76px, 116px)`；牌墩 `--sw: clamp(19px, min(2.08vw, (100cqw − 88px) / 16.92), 30px)`、`--sh = --sw × 1.46`，侧墙宽高互换；牌池中心放宽到 `minmax(320px, 520px)` | 已核验（`seatLayout.left: {handDir: "column", handRows: 13, handCols: 1, tile: 22×30}`、`wallSize.stack: 30×44`、`.board` 762×590、`topOverflow: false`） |
+| 17 | 手机 390 宽时 14 墩 × 20px = 306px 的顶墙顶出 242px 的牌池（30px×2），只是被侧墙挡住没造成页面横溢；1001 宽极窄桌面同理（牌墩 21px 时 333px > 牌池 328px） | 改动后新增指标 `wallSize.topOverflow` 在 390 与 1001 宽为 `true`（属基线遗留） | 手机（≤640）牌墩按视口收缩 `--sw: clamp(11px, (100vw − 178px)/14, 20px)`；桌面牌墩加「按牌池实际宽度反算」上界 `(100cqw − 88px)/16.92`（`.board` 设 `container-type: inline-size`） | 已核验（390 宽牌墩 15×22；1001 宽 19×28；`topOverflow: false`，360 / 320 宽同样不溢出） |
+| 18 | 侧席空着的碰杠列 / 跨列席头会把单列手牌顶偏（手牌中心比席位中心偏 40px、再偏 7px） | 调试指标 `handCenter 68 vs seatCenter 110` | 碰杠块空时 `.melds:empty { display: none }`，侧席改 flex 绝对定位席头，不再用 grid 列占位 | 已核验（手牌中心 = 席位中心：1440 宽 110 = 110、1280 宽 110 = 110） |
 
 ---
 
@@ -212,10 +216,10 @@
 
 | 断点 | 布局 | 关键改动 |
 |---|---|---|
-| > 1240px（主场景） | 牌桌 + **300px** 侧栏，`max-width 1640`，内边距 18/24px | 手牌牌宽按手牌区宽度反算，14 张恒排一行。实测 1440×1100 `.table` 1074×1058；1280×800 `.table` 914×1102、手牌 14 张单行（牌 56×77） |
-| ≤ 1240px | 牌桌 + 240px 侧栏，侧席 160px | 收紧三列 |
-| ≤ 1000px | 单列；牌桌 上→左→右→中→我 纵向 | 侧栏取消 sticky，日志 220px 高；手牌仍 `nowrap`（≥1001px 的 cqw 规则不再生效） |
-| ≤ 640px | 顶栏两行；上 / 左·右并排 / 中 / 我 | 手牌 `nowrap` + `overflow-x:auto`，牌 42×60；结算卡内边距 14px；训练曲线按窄屏宽重画（338×131），常错表 3 行不横滑 |
+| > 1240px（主场景） | 牌桌 + **300px** 侧栏，`max-width 1640`，内边距 18/24px | 三列 `minmax(76px,116px) / 1fr / minmax(76px,116px)`：**侧席一列竖排**、中间牌墙吃满余宽。手牌牌宽按手牌区宽度反算，14 张恒排一行。实测 1440×1100 `.table` 1074×1184~1207、`.board` 762×590、牌墩 30×44；1280×800 `.table` 914×1124~1150、`.board` 602×533、牌墩 27×39、手牌 14 张单行（牌 56×77） |
+| ≤ 1240px | 牌桌 + 240px 侧栏，侧席 100px（仍为桌面布局、侧席仍竖排） | 三列收紧为 `minmax(84px,104px) / 1fr / minmax(84px,104px)`，侧席碰杠小牌 16×22；1100 宽实测 `.board` 532×470、牌墩 23×33；1001 宽 `.board` 433×478、牌墩 19×28 |
+| ≤ 1000px | 单列；牌桌 上→左→右→中→我 纵向，左/右两家回到**横排折行** | 侧栏取消 sticky，日志 220px 高；手牌仍 `nowrap`（≥1001px 的 cqw 规则不再生效）；牌墩回到 20×29（900 宽实测 `.board` 836×440） |
+| ≤ 640px | 顶栏两行；上 / 左·右并排 / 中 / 我 | 手牌 `nowrap` + `overflow-x:auto`，牌 42×60；**牌墩按视口收缩** `--sw: clamp(11px, (100vw−178px)/14, 20px)`（390 宽 15×22）整面墙不顶出牌池；结算卡内边距 14px；训练曲线按窄屏宽重画（338×131），常错表 3 行不横滑 |
 
 **手牌尺寸公式**
 
@@ -237,8 +241,74 @@
 - 「推荐」不只靠颜色（4.1 硬约束 4）。
 - 所有可点按钮、开关、牌有 `:focus-visible` 焦点环；开关 input 保留原生焦点与键盘空格切换。
 - 折线图 `role="img"` + `aria-label` 概括平均与首尾；每个数据点带 `<title>`。
+- 上家 / 下家手牌改成竖排单列后，牌本身的 `title` / `aria-label` 不变（每张牌仍有「六万」「六万（癞子）」这类语义文本），只是版式从横排改竖排。
 - 音效可在顶栏一键关闭并本机记住；`prefers-reduced-motion` 关闭动效（不关音效——声音由用户独立开关控制）。
 - 文本对比度：正文 `#eef1ea` on `#06110d` ≈ 16:1；次要文字 `#a9b9b0` ≈ 8:1；提示文字 `#dfe8e2` on `#081813` ≈ 12:1（sRGB 相对亮度估算）。
+
+### 4.9 桌面牌桌：侧席单列 + 大牌墙（Q7 定案，≥1001px 生效）
+
+**上家 / 下家（`.seat.left` / `.seat.right`）**
+
+```css
+.table { grid-template-columns: minmax(76px, 116px) minmax(0, 1fr) minmax(76px, 116px); }
+
+.seat.left, .seat.right {                 /* 一行两块：手牌列 + 碰杠列，整体居中 */
+  position: relative; align-self: stretch; width: 100%;
+  display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 4px;
+  padding: 86px 4px 10px; text-align: center;
+}
+.seat.left .seat-head {                   /* 席头绝对定位在顶部，不参与宽度计算，手牌列才严格居中 */
+  position: absolute; top: 12px; left: 0; right: 0;
+  flex-direction: column; align-items: center; gap: 3px; margin: 0;
+}
+.seat.left .hand  { flex: none; flex-direction: column; flex-wrap: nowrap; gap: 0; }
+.seat.left .hand .tile { --tw: clamp(19px, 1.6vw, 22px); --th: calc(var(--tw) * 1.38); margin-bottom: 3px; }
+.seat.left .melds { flex: none; flex-direction: column; gap: 8px; }
+.seat.left .melds:empty { display: none; }                       /* 没碰杠时整块不占位 */
+.seat.left .meld  { flex-direction: column; align-items: center; gap: 2px; margin: 0; }
+.seat.left .meld-tiles { flex-wrap: wrap; justify-content: center; max-width: 79px; row-gap: 2px; }
+.seat.left .melds .tile.small { --tw: 18px; --th: 25px; }        /* 碰 3 张 56px / 明杠 4 张 75px，都一行 */
+```
+
+- **手牌一列自上而下**：14 张（摸牌后）在 1440 宽为 22×30 → 手牌列高 462px；1280 宽 20×28 → 392px；1100 宽 19×26 → 364px。牌的 `title` / `aria-label` 不变（每张牌仍是「六万」「六万（癞子）」这类语义文本），只是版式从横排改竖排。
+- **碰 / 杠放在手牌右侧**（同一 flex 行）：块内是「标签在上、牌一行」；1440 / 1280 宽下手牌 22/20 + 间隔 4 + 碰 56 / 明杠 75 ≤ 席内宽 108，**碰与明杠都保持一行**（自检 `sideMelds.leftPung.meldCols: 3`、`rightKong.meldCols: 4`）。没有碰杠时 `.melds:empty { display:none }`，手牌列与席位中心完全对齐（自检 `handCenter == seatCenter`）。碰杠是横排，不改变手牌列高度，**不会把牌桌顶高**。
+- **1001–1240 窄桌面**（媒体查询 `(min-width:1001px) and (max-width:1240px)`）：侧席收窄到 100px、碰杠小牌降到 16×22（碰 47px、明杠 63px 仍一行）；牌池中心列下限收到 272px、弃牌侧列 44px，信息卡不至于把两侧弃牌列挤没。
+- **≤1000px**：这些规则整段不生效，上家 / 下家回到原来的横排折行（手机 390 宽 `handDir: "row"`、4 行 4 列）。
+
+**中间牌墙（`.wall-* .stack`）**
+
+| 项 | 改前 | 1440 宽 | 1280 宽 | 1100 宽 | 1001 宽 |
+|---|---|---|---|---|---|
+| 正面牌墩（上 / 下墙） | 20×29 | **30×44** | 27×39 | 23×33 | 19×28 |
+| 侧面牌墩（左 / 右墙，转 90°） | 28×20 | **44×30** | 39×27 | 33×23 | 28×19 |
+| 墩间距 | 2px | 3px | 3px | 3px | 3px |
+| 一面墙 14 墩的长度 | 306px | 459px | 417px | 361px | 305px |
+| 牌池（`.pond`）宽×高 | 482×346 | 631×458 | 480×412 | 421×359 | 334×379 |
+| 牌池中心信息卡实得宽 | 320 | 465 | 320 | 295 | 272 |
+| 牌墩面积 | 580px² | **1320px²（≈2.3×）** | 1053px² | 759px² | 532px² |
+| 牌墙区域（`.board`） | 574×440 | **762×590** | 602×533 | 532×470 | 433×478 |
+
+```css
+@media (min-width: 1001px) {
+  .board { padding: 12px; gap: 10px; container-type: inline-size; }
+  .table {
+    /* 取「2.08vw」与「按牌池可用宽度反算」的较小值，再夹在 19–30px。
+       反算式：牌池宽 = 牌池容器 − 内边距 24 − 两侧墙 2×(--sh = 1.46×--sw) − 列间距 20；
+       14 墩墙长 = 14×--sw + 13×3；两者相等留 4px 余量 → --sw = (100cqw − 88) / 16.92。 */
+    --sw: clamp(19px, min(2.08vw, (100cqw - 88px) / 16.92), 30px);
+    --sh: calc(var(--sw) * 1.46);
+  }
+  .wall { gap: 3px; }
+  .wall-top .stack, .wall-bottom .stack { width: var(--sw); height: var(--sh); }
+  .wall-left .stack, .wall-right .stack { width: var(--sh); height: var(--sw); }
+  .pond { padding: 10px; gap: 8px; grid-template-columns: minmax(64px, 1fr) minmax(320px, 520px) minmax(64px, 1fr); }
+  .pond-center { padding: 12px 14px; }
+}
+```
+
+- 牌墩尺寸由两条约束共同决定：① **高度**不能把牌桌拉高——牌桌中段高度由侧席 14 张牌 + 席头决定（1440 宽 590px），一面墙 `14×30 + 13×3 = 459px` 加两侧墙 2×44 正好填满；② **宽度**不能顶出牌池——`(100cqw − 88px)/16.92` 在 1001–1100 宽接管，把牌墩压到 19–23px。
+- 墩内两层错位与指示牌字号同步放大（`.wall-top .lyr { height: calc(100% - 10px) }`、`.lyr.top { bottom: 10px }`、`.lyr.up 11px`、侧墙 10px、红中 14px）。
+- 手机（≤640）牌墩另按视口收缩，修掉基线遗留的顶墙顶出牌池 30px 的问题（见 S3 第 17 条）。
 
 ---
 
@@ -255,8 +325,8 @@
 | `src/audio.js` | **新增**（177 行） | Web Audio 现场合成 7 种音效；`SCAudio = { play, unlock, setEnabled, isEnabled, report }`；手势自动 `unlock` |
 | `src/main.js` | 修改（256 → 332 行） | `sc.sound` 设置与开关；`act()` 按新事件放音（`playEventSound`）；`button()` 轻触音；`sc.history` 读写（`loadHistory / saveHistory / recordRound / clearHistory`，最多 30 局）；结算时把 `history` 与 `clearHistory` 挂到 `totals`；`重新开始` 文案注明「训练曲线历史保留」 |
 | `src/ui.js` | 重写（266 → 606 行） | 导出 `SCUI` 的 13 个成员**完全一致**；新增 `svg()`、`trendPoints()`、`trendSvg()`、`mountTrend()`、`mistakeList()`、`trendSection()`；`renderResult` 在 stats 与 review 之间插入 `.result-trend`，挂载后按实测宽度画图 |
-| `css/style.css` | 重写（519 → 1289 行） | 第 3 轮新增「训练曲线与常错牌型」段（约 60 行）：`.trend-head / .link-btn / .trend-plot / .trend-grid / .trend-axis / .trend-line.acc|dacc / .trend-dot / .trend-legend / .lg / .mistake-table / .mk-*` |
-| `tools/verify-ui.mjs` | 修改（347 行） | 加 `--autoplay-policy=no-user-gesture-required`；预置 3 局示例历史后实打 2 局；新增 `seededHistory / historyAfter1 / historyAfter2 / resultModal2 / round1Trend / round2Trend / resultMobile / audio / audioToggle / clearHistory` 报告项；新增截图 `v2-result-mobile.png` |
+| `css/style.css` | 重写（519 → 1405 行） | 第 3 轮新增「训练曲线与常错牌型」段；第 4 轮（Q7）：`.table` 三列改 `minmax(76px,116px) / 1fr / minmax(76px,116px)`、新增「桌面：侧席单列」与「桌面：中间牌墙放大」两段（约 80 行：`.seat.left/.right` 竖排 grid、`.hand` column、`.melds` 第二列、`--sw/--sh` 牌墩、牌池加宽），≤640px 牌墩按视口收缩 |
+| `tools/verify-ui.mjs` | 修改（347 → 413 行） | 第 3 轮：自动播放策略参数、预置 3 局历史后实打 2 局、`seededHistory / historyAfter1 / historyAfter2 / resultModal2 / round1Trend / round2Trend / resultMobile / audio / audioToggle / clearHistory`；第 4 轮（Q7）：`seatLayout`（侧席手牌 `handDir / handRows / handCols / tile / insideSeat`）、`wallSize`（牌墩尺寸、每面墙墩数、顶/侧墙是否溢出）、`sideMelds`（往侧席塞 3 张碰 + 4 张明杠验证排版） |
 | `tools/verify-tiles.mjs`、`tools/tiles-gallery.html` | 第 2 轮新增 | 牌面几何自检与规格表 |
 | `docs/screenshots/*.png` | 更新 | 桌面 / 笔记本 1280 / 移动 / 结算（桌面，5 局曲线）/ 结算（手机，338 宽曲线）/ 牌面规格表 共 6 张 |
 | `README.md` | 更新 | 音效与训练曲线说明、验证命令、截图清单 |
@@ -283,15 +353,21 @@ node tools/verify-tiles.mjs
 | `npm test` | tests 64 / pass 64 / fail 0 | 通过 |
 | 控制台错误/警告（`errors`） | `[]` | 通过 |
 | 牌面自检 | `tiles: 61 / faces: 61 / problems: [] / errors: []` | 通过 |
-| 桌面 1440×1100 | `overflowX: false`、`.topbar` 高 64、`.table` 1074×1058、手牌牌面 58×80 | 通过 |
-| 笔记本 1280×800 | `overflowX: false`、`handRows: 1`、`rowCounts: [14]`、牌 56×77、`.table` 914×1102 | 通过 |
-| 移动 390×844 | `overflowX: false`、`.topbar` 高 127、`.table` 370×1298、手牌 42×60 | 通过 |
+| 桌面 1440×1100 | `overflowX: false`、`.topbar` 高 64、`.table` 1074×1184、`.board` 762×590、`.pond` 631×458、手牌牌面 58×80 | 通过 |
+| 笔记本 1280×800 | `overflowX: false`、`handRows: 1`、`rowCounts: [14]`、牌 56×77、`.table` 914×1124、牌墩 27×39 | 通过 |
+| 移动 390×844 | `overflowX: false`、`.topbar` 高 127、`.table` 370×1261、`.board` 334×406、`.pond` 254×326、手牌 42×60 | 通过 |
+| 侧席单列（Q7，桌面） | `seatLayout.left/right`: `handDir: "column"`、`handRows: 13`、`handCols: 1`、牌 22×30、`insideSeat: true`、席位 116×590；手牌列中心 = 席位中心（110 = 110） | 通过 |
+| 侧席单列（Q7，手机） | `handDir: "row"`、`handRows: 4`、`handCols: 4`、席位 161×237、牌 26×36（≤1000 宽回到横排折行，不被竖排撑高） | 通过 |
+| 中间牌墙（Q7，桌面） | `wallSize`: `stack 30×44`、`stackSide 44×30`、`wallTop 631×44`（含 14 墩）、`wallLeft 44×458`、`stacksPerWall: 14`、`topOverflow: false`、`sideOverflow: false`；另在 1280 / 1100 / 1001 宽复量：牌墩 27×39 / 23×33 / 19×28，均 `topOverflow: false` | 通过 |
+| 中间牌墙（Q7，手机） | `stack 15×22`、`wallTop 254×22`、`topOverflow: false`（修掉基线遗留的顶墙溢出） | 通过 |
+| 侧席碰杠牌（Q7） | 注入 3 张碰 + 4 张明杠：`leftPung {meldTiles: 3, meldRows: 1, meldCols: 3}`、`rightKong {meldTiles: 4, meldRows: 1, meldCols: 4}`、`allInsideSeat: true`、`overflowX: false`，牌桌高度不变 | 通过 |
+| 侧席 14 张牌（Q7） | 侧席各补 1 张到 14 张：1440 宽手牌 14 行、席高仍 590，牌桌高度 1184 不变；1280 / 1100 同样不变 | 通过 |
 | 历史持久化（Q5） | `seededHistory: 3` → 第 1 局后 `historyAfter1: 4` → 第 2 局后 `historyAfter2: 5`；`historySample` 含 `seq/acc/dacc/discards` | 通过 |
 | 训练曲线（5 局：3 示例 + 2 实打） | 标题「训练曲线 · 近 5 局」；`lines`: `acc {m:1, l:4}`（5 点连成一条）、`dacc {m:2, …}`（示例第 2 局 `dacc: null` 处断开重起笔；后续 `l` 随两局实打的决策次数为 0–2）；`accDots: 5`；`axisLabels: ["100%","50%","0%","第 1 局","第 5 局"]`；图例「近 5 局平均：出牌 76% · 决策 75% · 最近 100%」；SVG `aria-label` 完整 | 通过 |
 | 折线几何 | 桌面 `plotBox 812×166`、`svgBox 806×160`、`inside: true`；手机 `svg 338×131`（ResizeObserver 重画） | 通过 |
 | 常错牌型 Top 3 | 表头 `["牌型","你打过","打错","正确率","当时推荐"]`；3 行（示例历史中 `w5`/`z`/`b3` 各打错 2 次，正确率 0% / 0% / 33%）；`recTiles: 4`（当时推荐的牌以图形牌面渲染） | 通过 |
 | 清空历史 | 点击后 `historyLen: 0`、`svgGone: true`、空状态文案出现 | 通过 |
-| 结算面板（桌面） | 两局均 `shown: true`；第 2 局卡片 861×990 适配 1440×1100（`fitsViewport: true`） | 通过 |
+| 结算面板（桌面） | 两局均 `shown: true`；第 2 局卡片约 854×982 适配 1440×1100（`fitsViewport: true`） | 通过 |
 | 结算面板（手机） | `overflowX: false`、卡片 374×776 适配、`mistakeScrolls: false` | 通过 |
 | 音效（Q4） | `toggle: true / checked: true`；`state: "running"`；`counts` 见 `discard / pung / kong / draw / win / click` 若干次；`voices` 7 种 | 通过 |
 | 音效开关 | 关：`offEnabled: false`、`sc.sound = "0"`；再开：`onEnabled: true` | 通过 |
@@ -309,6 +385,10 @@ node tools/verify-tiles.mjs
 | Q3 徽韵墨绿 | `:root` token | 用户 | — | — | **已确认** |
 | Q4 音效 | 新增 `src/audio.js`；无音频文件 | 用户 | — | — | **已确认并落地**（4.4，`state: running`） |
 | Q5 训练曲线 | 结算新增曲线 + 常错牌型 + `sc.history` | 用户 | — | — | **已确认并落地**（4.5，5 局曲线 / Top3 / 清空） |
+| Q7 侧席单列 + 大牌墙 | 桌面 ≥1001px：上家/下家手牌一列竖排、牌墩 30×44、牌池加宽；侧席碰杠放第二列 | 用户 | — | — | **已确认并落地**（4.9，`handRows: 1 列`、`stack 30×44`、碰杠 1 行） |
+| 侧席手牌是否要「侧转 90°」（真实麻将朝向） | 现为牌面朝上竖排（字正），未做旋转 | 设计取舍 | 要旋转需交换宽高并重排字号（`.face-*` 用 `--th` 计算），改动面较大 | 观感更像真桌，但小牌更难认 | 待确认（默认不旋转） |
+| 1001–1240 宽时侧席较挤（侧席 100px，信息卡 272–295 宽） | 三列同时放下 13 列手牌 + 牌墙 + 侧栏，宽度本来就紧；碰杠小牌降到 16×22、牌池中心下限 272px 才排得下 | 设计取舍 | 需要的话可在 ≤1240 直接改成「单列布局」（和 ≤1000 一样） | 该区间观感偏挤，功能正常 | 已记录（1001 / 1100 已实测无溢出） |
+| 牌墙放大后牌桌变高约 126–150px | 1440 宽 `.table` 1058 → 1184~1207 | 设计取舍（要「尽量加大牌墙」的必然结果） | 若嫌高可把 `--sw` 上限从 30px 调到 26px | 900 高屏幕需要多滚一点 | 待确认 |
 | 真实浏览器首次点击是否出声 | 自动播放策略：无头环境无法完全复现 | 目标浏览器 | 真实 Edge/Chrome 打开点一张牌听 | 首声可能延迟到第 2 次点击 | 待真机确认 |
 | 音效主观音量/音色是否合适 | 目前 `MASTER 0.55`、单声峰值 0.07–0.30 | 用户听感 | 听一遍，需要则改 `audio.js` 里的 `MASTER` 或单一音色 | 无功能影响 | 待确认 |
 | 常错牌型只统计「出牌」 | 决策（碰/杠/过）错误未纳入 Top3 | 设计取舍 | 需要的话把 `decisions` 也存进 history | 决策类错误只能在复盘表逐局看 | 已记录（默认按出牌统计） |
@@ -327,7 +407,8 @@ node tools/verify-tiles.mjs
 - ~~**Q4** 音效~~ → **需要（已确认并落地）**：7 种 Web Audio 合成音效 + 顶栏开关，0 音频文件
 - ~~**Q5** 训练曲线~~ → **需要（已确认并落地）**：近 20 局双折线 + 常错牌型 Top 3 + 清空历史
 - **Q6** 是否把「AI 建议」扩展为大模型复盘（`需求文档.md` §12 第 9 条当前默认不做）—— 需要联网与 API Key，超出纯前端离线约束。**未确认，默认不做**。
-- 可选微调（不阻塞）：音效总音量/单个音色、常错牌型是否纳入碰杠决策、曲线是否同时显示「本局手数」。
+- ~~**Q7** 上家/下家手牌一列竖排 + 尽量加大中间牌墙~~ → **已落地（2026-12-24 第 4 轮）**：桌面侧席竖排 1 列、牌墩 20×29 → 30×44、牌池 482 → 631 宽；顺带修了手机顶墙溢出。
+- 可选微调（不阻塞）：音效总音量/单个音色、常错牌型是否纳入碰杠决策、曲线是否同时显示「本局手数」、侧席手牌是否侧转 90°、`--sw` 上限（牌墙大小 vs 牌桌高度）。
 
 ---
 
@@ -335,7 +416,7 @@ node tools/verify-tiles.mjs
 
 - **本轮产出**：`shucheng-mahjong-v2/`（可双击运行）、`docs/UI深化设计.md`（本文件）、`docs/screenshots/`（6 张实拍）、`tools/verify-ui.mjs` + `tools/ui-report.json`、`tools/verify-tiles.mjs` + `tools/tiles-report.json` + `tools/tiles-gallery.html`。
 - **未完成**：Q6 大模型复盘（未确认）、浅色主题、真机触屏与 Firefox/Safari 验证、真实扬声器听感确认。
-- **建议下一步**：在真实 Edge/Chrome 打开 `index.html` 打两局，听一下音效音量、看一眼结算面板的曲线是否好读；需要调音就改 `src/audio.js` 的 `MASTER` 与 `SOUNDS` 表，需要调曲线就改 `ui.js` 的 `trendSvg()` 与 `style.css` 的 `.trend-*` 段。
+- **建议下一步**：在真实 Edge/Chrome 打开 `index.html` 打两局，听一下音效音量、看一眼结算面板的曲线是否好读；再看一眼桌面牌桌——侧席竖排与放大的牌墙是否符合预期（需要再大/再小就改 `style.css` 的 `--sw: clamp(21px, 2.08vw, 30px)` 上限；想更紧凑就把上限调到 26px）。
 
 ---
 
