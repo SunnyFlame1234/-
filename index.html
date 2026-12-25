@@ -50,6 +50,7 @@
             <option value="300">快速</option>
           </select>
         </label>
+        <button type="button" id="btn-llm" class="btn-new btn-llm" title="配置其他三家 AI 是否接入大模型">大模型：关</button>
         <button type="button" id="btn-new" class="btn-new">重新开始</button>
       </div>
     </header>
@@ -101,6 +102,107 @@
 
   <div id="result" class="result" hidden></div>
 
+  <!-- 大模型设置（提示词 1225 建议第 2 条）：默认不启用；下家、对家、上家各一份配置，可分别用不同的模型和接口。 -->
+  <div id="llm-panel" class="llm-panel" hidden>
+    <div class="llm-card" role="dialog" aria-modal="true" aria-labelledby="llm-title">
+      <div class="llm-head">
+        <h2 id="llm-title">大模型设置（其他三家 AI · 可分别配置）</h2>
+        <button type="button" id="llm-close-x" class="result-close" title="关闭" aria-label="关闭大模型设置">×</button>
+      </div>
+      <div class="llm-body">
+        <!-- 每家的配置 -->
+        <div id="llm-seat-view" class="llm-view">
+        <div class="llm-tabs" role="tablist" aria-label="选择要配置的座位">
+          <button type="button" class="llm-tab" role="tab" data-seat="1" aria-selected="true">下家</button>
+          <button type="button" class="llm-tab" role="tab" data-seat="2" aria-selected="false">对家</button>
+          <button type="button" class="llm-tab" role="tab" data-seat="3" aria-selected="false">上家</button>
+        </div>
+        <label class="llm-check">
+          <input type="checkbox" id="llm-enabled">
+          <span>这一家启用大模型（不启用就用本地 AI；你的实时提示和正确率始终用本地算法）</span>
+        </label>
+        <div class="llm-row">
+          <label for="llm-provider">供应商</label>
+          <div class="llm-inline">
+            <select id="llm-provider"></select>
+            <button type="button" id="llm-cp-edit" class="llm-mini" hidden>编辑</button>
+          </div>
+        </div>
+        <p id="llm-provider-note" class="llm-note"></p>
+        <label class="llm-row" id="llm-base-row">
+          <span>接口地址</span>
+          <input type="url" id="llm-base" placeholder="https://…/v1" autocomplete="off" spellcheck="false">
+        </label>
+        <label class="llm-row">
+          <span>模型</span>
+          <input type="text" id="llm-model" list="llm-model-list" placeholder="模型名称" autocomplete="off" spellcheck="false">
+        </label>
+        <datalist id="llm-model-list"></datalist>
+        <label class="llm-row" id="llm-key-row">
+          <span>API Key</span>
+          <input type="password" id="llm-key" placeholder="sk-…（本地 Ollama 不需要）" autocomplete="off">
+        </label>
+        <label class="llm-row">
+          <span>超时（秒）</span>
+          <input type="number" id="llm-timeout" min="2" max="120" step="1">
+        </label>
+        <p class="llm-note">
+          下家、对家、上家可以分别选供应商、模型，也可以只给其中一家或两家启用，其余用本地 AI。供应商下拉框最后可「＋ 新增自定义供应商」（名称、接口格式、地址、Key、模型列表），保存后三家都能选用。
+          API Key 只保存在本机浏览器里（localStorage），只发给你填写的接口。每次请求只发送该座位看得见的信息（自己的手牌、各家弃牌和碰杠、癞子、牌墙余量），
+          不发送其他玩家的手牌。不启用、请求失败、超时或返回不合法时，会自动改用本地 AI，规则和以前完全一样。
+        </p>
+        </div>
+
+        <!-- 自定义供应商编辑（像 WorkBuddy 一样：先建供应商，再给各家选用） -->
+        <div id="llm-cp-view" class="llm-view" hidden>
+          <p class="llm-cp-title" id="llm-cp-title">新增自定义供应商</p>
+          <label class="llm-row">
+            <span>名称</span>
+            <input type="text" id="llm-cp-name" maxlength="40" placeholder="例如：我的中转站、公司网关" autocomplete="off">
+          </label>
+          <label class="llm-row">
+            <span>接口格式</span>
+            <select id="llm-cp-format"></select>
+          </label>
+          <label class="llm-row">
+            <span>接口地址</span>
+            <input type="url" id="llm-cp-base" placeholder="https://api.example.com/v1" autocomplete="off" spellcheck="false">
+          </label>
+          <label class="llm-row">
+            <span>API Key</span>
+            <input type="password" id="llm-cp-key" placeholder="没有可留空" autocomplete="off">
+          </label>
+          <div class="llm-row llm-row-top">
+            <label for="llm-cp-models">模型列表</label>
+            <div class="llm-stack">
+              <textarea id="llm-cp-models" rows="4" placeholder="每行一个模型名，例如&#10;deepseek-chat&#10;qwen-plus" spellcheck="false"></textarea>
+              <div class="llm-inline">
+                <button type="button" id="llm-cp-fetch" class="llm-mini">获取模型列表</button>
+                <button type="button" id="llm-cp-test" class="llm-mini">测试连接</button>
+                <span class="llm-note">测试用列表里的第一个模型</span>
+              </div>
+            </div>
+          </div>
+          <p class="llm-note">接口地址填到版本号即可（如 …/v1），程序会自动补 /chat/completions（Anthropic 格式补 /messages）；也可以直接填完整地址。</p>
+        </div>
+        <p id="llm-test-result" class="llm-test" role="status"></p>
+      </div>
+      <div class="llm-foot" id="llm-seat-foot">
+        <button type="button" id="llm-test" class="btn-new">测试连接</button>
+        <button type="button" id="llm-copy" class="btn-new" title="把这一家的供应商、接口地址、模型、Key 复制给另外两家">应用到另外两家</button>
+        <span class="llm-spacer"></span>
+        <button type="button" id="llm-cancel" class="btn-new">取消</button>
+        <button type="button" id="llm-save" class="llm-primary">保存</button>
+      </div>
+      <div class="llm-foot" id="llm-cp-foot" hidden>
+        <button type="button" id="llm-cp-delete" class="btn-new llm-danger">删除供应商</button>
+        <span class="llm-spacer"></span>
+        <button type="button" id="llm-cp-back" class="btn-new">返回</button>
+        <button type="button" id="llm-cp-done" class="llm-primary">确定</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 普通 script 按依赖顺序加载；双击打开（file://）时浏览器不允许 ES 模块。 -->
   <script src="src/tiles.js"></script>
   <script src="src/winCheck.js"></script>
@@ -110,6 +212,7 @@
   <script src="src/game.js"></script>
   <script src="src/ai.js"></script>
   <script src="src/trainer.js"></script>
+  <script src="src/llm.js"></script>
   <script src="src/audio.js"></script>
   <script src="src/ui.js"></script>
   <script src="src/main.js"></script>

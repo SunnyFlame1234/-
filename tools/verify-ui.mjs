@@ -448,6 +448,45 @@ report.round1Trend = await evaluate(readTrend);
 report.historyAfter1 = await evaluate(historyLen);
 if (round1) await shot('v2-result.png');
 
+// 提示词 1225 建议：关闭结算窗口看桌面复盘（× / 遮罩 / Esc），再点「查看结算」重新打开
+const reviewState = `(() => {
+  const r = document.getElementById('result');
+  return {
+    resultHidden: r.hidden,
+    closeX: !!r.querySelector('.result-close'),
+    secondary: r.querySelector('.result-foot .secondary')?.textContent || null,
+    actions: [...document.querySelectorAll('#actions button')].map(b => b.textContent),
+    pondTiles: document.querySelectorAll('[class*="pond"] .tile').length,
+    status: document.getElementById('status')?.textContent || null,
+  };
+})()`;
+const reopen = `(() => { const b = [...document.querySelectorAll('#actions button')].find(b => b.textContent === '查看结算'); if (b) b.click(); return !!b; })()`;
+if (round1) {
+  report.review = { before: await evaluate(reviewState) };
+  await evaluate(`document.querySelector('#result .result-close')?.click()`);
+  await sleep(300);
+  report.review.afterCloseX = await evaluate(reviewState);
+  await shot('v2-review.png');
+  report.review.reopened = await evaluate(reopen);
+  await sleep(300);
+  report.review.afterReopen = await evaluate(reviewState);
+  await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))`);
+  await sleep(300);
+  report.review.afterEsc = await evaluate(reviewState);
+  await evaluate(reopen);
+  await sleep(300);
+  await evaluate(`(() => { const r = document.getElementById('result'); r.dispatchEvent(new MouseEvent('click', { bubbles: true })); })()`);
+  await sleep(300);
+  report.review.afterBackdrop = await evaluate(reviewState);
+  await evaluate(reopen);
+  await sleep(300);
+  report.review.final = await evaluate(reviewState);
+  const v = report.review;
+  report.review.ok = !!(v.before.closeX && v.before.secondary && !v.before.resultHidden
+    && v.afterCloseX.resultHidden && v.afterCloseX.actions.includes('查看结算') && v.afterCloseX.actions.includes('下一局')
+    && !v.afterReopen.resultHidden && v.afterEsc.resultHidden && v.afterBackdrop.resultHidden && !v.final.resultHidden);
+}
+
 // 第 2 局：点「下一局」再自动打完，验证历史累积、曲线从 1 个点变成 2 个点
 await evaluate(`(() => { const b = document.querySelector('#result .result-foot .primary'); if (b) b.click(); })()`);
 await sleep(500);
@@ -619,6 +658,223 @@ report.themeOff = await evaluate(`(() => {
   const cs = (s, p) => { const n = document.querySelector(s); return n ? getComputedStyle(n)[p] : null; };
   return { theme: document.documentElement.dataset.theme || null, toggle: document.getElementById('opt-theme')?.checked ?? null, stored: localStorage.getItem('sc.theme'), tableBg: cs('.table', 'backgroundColor'), overflowX: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1 };
 })()`);
+
+// ---------- 大模型设置（提示词 1225 建议第 2 条） ----------
+// 默认关闭；打开面板看默认值、可选服务商（含 Ollama 本地免费、有免费额度的服务商）、卡片不溢出；Esc 能关。
+report.llmPanel = await evaluate(`(() => {
+  const $ = id => document.getElementById(id);
+  const btn = $('btn-llm'), panel = $('llm-panel');
+  const before = { label: btn.textContent, on: btn.classList.contains('on'), hidden: panel.hidden };
+  btn.click();
+  const opts = [...$('llm-provider').options].map(o => o.textContent);
+  const card = panel.querySelector('.llm-card').getBoundingClientRect();
+  return {
+    before,
+    open: {
+      hidden: panel.hidden,
+      enabled: $('llm-enabled').checked,
+      provider: $('llm-provider').value,
+      base: $('llm-base').value,
+      model: $('llm-model').value,
+      key: $('llm-key').value,
+      timeout: $('llm-timeout').value,
+      options: opts.length,
+      ollamaFree: opts.some(t => /Ollama/.test(t) && /免费/.test(t)),
+      freeTier: opts.some(t => /免费额度|免费模型/.test(t)),
+      card: { w: Math.round(card.width), h: Math.round(card.height) },
+      cardFits: card.width <= innerWidth && card.height <= innerHeight,
+      overflowX: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
+      note: $('llm-provider-note').textContent,
+    },
+  };
+})()`);
+await shot('v2-llm-panel.png');
+report.llmPanel.closedByEsc = await evaluate(`(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); return document.getElementById('llm-panel').hidden; })()`);
+
+// 用假的 fetch 模拟 OpenAI 兼容接口：按提示词里的可选操作回一个 JSON，并记录请求内容和是哪一家发的。
+// 三家分别配置：下家 = Ollama 本地（无 Key）、对家 = 自定义接口（另一个地址 / 模型 / Key）、上家 = 不启用（本地 AI）。
+report.llmTest = await evaluate(`(async () => {
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const $ = id => document.getElementById(id);
+  const tab = s => document.querySelector('#llm-panel .llm-tab[data-seat="' + s + '"]');
+  window.__llmRealFetch = window.fetch;
+  window.__llmCalls = [];
+  window.__llmMode = 'ok';
+  window.fetch = async (url, init) => {
+    // 自定义供应商的「获取模型列表」：GET {base}/models
+    if (init && init.method === 'GET' && String(url).endsWith('/models')) {
+      window.__llmCalls.push({ url: String(url), method: 'GET', auth: (init.headers && init.headers.Authorization) || null, body: {}, models: true });
+      return { ok: true, status: 200, text: async () => JSON.stringify({ data: [{ id: 'relay-big' }, { id: 'seat2-model' }] }) };
+    }
+    const body = JSON.parse((init && init.body) || '{}');
+    const user = body.messages && body.messages.length ? body.messages[body.messages.length - 1].content : '';
+    const seatM = user.match(/你坐「(下家|对家|上家)」/);
+    const call = { url: String(url), method: init && init.method, auth: (init && init.headers && init.headers.Authorization) || null, body, hasHand: user.includes('【你的手牌】'), seat: seatM ? seatM[1] : null };
+    window.__llmCalls.push(call);
+    if (window.__llmMode === 'fail') return { ok: false, status: 401, text: async () => '{"error":"invalid key"}' };
+    const lines = user.split('\\n');
+    const code = head => { const l = lines.find(x => x.includes(head)); const m = l && l.match(/\\(代码 ([wtb][1-9]|z)\\)/); return m ? m[1] : null; };
+    let content = '{"action":"pass"}';
+    if (lines.some(l => l.includes('- 自摸胡牌：'))) content = '{"action":"win"}';
+    else if (lines.some(l => l.includes('- 出牌：'))) { const t = code('可选牌：'); if (t) content = JSON.stringify({ action: 'discard', tile: t }); }
+    else if (lines.some(l => l.includes('- 暗杠：'))) { const t = code('- 暗杠：'); if (t) content = JSON.stringify({ action: 'concealedKong', tile: t }); }
+    else if (lines.some(l => l.includes('- 补杠：'))) { const t = code('- 补杠：'); if (t) content = JSON.stringify({ action: 'addKong', tile: t }); }
+    else if (lines.some(l => l.includes('- 4 癞子杠：'))) content = '{"action":"fourJokerKong","layer":"top"}';
+    call.content = content;
+    return { ok: true, status: 200, text: async () => JSON.stringify({ choices: [{ message: { content } }] }) };
+  };
+
+  // ① 「应用到另外两家」后点「取消」：不保存，本机配置不变
+  $('btn-llm').click();
+  $('llm-enabled').checked = true;
+  $('llm-copy').click();
+  const copyTabs = [...document.querySelectorAll('#llm-panel .llm-tab')].map(b => b.textContent);
+  $('llm-cancel').click();
+  const afterCancel = localStorage.getItem('sc.llm');
+
+  // ② 正式配置三家
+  $('btn-llm').click();
+  const tabsAtOpen = [...document.querySelectorAll('#llm-panel .llm-tab')].map(b => ({ text: b.textContent, on: b.classList.contains('on') }));
+  // 下家：Ollama 本地，测试连接
+  $('llm-provider').value = 'ollama';
+  $('llm-provider').dispatchEvent(new Event('change', { bubbles: true }));
+  $('llm-enabled').checked = true;
+  $('llm-key').value = '';
+  $('llm-test').click();
+  await sleep(300);
+  const testText = $('llm-test-result').textContent;
+  const testClass = $('llm-test-result').className;
+  // 对家：像 WorkBuddy 一样新增自定义供应商（名称 / 接口格式 / 地址 / Key / 获取模型列表 / 测试），确定后自动选中
+  tab(2).click();
+  const seat2Initial = { enabled: $('llm-enabled').checked, testText: $('llm-test-result').textContent };
+  const newOpt = [...$('llm-provider').options].find(o => /新增自定义供应商/.test(o.textContent));
+  $('llm-provider').value = newOpt.value;
+  $('llm-provider').dispatchEvent(new Event('change', { bubbles: true }));
+  const cpViewShown = !$('llm-cp-view').hidden && $('llm-seat-view').hidden;
+  const formats = [...$('llm-cp-format').options].map(o => o.textContent);
+  // 不填就点确定：给出提示，不关闭编辑页
+  $('llm-cp-done').click();
+  const emptyError = $('llm-test-result').textContent;
+  $('llm-cp-name').value = '我的中转站';
+  $('llm-cp-format').value = 'openai';
+  $('llm-cp-base').value = 'https://seat2.example/v1';
+  $('llm-cp-key').value = 'sk-seat2';
+  $('llm-cp-fetch').click();
+  await sleep(300);
+  const fetchedModels = $('llm-cp-models').value.split(String.fromCharCode(10));
+  const fetchText = $('llm-test-result').textContent;
+  $('llm-cp-models').value = ['seat2-model', 'relay-big'].join(String.fromCharCode(10));
+  $('llm-cp-test').click();
+  await sleep(300);
+  const cpTestText = $('llm-test-result').textContent;
+  $('llm-cp-done').click();
+  const afterDone = {
+    backToSeat: !$('llm-seat-view').hidden && $('llm-cp-view').hidden,
+    providerText: $('llm-provider').selectedOptions[0] && $('llm-provider').selectedOptions[0].textContent,
+    model: $('llm-model').value,
+    baseRowHidden: $('llm-base-row').hidden, keyRowHidden: $('llm-key-row').hidden,
+    editVisible: !$('llm-cp-edit').hidden,
+    modelOptions: [...$('llm-model-list').options].map(o => o.value),
+  };
+  $('llm-enabled').checked = true;
+  // 上家：保持不启用；再切回下家，确认下家的表单没被对家覆盖
+  tab(3).click();
+  const seat3Enabled = $('llm-enabled').checked;
+  tab(1).click();
+  const seat1Back = { provider: $('llm-provider').value, model: $('llm-model').value, key: $('llm-key').value, enabled: $('llm-enabled').checked, testText: $('llm-test-result').textContent };
+  const tabsBeforeSave = [...document.querySelectorAll('#llm-panel .llm-tab')].map(b => b.textContent);
+  $('llm-save').click();
+  const saved = JSON.parse(localStorage.getItem('sc.llm') || 'null');
+  const c0 = window.__llmCalls[0];
+  const pick = c => c && { enabled: c.enabled, provider: c.provider, model: c.model };
+  return {
+    copyTabs, cancelKeptOld: afterCancel === null || !JSON.parse(afterCancel).seats || Object.values(JSON.parse(afterCancel).seats).every(c => !c.enabled),
+    tabsAtOpen, testText, testClass,
+    testCall: c0 ? { url: c0.url, method: c0.method, hasAuth: !!c0.auth, model: c0.body.model, stream: c0.body.stream, temperature: c0.body.temperature } : null,
+    seat2Initial, seat3Enabled, seat1Back, tabsBeforeSave,
+    customProvider: { cpViewShown, formats, emptyError, fetchedModels, fetchText, cpTestText, afterDone,
+      saved: saved && saved.custom ? saved.custom.map(c => ({ name: c.name, format: c.format, baseUrl: c.baseUrl, hasKey: !!c.apiKey, models: c.models })) : null },
+    panelHiddenAfterSave: $('llm-panel').hidden,
+    btnLabel: $('btn-llm').textContent, btnOn: $('btn-llm').classList.contains('on'),
+    saved: saved && saved.seats ? { 1: pick(saved.seats[1]), 2: pick(saved.seats[2]), 3: pick(saved.seats[3]) } : saved,
+    status: $('status').textContent,
+  };
+})()`);
+
+// 启用后：下家、对家各自走自己的大模型接口（请求地址 / 模型 / Key 互不串），上家不发请求（本地 AI）；
+// 然后把假接口切成 401，确认失败时退回本地 AI、对局继续，最后在面板里把三家都关掉。
+report.llmPlay = await evaluate(`(async () => {
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const $ = id => document.getElementById(id);
+  const tab = s => document.querySelector('#llm-panel .llm-tab[data-seat="' + s + '"]');
+  const logText = () => $('log').textContent;
+  const playCallsOf = seat => window.__llmCalls.filter(c => c.hasHand && c.seat === seat);
+  const drive = async (test, max = 900) => {
+    for (let i = 0; i < max; i++) {
+      if (test()) return true;
+      const acts = [...document.querySelectorAll('#actions button')];
+      if (acts.length) {
+        const next = acts.find(b => b.textContent === '下一局');
+        const pick = acts.find(b => /自摸/.test(b.textContent)) || acts.find(b => /^(碰|过|明杠)/.test(b.textContent)) || next || acts[0];
+        pick.click();
+      } else if ($('result').hidden) {
+        const rec = document.querySelector('#seat0 .hand.mine .tile.recommend.clickable') || document.querySelector('#seat0 .hand.mine .tile.clickable');
+        if (rec) rec.click();
+      } else {
+        const nb = document.querySelector('#result .result-foot .primary');
+        if (nb) nb.click();
+      }
+      await sleep(120);
+    }
+    return test();
+  };
+  const seen = await drive(() => playCallsOf('下家').length > 0 && playCallsOf('对家').length > 0 && /（大模型）决定：打出/.test(logText()));
+  const c1 = playCallsOf('下家'), c2 = playCallsOf('对家'), c3 = playCallsOf('上家');
+  const perSeat = {
+    下家: { calls: c1.length, urls: [...new Set(c1.map(c => c.url))], models: [...new Set(c1.map(c => c.body.model))], auth: [...new Set(c1.map(c => c.auth))] },
+    对家: { calls: c2.length, urls: [...new Set(c2.map(c => c.url))], models: [...new Set(c2.map(c => c.body.model))], auth: [...new Set(c2.map(c => c.auth))] },
+    上家: { calls: c3.length },
+  };
+  const upperUsesLocalNow = () => playCallsOf('上家').length === 0 && !/上家（大模型）/.test(logText()) && /上家打出/.test(logText());
+  const failBefore = (logText().match(/大模型调用失败/g) || []).length;
+  window.__llmMode = 'fail';
+  const seenFail = await drive(() => (logText().match(/大模型调用失败/g) || []).length > failBefore && /上家打出/.test(logText()));
+  const upperUsesLocal = upperUsesLocalNow();
+  const failLines = [...document.querySelectorAll('#log .log-line')].map(n => n.textContent);
+  const failIdx = failLines.map((t, i) => (/大模型调用失败/.test(t) ? i : -1)).filter(i => i >= 0).pop();
+  const afterFail = failIdx >= 0 ? failLines.slice(failIdx, failIdx + 3) : [];
+  const statusError = $('status').classList.contains('error');
+  // 三家都关掉：按钮回到「大模型：关」
+  $('btn-llm').click();
+  for (const s of [1, 2, 3]) { tab(s).click(); $('llm-enabled').checked = false; }
+  $('llm-save').click();
+  const saved = JSON.parse(localStorage.getItem('sc.llm') || 'null');
+  const disabled = !!saved && !!saved.seats && [1, 2, 3].every(s => saved.seats[s].enabled === false)
+    && saved.custom.length === 1 && saved.custom[0].apiKey === 'sk-seat2' && saved.seats[2].provider === saved.custom[0].id
+    && $('btn-llm').textContent === '大模型：关' && !$('btn-llm').classList.contains('on');
+  window.fetch = window.__llmRealFetch;
+  return {
+    seen, perSeat, upperUsesLocal,
+    logSample: failLines.filter(t => /（大模型）/.test(t)).slice(0, 4),
+    seenFail, afterFail, statusError, disabled,
+  };
+})()`);
+await sleep(300);
+// 面板截图：打开后切到「对家」标签（自定义接口那一页）
+await evaluate(`(() => { document.getElementById('btn-llm').click(); document.querySelector('#llm-panel .llm-tab[data-seat="2"]').click(); return true; })()`);
+await sleep(200);
+await shot('v2-llm-panel.png');
+report.llmCustomEdit = await evaluate(`(() => {
+  const $ = id => document.getElementById(id);
+  const editBtn = $('llm-cp-edit');
+  const visible = !editBtn.hidden;
+  editBtn.click();
+  return { editVisible: visible, name: $('llm-cp-name').value, base: $('llm-cp-base').value, models: $('llm-cp-models').value.split('\\n'), deleteVisible: !$('llm-cp-delete').hidden };
+})()`);
+await sleep(200);
+await shot('v2-llm-custom.png');
+report.llmCustomEdit.escBack = await evaluate(`(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); return !document.getElementById('llm-seat-view').hidden && !document.getElementById('llm-panel').hidden; })()`);
+await evaluate(`document.getElementById('llm-cancel').click()`);
 
 writeFileSync(resolve(__dirname, 'ui-report.json'), JSON.stringify(report, null, 2));
 console.log(JSON.stringify(report, null, 2));

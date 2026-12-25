@@ -1,9 +1,9 @@
 {
-  "url": "file:///C:/Users/shufa/WorkBuddy/2026-12-24-16-14-10/shucheng-mahjong-v2/index.html",
+  "url": "file:///D:/1-繁易工作/0-学习手册/24-VsCodeProject/Game/shucheng-mahjong-v2/index.html",
   "browser": "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
   "desktop": {
     "title": "舒城麻将 · 训练版",
-    "tiles": 58,
+    "tiles": 56,
     "handTiles": 14,
     "clickable": 14,
     "stacks": 56,
@@ -11,8 +11,8 @@
     "dice": 2,
     "dicePipsVisible": "1",
     "hintVisible": true,
-    "hintLines": 4,
-    "status": "轮到你：开局 红中，点一张牌打出",
+    "hintLines": 3,
+    "status": "轮到你：开局 6万，点一张牌打出",
     "logLines": 1,
     "seatTurn": [
       "seat0"
@@ -96,7 +96,7 @@
     "boxes": {
       "table": {
         "w": 1086,
-        "h": 803,
+        "h": 783,
         "x": 20,
         "y": 62
       },
@@ -120,7 +120,7 @@
       },
       "me": {
         "w": 1058,
-        "h": 230,
+        "h": 210,
         "x": 34,
         "y": 621
       },
@@ -134,7 +134,7 @@
         "w": 1058,
         "h": 126,
         "x": 34,
-        "y": 725
+        "y": 705
       },
       "side": {
         "w": 300,
@@ -150,14 +150,14 @@
       }
     },
     "faces": {
-      "numTiles": 3,
-      "dotFaces": 4,
-      "dots": 8,
+      "numTiles": 5,
+      "dotFaces": 3,
+      "dots": 11,
       "dotPx": 48.2,
       "stickFaces": 6,
-      "sticks": 33,
+      "sticks": 43,
       "birds": 0,
-      "zhongSeals": 1,
+      "zhongSeals": 0,
       "handTile": {
         "w": 58,
         "h": 80
@@ -167,7 +167,7 @@
   },
   "mobile": {
     "title": "舒城麻将 · 训练版",
-    "tiles": 58,
+    "tiles": 56,
     "handTiles": 14,
     "clickable": 14,
     "stacks": 56,
@@ -175,8 +175,8 @@
     "dice": 2,
     "dicePipsVisible": "1",
     "hintVisible": true,
-    "hintLines": 4,
-    "status": "轮到你：开局 红中，点一张牌打出",
+    "hintLines": 3,
+    "status": "轮到你：开局 6万，点一张牌打出",
     "logLines": 1,
     "seatTurn": [
       "seat0"
@@ -190,7 +190,7 @@
           "w": 161,
           "h": 237,
           "x": 28,
-          "y": 316
+          "y": 357
         },
         "headBottom": 35,
         "handTop": 41,
@@ -215,7 +215,7 @@
           "w": 161,
           "h": 237,
           "x": 201,
-          "y": 316
+          "y": 357
         },
         "headBottom": 35,
         "handTop": 41,
@@ -260,68 +260,68 @@
     "boxes": {
       "table": {
         "w": 370,
-        "h": 1266,
+        "h": 1243,
         "x": 10,
-        "y": 137
+        "y": 178
       },
       "board": {
         "w": 334,
         "h": 388,
         "x": 28,
-        "y": 565
+        "y": 606
       },
       "pond": {
         "w": 254,
         "h": 308,
         "x": 68,
-        "y": 605
+        "y": 646
       },
       "info": {
         "w": 236,
         "h": 266,
         "x": 77,
-        "y": 620
+        "y": 661
       },
       "me": {
         "w": 334,
-        "h": 421,
+        "h": 397,
         "x": 28,
-        "y": 965
+        "y": 1006
       },
       "seat0": {
         "w": 334,
         "h": 174,
         "x": 28,
-        "y": 1212
+        "y": 1229
       },
       "hand": {
         "w": 334,
         "h": 118,
         "x": 28,
-        "y": 1250
+        "y": 1267
       },
       "side": {
         "w": 370,
         "h": 344,
         "x": 10,
-        "y": 1416
+        "y": 1433
       },
       "topbar": {
         "w": 390,
-        "h": 127,
+        "h": 168,
         "x": 0,
         "y": 0
       }
     },
     "faces": {
-      "numTiles": 3,
-      "dotFaces": 4,
-      "dots": 8,
+      "numTiles": 5,
+      "dotFaces": 3,
+      "dots": 11,
       "dotPx": 34.4,
       "stickFaces": 6,
-      "sticks": 33,
+      "sticks": 43,
       "birds": 0,
-      "zhongSeals": 1,
+      "zhongSeals": 0,
       "handTile": {
         "w": 42,
         "h": 60
@@ -331,19 +331,19 @@
   },
   "resultModal": {
     "shown": true,
-    "title": "下家自摸 ",
+    "title": "对家自摸 ",
     "kicker": "自摸 · 本局结束",
     "deltas": [
       "你-3",
-      "下家+7",
-      "对家-2",
+      "下家-2",
+      "对家+7",
       "上家-2"
     ],
     "statCards": [
-      "100%出牌正确率5 / 5",
-      "100%碰杠 / 自摸决策正确率1 / 1"
+      "100%出牌正确率9 / 9",
+      "0%碰杠 / 自摸决策正确率0 / 1"
     ],
-    "totals": "本次对局累计（1 局）：出牌 5 / 5（100%） · 决策 1 / 1（100%）",
+    "totals": "本次对局累计（1 局）：出牌 9 / 9（100%） · 决策 0 / 1（0%）",
     "reviewTables": 2,
     "nextButton": "下一局",
     "cardBox": {
@@ -444,7 +444,7 @@
       "b": 831
     },
     "status": {
-      "w": 253,
+      "w": 247,
       "h": 28,
       "y": 621,
       "b": 649
@@ -471,7 +471,7 @@
       "w": 26,
       "h": 38
     },
-    "hintLines": 4
+    "hintLines": 3
   },
   "oneScreenStress": {
     "innerH": 1080,
@@ -522,7 +522,7 @@
     "overflowX": false,
     "layoutCols": 1,
     "tableW": 1072,
-    "tableH": 1240,
+    "tableH": 1216,
     "sideBelowTable": true,
     "sideHands": {
       "left": {
@@ -550,7 +550,7 @@
     "svg": {
       "w": 828,
       "h": 164,
-      "aria": "近 4 局训练曲线：出牌正确率平均 70%，从 50% 到 100%；决策正确率平均 83%"
+      "aria": "近 4 局训练曲线：出牌正确率平均 70%，从 50% 到 100%；决策正确率平均 50%"
     },
     "plotBox": {
       "w": 805,
@@ -574,12 +574,12 @@
       }
     ],
     "accDots": 4,
-    "daccDots": 2,
+    "daccDots": 3,
     "dotTips": [
       "第 1 局（本场第 1 局） · 出牌正确率 50%（5/10） · 决策正确率 100%（1/1）",
       "第 2 局（本场第 2 局） · 出牌正确率 70%（7/10）",
       "第 3 局（本场第 3 局） · 出牌正确率 60%（6/10） · 决策正确率 50%（1/2）",
-      "第 4 局（本场第 1 局） · 出牌正确率 100%（5/5） · 决策正确率 100%（1/1）"
+      "第 4 局（本场第 1 局） · 出牌正确率 100%（9/9） · 决策正确率 0%（0/1）"
     ],
     "axisLabels": [
       "100%",
@@ -591,7 +591,7 @@
     "legend": [
       "出牌正确率",
       "决策正确率",
-      "近 4 局平均：出牌 70% · 决策 83% · 最近 100%"
+      "近 4 局平均：出牌 70% · 决策 50% · 最近 100%"
     ],
     "note": "曲线保留最近 20 局，历史存在本机浏览器（最多 30 局），刷新或重新开始对局都不会丢。",
     "mistakeHeaders": [
@@ -603,34 +603,95 @@
     ],
     "mistakeRows": [
       "五萬5万 | 2 | 2 | 0% | ",
-      "3筒 | 3 | 2 | 33% | ",
-      "中=9条红中 | 4 | 2 | 50% | 九萬"
+      "中=2万红中 | 2 | 2 | 0% | 九萬",
+      "3筒 | 3 | 2 | 33% | "
     ],
     "recTiles": 4,
     "emptyText": null,
     "clearBtn": "清空历史"
   },
   "historyAfter1": 4,
+  "review": {
+    "before": {
+      "resultHidden": false,
+      "closeX": true,
+      "secondary": "关闭，看桌面复盘",
+      "actions": [],
+      "pondTiles": 33,
+      "status": "本局结束"
+    },
+    "afterCloseX": {
+      "resultHidden": true,
+      "closeX": true,
+      "secondary": "关闭，看桌面复盘",
+      "actions": [
+        "查看结算",
+        "下一局"
+      ],
+      "pondTiles": 33,
+      "status": "本局结束 · 复盘中：桌面保留本局全部出牌，点「查看结算」可重新打开结算窗口"
+    },
+    "reopened": true,
+    "afterReopen": {
+      "resultHidden": false,
+      "closeX": true,
+      "secondary": "关闭，看桌面复盘",
+      "actions": [],
+      "pondTiles": 33,
+      "status": "本局结束"
+    },
+    "afterEsc": {
+      "resultHidden": true,
+      "closeX": true,
+      "secondary": "关闭，看桌面复盘",
+      "actions": [
+        "查看结算",
+        "下一局"
+      ],
+      "pondTiles": 33,
+      "status": "本局结束 · 复盘中：桌面保留本局全部出牌，点「查看结算」可重新打开结算窗口"
+    },
+    "afterBackdrop": {
+      "resultHidden": true,
+      "closeX": true,
+      "secondary": "关闭，看桌面复盘",
+      "actions": [
+        "查看结算",
+        "下一局"
+      ],
+      "pondTiles": 33,
+      "status": "本局结束 · 复盘中：桌面保留本局全部出牌，点「查看结算」可重新打开结算窗口"
+    },
+    "final": {
+      "resultHidden": false,
+      "closeX": true,
+      "secondary": "关闭，看桌面复盘",
+      "actions": [],
+      "pondTiles": 33,
+      "status": "本局结束"
+    },
+    "ok": true
+  },
   "resultModal2": {
     "shown": true,
-    "title": "下家自摸 ",
+    "title": "对家自摸 ",
     "kicker": "自摸 · 本局结束",
     "deltas": [
-      "你-2",
-      "下家+6",
-      "对家-2",
-      "上家-2"
+      "你-1",
+      "下家-2",
+      "对家+4",
+      "上家-1"
     ],
     "statCards": [
-      "100%出牌正确率2 / 2",
-      "—碰杠 / 自摸决策正确率0 / 0"
+      "100%出牌正确率8 / 8",
+      "100%碰杠 / 自摸决策正确率1 / 1"
     ],
-    "totals": "本次对局累计（2 局）：出牌 7 / 7（100%） · 决策 1 / 1（100%）",
-    "reviewTables": 1,
+    "totals": "本次对局累计（2 局）：出牌 17 / 17（100%） · 决策 1 / 2（50%）",
+    "reviewTables": 2,
     "nextButton": "下一局",
     "cardBox": {
-      "w": 854,
-      "h": 982
+      "w": 859,
+      "h": 987
     },
     "viewport": {
       "w": 1440,
@@ -644,22 +705,22 @@
     "svg": {
       "w": 828,
       "h": 164,
-      "aria": "近 5 局训练曲线：出牌正确率平均 76%，从 50% 到 100%；决策正确率平均 83%"
+      "aria": "近 5 局训练曲线：出牌正确率平均 76%，从 50% 到 100%；决策正确率平均 63%"
     },
     "plotBox": {
-      "w": 805,
-      "h": 164
+      "w": 810,
+      "h": 165
     },
     "svgBox": {
-      "w": 799,
-      "h": 158,
+      "w": 804,
+      "h": 159,
       "inside": true
     },
     "lines": [
       {
         "cls": "dacc",
         "m": 2,
-        "l": 1
+        "l": 2
       },
       {
         "cls": "acc",
@@ -668,13 +729,13 @@
       }
     ],
     "accDots": 5,
-    "daccDots": 2,
+    "daccDots": 3,
     "dotTips": [
       "第 1 局（本场第 1 局） · 出牌正确率 50%（5/10） · 决策正确率 100%（1/1）",
       "第 2 局（本场第 2 局） · 出牌正确率 70%（7/10）",
       "第 3 局（本场第 3 局） · 出牌正确率 60%（6/10） · 决策正确率 50%（1/2）",
-      "第 4 局（本场第 1 局） · 出牌正确率 100%（5/5） · 决策正确率 100%（1/1）",
-      "第 5 局（本场第 2 局） · 出牌正确率 100%（2/2）"
+      "第 4 局（本场第 1 局） · 出牌正确率 100%（9/9） · 决策正确率 0%（0/1）",
+      "第 5 局（本场第 2 局） · 出牌正确率 100%（8/8） · 决策正确率 100%（1/1）"
     ],
     "axisLabels": [
       "100%",
@@ -686,7 +747,7 @@
     "legend": [
       "出牌正确率",
       "决策正确率",
-      "近 5 局平均：出牌 76% · 决策 83% · 最近 100%"
+      "近 5 局平均：出牌 76% · 决策 63% · 最近 100%"
     ],
     "note": "曲线保留最近 20 局，历史存在本机浏览器（最多 30 局），刷新或重新开始对局都不会丢。",
     "mistakeHeaders": [
@@ -697,9 +758,9 @@
       "当时推荐"
     ],
     "mistakeRows": [
-      "五萬5万 | 2 | 2 | 0% | ",
+      "中=3万红中 | 2 | 2 | 0% | 九萬",
       "3筒 | 3 | 2 | 33% | ",
-      "中=4万红中 | 4 | 2 | 50% | 九萬"
+      "五萬5万 | 3 | 2 | 33% | "
     ],
     "recTiles": 4,
     "emptyText": null,
@@ -709,23 +770,53 @@
   "historySample": {
     "seq": 5,
     "n": 2,
-    "at": 1798123164112,
+    "at": 1798193763262,
     "acc": 1,
-    "dacc": null,
-    "correct": 2,
-    "total": 2,
-    "dCorrect": 0,
-    "dTotal": 0,
+    "dacc": 1,
+    "correct": 8,
+    "total": 8,
+    "dCorrect": 1,
+    "dTotal": 1,
     "discards": [
       [
-        "w7",
+        "w2",
         1,
-        "b9"
+        "t2"
       ],
       [
-        "w7",
+        "w6",
         1,
-        "w7"
+        "w8"
+      ],
+      [
+        "w5",
+        1,
+        "w8"
+      ],
+      [
+        "w8",
+        1,
+        "b1"
+      ],
+      [
+        "b1",
+        1,
+        "b1"
+      ],
+      [
+        "b4",
+        1,
+        "b8"
+      ],
+      [
+        "b8",
+        1,
+        "b1"
+      ],
+      [
+        "b1",
+        1,
+        "b1"
       ]
     ]
   },
@@ -750,10 +841,10 @@
     "enabled": true,
     "state": "running",
     "counts": {
-      "discard": 25,
-      "draw": 1,
-      "click": 1,
-      "pung": 1,
+      "discard": 63,
+      "click": 5,
+      "pung": 4,
+      "draw": 3,
       "win": 2
     },
     "voices": [
@@ -795,7 +886,7 @@
       "allInsideSeat": true,
       "seat": {
         "w": 116,
-        "h": 390
+        "h": 313
       }
     },
     "rightKong": {
@@ -813,7 +904,7 @@
       "allInsideSeat": true,
       "seat": {
         "w": 116,
-        "h": 415
+        "h": 313
       }
     }
   },
@@ -831,7 +922,7 @@
     "boxes": {
       "table": {
         "w": 1086,
-        "h": 741
+        "h": 791
       },
       "board": {
         "w": 818,
@@ -877,7 +968,7 @@
     "boxes": {
       "table": {
         "w": 1086,
-        "h": 741
+        "h": 803
       },
       "board": {
         "w": 818,
@@ -914,5 +1005,195 @@
     "stored": "huiyun",
     "tableBg": "rgb(12, 47, 36)",
     "overflowX": false
+  },
+  "llmPanel": {
+    "before": {
+      "label": "大模型：关",
+      "on": false,
+      "hidden": true
+    },
+    "open": {
+      "hidden": false,
+      "enabled": false,
+      "provider": "ollama",
+      "base": "http://127.0.0.1:11434/v1",
+      "model": "qwen2.5:7b",
+      "key": "",
+      "timeout": "20",
+      "options": 8,
+      "ollamaFree": true,
+      "freeTier": true,
+      "card": {
+        "w": 640,
+        "h": 663
+      },
+      "cardFits": true,
+      "overflowX": false,
+      "note": "免费：需在本机安装 Ollama 并拉取模型（如 ollama pull qwen2.5:7b），不联网、不花钱；速度取决于本机显卡。双击打开本页时，需先设置环境变量 OLLAMA_ORIGINS=* 并重启 Ollama，否则浏览器会被拦截。"
+    },
+    "closedByEsc": true
+  },
+  "llmTest": {
+    "copyTabs": [
+      "下家 · 本地",
+      "对家 · 大模型",
+      "上家 · 大模型"
+    ],
+    "cancelKeptOld": true,
+    "tabsAtOpen": [
+      {
+        "text": "下家 · 本地",
+        "on": true
+      },
+      {
+        "text": "对家 · 本地",
+        "on": false
+      },
+      {
+        "text": "上家 · 本地",
+        "on": false
+      }
+    ],
+    "testText": "连接成功（1 ms），模型回复：{\"action\":\"pass\"}",
+    "testClass": "llm-test ok",
+    "testCall": {
+      "url": "http://127.0.0.1:11434/v1/chat/completions",
+      "method": "POST",
+      "hasAuth": false,
+      "model": "qwen2.5:7b",
+      "stream": false,
+      "temperature": 0.2
+    },
+    "seat2Initial": {
+      "enabled": false,
+      "testText": ""
+    },
+    "seat3Enabled": false,
+    "seat1Back": {
+      "provider": "ollama",
+      "model": "qwen2.5:7b",
+      "key": "",
+      "enabled": true,
+      "testText": "连接成功（1 ms），模型回复：{\"action\":\"pass\"}"
+    },
+    "tabsBeforeSave": [
+      "下家 · 大模型",
+      "对家 · 大模型",
+      "上家 · 本地"
+    ],
+    "customProvider": {
+      "cpViewShown": true,
+      "formats": [
+        "OpenAI 兼容（/chat/completions）",
+        "Anthropic（/messages）"
+      ],
+      "emptyError": "请填写供应商名称。",
+      "fetchedModels": [
+        "relay-big",
+        "seat2-model"
+      ],
+      "fetchText": "获取到 2 个模型（0 ms），已合并进列表。不需要的可以删掉，只留常用的几个。",
+      "cpTestText": "连接成功（0 ms），模型 seat2-model 回复：{\"action\":\"pass\"}",
+      "afterDone": {
+        "backToSeat": true,
+        "providerText": "我的中转站（OpenAI 兼容）",
+        "model": "seat2-model",
+        "baseRowHidden": true,
+        "keyRowHidden": true,
+        "editVisible": true,
+        "modelOptions": [
+          "seat2-model",
+          "relay-big"
+        ]
+      },
+      "saved": [
+        {
+          "name": "我的中转站",
+          "format": "openai",
+          "baseUrl": "https://seat2.example/v1",
+          "hasKey": true,
+          "models": [
+            "seat2-model",
+            "relay-big"
+          ]
+        }
+      ]
+    },
+    "panelHiddenAfterSave": true,
+    "btnLabel": "大模型：开 2/3",
+    "btnOn": true,
+    "saved": {
+      "1": {
+        "enabled": true,
+        "provider": "ollama",
+        "model": "qwen2.5:7b"
+      },
+      "2": {
+        "enabled": true,
+        "provider": "cp_my2u55wwq0go",
+        "model": "seat2-model"
+      },
+      "3": {
+        "enabled": false,
+        "provider": "ollama",
+        "model": "qwen2.5:7b"
+      }
+    },
+    "status": "已启用大模型：下家（Ollama 本地（免费，无需 API Key） · qwen2.5:7b）；对家（我的中转站 · seat2-model）；其余座位用本地 AI。你的提示仍用本地算法"
+  },
+  "llmPlay": {
+    "seen": true,
+    "perSeat": {
+      "下家": {
+        "calls": 1,
+        "urls": [
+          "http://127.0.0.1:11434/v1/chat/completions"
+        ],
+        "models": [
+          "qwen2.5:7b"
+        ],
+        "auth": [
+          null
+        ]
+      },
+      "对家": {
+        "calls": 1,
+        "urls": [
+          "https://seat2.example/v1/chat/completions"
+        ],
+        "models": [
+          "seat2-model"
+        ],
+        "auth": [
+          "Bearer sk-seat2"
+        ]
+      },
+      "上家": {
+        "calls": 0
+      }
+    },
+    "upperUsesLocal": true,
+    "logSample": [
+      "下家（大模型）决定：打出 8筒",
+      "对家（大模型）决定：打出 6筒"
+    ],
+    "seenFail": true,
+    "afterFail": [
+      "下家大模型调用失败（API Key 无效或没有权限（HTTP 401）。请检查 Key 是否复制完整、是否属于「Ollama 本地（免费，无需 API Key）」这家：{\"error\":\"invalid key\"}），改用本地 AI",
+      "下家打出 9万"
+    ],
+    "statusError": false,
+    "disabled": true
+  },
+  "llmCustomEdit": {
+    "editVisible": true,
+    "name": "我的中转站",
+    "base": "https://seat2.example/v1",
+    "models": [
+      "seat2-model",
+      "relay-big"
+    ],
+    "deleteVisible": true,
+    "escBack": true
   }
 }

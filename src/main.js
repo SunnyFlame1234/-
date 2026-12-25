@@ -4,7 +4,7 @@
  */
 (function (root) {
   'use strict';
-  const { SCTiles: Tiles, SCGame: Game, SCAI: AI, SCTrainer: { Trainer }, SCUI: UI, SCAudio: Sound } = root;
+  const { SCTiles: Tiles, SCGame: Game, SCAI: AI, SCTrainer: { Trainer }, SCUI: UI, SCAudio: Sound, SCLLM: LLM } = root;
   const HUMAN = 0;
   const $ = id => document.getElementById(id);
   const { el } = UI;
@@ -28,12 +28,29 @@
   /** 别人打出牌后等 AI 决定碰杠的时间。只是给人看清刚打出的牌，不算进每手的 5 秒。 */
   const CLAIM_DELAY = 500;
 
+  /** 提示词 1225 建议第 2 条：其他三家 AI 的大模型配置（存本机 localStorage 的 sc.llm，默认不启用）。 */
+  let llmConfig = LLM.loadConfig(localStorage);
+  /** 下家=1、对家=2、上家=3 各有一份配置，可以分别用不同的模型和接口。 */
+  const llmSeat = seat => LLM.seatConfig(llmConfig, seat);
+  /** 正在进行的大模型请求的取消器：换局 / 重新开始时 abort。 */
+  let llmAbort = null;
+  /** 人类碰杠选择后，正在等大模型替其他玩家决定时忽略重复点击。 */
+  let claimBusy = false;
+  /** 大模型设置面板里三家的草稿（打开面板时从已保存配置复制，点「保存」才写回）。 */
+  let llmDraft = null;
+  /** 设置面板当前显示哪一家（1 下家 / 2 对家 / 3 上家）。 */
+  let llmTab = 1;
+  /** 设置面板里每一家的「测试连接 / 提示」结果。 */
+  const llmTestState = { 1: { cls: 'llm-test', text: '' }, 2: { cls: 'llm-test', text: '' }, 3: { cls: 'llm-test', text: '' } };
+
   let match;
   let round;
   let trainer;
   let timer = null;
   let ticker = null;
   let settled = false;
+  /** 提示词 1225 建议：本局结束后用户把结算窗口关掉了（在看桌面复盘）。下一局开始时复位。 */
+  let reviewing = false;
   /** 整场对局累计的出牌正确率（每局的 Trainer 只管本局）。 */
   const emptyTotals = () => ({ rounds: 0, correct: 0, total: 0, decisionCorrect: 0, decisionTotal: 0 });
   let totals = emptyTotals();
@@ -93,6 +110,7 @@
     round = match.newRound();
     trainer = new Trainer({ seat: HUMAN });
     settled = false;
+    reviewing = false;
     $('result').hidden = true;
     step();
   }
@@ -101,6 +119,11 @@
     clearTimeout(timer);
     clearInterval(ticker);
     timer = ticker = null;
+    if (llmAbort) {
+      llmAbort.abort();
+      llmAbort = null;
+    }
+    claimBusy = false;
   }
 
   /**
@@ -117,18 +140,35 @@
     timer = setTimeout(() => { stopTimers(); act(fn); }, ms);
   }
 
-  /** 执行一个会改变局面的操作，然后继续行牌。规则层报错时显示出来，不让界面卡住。 */
+  /**
+   * 执行一个会改变局面的操作，然后继续行牌。规则层报错时显示出来，不让界面卡住。
+   * fn 可以是 async（大模型请求）：返回 Promise 时由它自己收尾并调用 step()，这里只兜底报错。
+   */
   function act(fn) {
     const from = round ? round.events.length : 0;
+    let result;
     try {
-      fn();
+      result = fn();
     } catch (err) {
       console.error(err);
       setStatus('出错：' + err.message, true);
       return;
     }
-    if (round && round.events.length > from) playEventSound(round.events.slice(from));
-    step();
+    if (result && typeof result.then === 'function') {
+      result.catch(err => {
+        console.error(err);
+        setStatus('出错：' + err.message, true);
+      });
+      return;
+    }
+    finishAct(round, from);
+  }
+
+  /** 一次操作结束：放对应的音效并继续行牌。r 是这次操作所属的局（防止异步返回时已经换局）。 */
+  function finishAct(r, from) {
+    if (!r) return;
+    if (r.events.length > from) playEventSound(r.events.slice(from));
+    if (r === round) step();
   }
 
   /** 新事件里挑最有代表性的一声播放（一次操作可能带摸牌 + 出牌，只放落牌那声）。 */
@@ -169,17 +209,109 @@
       setStatus(round.result.type === 'win' ? '本局结束' : '流局');
       totals.history = history;
       totals.clearHistory = clearHistory;
-      UI.renderResult(round, match, trainer.summary(), $('result'), newRound, totals);
+      if (reviewing) return showReview();
+      UI.renderResult(round, match, trainer.summary(), $('result'), newRound, totals, closeResult);
       return;
     }
     if (round.phase === 'claim') {
       const opts = round.claimOptions();
       if (opts[HUMAN]) return showClaim(opts[HUMAN]);
       setStatus(`${UI.SEAT_NAMES[round.lastDiscard.seat]}打出 ${Tiles.tileName(round.lastDiscard.tile)}，等待碰杠……`);
-      return later(() => round.resolveClaims(AI.claimChoices(round, [HUMAN])), CLAIM_DELAY);
+      return later(() => resolveAiClaims(), CLAIM_DELAY);
     }
     if (round.current === HUMAN) return showTurn();
-    later(() => AI.playTurn(round, round.current), settings.delay, `${UI.SEAT_NAMES[round.current]}思考中……`);
+    const seat = round.current;
+    const label = `${UI.SEAT_NAMES[seat]}${llmSeat(seat).enabled ? '（大模型）' : ''}思考中……`;
+    later(() => aiTurn(seat), settings.delay, label);
+  }
+
+  // ---------- 其他三家 AI：启用大模型时由大模型决定，否则（或失败时）用本地 AI ----------
+
+  /** 轮到 AI 座位出牌（延时到点后调用）。这一家启用大模型就异步问大模型，否则直接走本地 AI。 */
+  function aiTurn(seat) {
+    const r = round;
+    if (r !== round || r.result || r.phase !== 'turn' || r.current !== seat) return;
+    if (!llmSeat(seat).enabled) return AI.playTurn(r, seat);
+    return llmPlayTurn(r, seat);
+  }
+
+  async function llmPlayTurn(r, seat) {
+    const ctrl = new AbortController();
+    llmAbort = ctrl;
+    const cfg = llmSeat(seat);
+    setStatus(`${UI.SEAT_NAMES[seat]}（大模型）思考中……`);
+    let res;
+    try {
+      res = await LLM.decide({ round: r, seat, config: cfg, signal: ctrl.signal });
+    } finally {
+      if (llmAbort === ctrl) llmAbort = null;
+    }
+    if (ctrl.signal.aborted || r !== round || r.result || r.phase !== 'turn' || r.current !== seat) return;
+    const from = r.events.length;
+    if (res.ok) {
+      r.events.push({ type: 'llm', seat, ok: true, action: res.action, ms: res.ms, text: `${UI.SEAT_NAMES[seat]}（大模型）决定：${LLM.describeAction(res.action, r.ctx)}` });
+      try {
+        LLM.applyTurnAction(r, seat, res.action);
+        finishAct(r, from);
+        return;
+      } catch (err) {
+        r.events.push({ type: 'llm', seat, ok: false, ms: res.ms, text: `${UI.SEAT_NAMES[seat]}大模型选的操作执行失败（${err.message}），改用本地 AI` });
+      }
+    } else {
+      r.events.push({ type: 'llm', seat, ok: false, ms: res.ms, text: `${UI.SEAT_NAMES[seat]}大模型调用失败（${res.error}），改用本地 AI` });
+    }
+    AI.playTurn(r, seat);
+    finishAct(r, from);
+  }
+
+  /** 别人出牌后、没有人类选项时：替有碰杠选项的 AI 座位做决定（大模型或本地），再结算。 */
+  function resolveAiClaims() {
+    const r = round;
+    const needsLlm = aiClaimSeats(r).some(s => llmSeat(s).enabled);
+    if (!needsLlm) return r.resolveClaims(AI.claimChoices(r, [HUMAN]));
+    return (async () => {
+      const choices = await collectClaimChoices(r);
+      if (r !== round || r.result) return;
+      const from = r.events.length;
+      r.resolveClaims(choices);
+      finishAct(r, from);
+    })();
+  }
+
+  function aiClaimSeats(r) {
+    return Object.keys(r.claimOptions()).map(Number).filter(s => s !== HUMAN);
+  }
+
+  /**
+   * 有碰杠选项的 AI 座位的决定：启用了大模型的座位各自问自己的模型（并行），失败的座位退回本地 AI；
+   * 没启用的座位直接用本地 AI。返回 { 座位: 'pung'|'kong'|'pass' }。
+   */
+  async function collectClaimChoices(r) {
+    const seats = aiClaimSeats(r);
+    if (!seats.length) return {};
+    const llmSeats = seats.filter(s => llmSeat(s).enabled);
+    if (!llmSeats.length) return AI.claimChoices(r, [HUMAN]);
+    const ctrl = new AbortController();
+    llmAbort = ctrl;
+    setStatus(`${llmSeats.map(s => UI.SEAT_NAMES[s]).join('、')}（大模型）思考中……`);
+    let results;
+    try {
+      results = await Promise.all(llmSeats.map(async s => ({ s, res: await LLM.decide({ round: r, seat: s, config: llmSeat(s), signal: ctrl.signal }) })));
+    } finally {
+      if (llmAbort === ctrl) llmAbort = null;
+    }
+    if (ctrl.signal.aborted || r !== round || r.phase !== 'claim') return {};
+    // 先全部按本地 AI 的决定填好，再把大模型成功的座位覆盖掉；失败的座位保持本地 AI 的决定。
+    const choices = AI.claimChoices(r, [HUMAN]);
+    for (const { s, res } of results) {
+      if (res.ok) {
+        r.events.push({ type: 'llm', seat: s, ok: true, action: res.action, ms: res.ms, text: `${UI.SEAT_NAMES[s]}（大模型）决定：${LLM.describeAction(res.action, r.ctx)}` });
+        choices[s] = res.action.type;
+      } else {
+        r.events.push({ type: 'llm', seat: s, ok: false, ms: res.ms, text: `${UI.SEAT_NAMES[s]}大模型调用失败（${res.error}），改用本地 AI` });
+      }
+    }
+    return choices;
   }
 
   // ---------- 渲染 ----------
@@ -274,12 +406,30 @@
 
   function showClaim(opt) {
     const { seat, tile } = round.lastDiscard;
-    const choose = c => act(() => {
-      const choices = AI.claimChoices(round, [HUMAN]);
-      choices[HUMAN] = c;
-      trainer.recordDecision(round, { type: c });
-      round.resolveClaims(choices);
-    });
+    claimBusy = false;
+    const choose = c => {
+      if (claimBusy) return;
+      const r = round;
+      trainer.recordDecision(r, { type: c });
+      if (!aiClaimSeats(r).some(s => llmSeat(s).enabled)) return act(() => {
+        const choices = AI.claimChoices(r, [HUMAN]);
+        choices[HUMAN] = c;
+        r.resolveClaims(choices);
+      });
+      // 还有别的座位能碰杠、且那一家启用了大模型：先问大模型，拿到结果再和人类的选择一起结算。
+      claimBusy = true;
+      for (const b of $('actions').querySelectorAll('button')) b.disabled = true;
+      setStatus('等待其他玩家（大模型）决定是否碰杠……');
+      act(async () => {
+        const choices = await collectClaimChoices(r);
+        claimBusy = false;
+        if (r !== round || r.result) return;
+        choices[HUMAN] = c;
+        const from = r.events.length;
+        r.resolveClaims(choices);
+        finishAct(r, from);
+      });
+    };
     const buttons = [button(`碰 ${Tiles.tileName(tile)}`, () => choose('pung'), 'primary')];
     if (opt.kong) buttons.push(button(`明杠 ${Tiles.tileName(tile)}`, () => choose('kong'), 'primary'));
     buttons.push(button('过', () => choose('pass')));
@@ -287,6 +437,28 @@
     setStatus(`${UI.SEAT_NAMES[seat]}打出 ${Tiles.tileName(tile)}：可以${opt.kong ? '碰或明杠' : '碰'}（不能吃，不能点炮）`);
     const c = AI.chooseClaim(round, HUMAN);
     showHint([`推荐：${{ pung: '碰', kong: '明杠', pass: '过' }[c]}（${c === 'pass' ? '碰杠后向听数不会变好' : '碰杠后向听数变少或不变差'}）`]);
+  }
+
+  // ---------- 结算后复盘（提示词 1225 建议） ----------
+
+  /** 关掉结算窗口：桌面保留本局全部出牌（牌河 + 行牌记录），其余三家手牌亦已亮出。 */
+  function closeResult() {
+    if (!round || !round.result) return;
+    reviewing = true;
+    step();
+  }
+
+  function reopenResult() {
+    reviewing = false;
+    step();
+  }
+
+  function showReview() {
+    $('result').hidden = true;
+    $('actions').replaceChildren(
+      button('查看结算', reopenResult),
+      button('下一局', newRound, 'primary'));
+    setStatus(`${round.result.type === 'win' ? '本局结束' : '流局'} · 复盘中：桌面保留本局全部出牌，点「查看结算」可重新打开结算窗口`);
   }
 
   // ---------- 设置 ----------
@@ -334,6 +506,369 @@
     });
   }
 
+  // ---------- 大模型设置面板（提示词 1225 建议第 2 条） ----------
+  // 两个视图：① 三家各自的配置（标签页）；② 自定义供应商编辑（像 WorkBuddy：名称、接口格式、地址、Key、模型列表）。
+  // 打开面板时把已保存配置复制成草稿（三家 + 自定义供应商列表），点「保存」才写回本机。
+
+  const NEW_CP = '__new_custom__';
+
+  function updateLlmButton() {
+    const b = $('btn-llm');
+    if (!b) return;
+    const on = LLM.enabledSeats(llmConfig);
+    b.textContent = on.length === 0 ? '大模型：关' : on.length === 3 ? '大模型：开' : `大模型：开 ${on.length}/3`;
+    b.classList.toggle('on', on.length > 0);
+    b.title = on.length
+      ? '大模型已启用：' + on.map(s => `${UI.SEAT_NAMES[s]} ${llmSeat(s).label} · ${llmSeat(s).model}`).join('；') + '。三家可分别配置，点此修改或关闭'
+      : '配置其他三家 AI 是否接入大模型（默认关闭，使用本地 AI；三家可分别配置供应商和模型，也可以新增自定义供应商）';
+  }
+
+  const draftCustom = id => (llmDraft ? llmDraft.custom.find(c => c.id === id) : null);
+
+  function renderLlmTabs() {
+    if (!llmDraft) return;
+    for (const b of $('llm-panel').querySelectorAll('.llm-tab')) {
+      const s = Number(b.dataset.seat);
+      b.classList.toggle('on', s === llmTab);
+      b.setAttribute('aria-selected', s === llmTab ? 'true' : 'false');
+      b.textContent = `${UI.SEAT_NAMES[s]} · ${llmDraft.seats[s].enabled ? '大模型' : '本地'}`;
+    }
+  }
+
+  /** 供应商下拉框：内置服务商 + 自定义供应商 + 「＋ 新增自定义供应商」。 */
+  function renderProviderOptions(selected) {
+    const builtIn = el('optgroup', { label: '内置服务商' }, LLM.PROVIDERS.map(p => el('option', { value: p.id, text: p.label })));
+    const custom = el('optgroup', { label: '自定义供应商' },
+      (llmDraft ? llmDraft.custom : []).map(c => el('option', { value: c.id, text: `${c.name}（${c.format === 'anthropic' ? 'Anthropic' : 'OpenAI 兼容'}）` })),
+      el('option', { value: NEW_CP, text: '＋ 新增自定义供应商…' }));
+    $('llm-provider').replaceChildren(builtIn, custom);
+    $('llm-provider').value = selected;
+  }
+
+  /** 按当前选中的供应商切换表单：自定义供应商的地址和 Key 在供应商里维护，这里只选模型。 */
+  function showProviderNote() {
+    const id = $('llm-provider').value;
+    const cp = draftCustom(id);
+    $('llm-cp-edit').hidden = !cp;
+    $('llm-base-row').hidden = !!cp;
+    $('llm-key-row').hidden = !!cp;
+    const list = $('llm-model-list');
+    if (cp) {
+      $('llm-provider-note').textContent = `自定义供应商：${cp.baseUrl || '（还没填接口地址）'} · ${cp.format === 'anthropic' ? 'Anthropic 格式' : 'OpenAI 兼容格式'} · ${cp.apiKey ? '已填 Key' : '无 Key'}。地址和 Key 点「编辑」修改；模型可从下拉提示里选，也可直接输入。`;
+      list.replaceChildren(...cp.models.map(m => el('option', { value: m })));
+      return;
+    }
+    const p = LLM.providerById(id);
+    $('llm-provider-note').textContent = p.note;
+    $('llm-key').placeholder = p.id === 'ollama' ? '本地 Ollama 不需要' : p.needsKey ? 'sk-…（必填）' : '可留空';
+    list.replaceChildren(...(p.model ? [el('option', { value: p.model })] : []));
+  }
+
+  function setTestResult(state) {
+    llmTestState[llmTab] = state;
+    $('llm-test-result').className = state.cls;
+    $('llm-test-result').textContent = state.text;
+  }
+
+  /** 把某一家的草稿填进表单。 */
+  function writeSeatForm(cfg) {
+    $('llm-enabled').checked = cfg.enabled;
+    renderProviderOptions(cfg.provider);
+    $('llm-base').value = cfg.baseUrl;
+    $('llm-model').value = cfg.model;
+    $('llm-key').value = cfg.apiKey;
+    $('llm-timeout').value = String(Math.round(cfg.timeoutMs / 1000));
+    showProviderNote();
+    const st = llmTestState[llmTab];
+    $('llm-test-result').className = st.cls;
+    $('llm-test-result').textContent = st.text;
+  }
+
+  /** 把表单读成这一家的配置（不改草稿）。 */
+  function readSeatForm() {
+    return LLM.normalizeSeatConfig({
+      enabled: $('llm-enabled').checked,
+      provider: $('llm-provider').value,
+      baseUrl: $('llm-base').value,
+      model: $('llm-model').value,
+      apiKey: $('llm-key').value,
+      timeoutMs: Number($('llm-timeout').value) * 1000,
+    }, llmDraft ? llmDraft.custom : []);
+  }
+
+  function saveSeatForm() {
+    if (llmDraft && $('llm-provider').value !== NEW_CP) llmDraft.seats[llmTab] = readSeatForm();
+  }
+
+  /** 切换到另一家：先把当前表单写回草稿。 */
+  function gotoTab(seat) {
+    if (!llmDraft || seat === llmTab) return;
+    saveSeatForm();
+    llmTab = seat;
+    renderLlmTabs();
+    writeSeatForm(llmDraft.seats[llmTab]);
+  }
+
+  function fillLlmForm() {
+    const saved = LLM.normalizeConfig(llmConfig);
+    llmDraft = { seats: saved.seats, custom: saved.custom };
+    for (const s of LLM.SEATS) llmTestState[s] = { cls: 'llm-test', text: '' };
+    llmTab = 1;
+    showSeatView();
+    renderLlmTabs();
+    writeSeatForm(llmDraft.seats[llmTab]);
+  }
+
+  function openLlmPanel() {
+    fillLlmForm();
+    $('llm-panel').hidden = false;
+    $('llm-enabled').focus();
+  }
+
+  function closeLlmPanel() {
+    $('llm-panel').hidden = true;
+    cpEditing = null;
+  }
+
+  /** 某一家配置不合法：跳到那一家的标签页并把原因显示在面板里。 */
+  function showSeatError(seat, text) {
+    if (seat !== llmTab) {
+      llmTab = seat;
+      renderLlmTabs();
+      writeSeatForm(llmDraft.seats[llmTab]);
+    }
+    setTestResult({ cls: 'llm-test bad', text });
+  }
+
+  function llmSaveSummary() {
+    const on = LLM.enabledSeats(llmConfig);
+    if (!on.length) return '已关闭大模型：其他三家使用本地 AI';
+    return `已启用大模型：${on.map(s => `${UI.SEAT_NAMES[s]}（${llmSeat(s).label} · ${llmSeat(s).model}）`).join('；')}；其余座位用本地 AI。你的提示仍用本地算法`;
+  }
+
+  // ----- 自定义供应商编辑视图 -----
+
+  /** 正在编辑的自定义供应商：{ id | null（新增）, returnTo: 之前选中的供应商 }。 */
+  let cpEditing = null;
+
+  function showSeatView() {
+    $('llm-seat-view').hidden = false;
+    $('llm-seat-foot').hidden = false;
+    $('llm-cp-view').hidden = true;
+    $('llm-cp-foot').hidden = true;
+    $('llm-title').textContent = '大模型设置（其他三家 AI · 可分别配置）';
+  }
+
+  function openCustomEditor(id, returnTo) {
+    saveSeatForm();
+    const cp = id ? draftCustom(id) : null;
+    cpEditing = { id: cp ? cp.id : null, returnTo };
+    $('llm-cp-title').textContent = cp ? `编辑自定义供应商「${cp.name}」` : '新增自定义供应商';
+    $('llm-title').textContent = '自定义供应商';
+    $('llm-cp-name').value = cp ? cp.name : '';
+    $('llm-cp-format').value = cp ? cp.format : 'openai';
+    $('llm-cp-base').value = cp ? cp.baseUrl : '';
+    $('llm-cp-key').value = cp ? cp.apiKey : '';
+    $('llm-cp-models').value = cp ? cp.models.join('\n') : '';
+    $('llm-cp-delete').hidden = !cp;
+    updateCpPlaceholders();
+    $('llm-test-result').className = 'llm-test';
+    $('llm-test-result').textContent = '';
+    $('llm-seat-view').hidden = true;
+    $('llm-seat-foot').hidden = true;
+    $('llm-cp-view').hidden = false;
+    $('llm-cp-foot').hidden = false;
+    $('llm-cp-name').focus();
+  }
+
+  function updateCpPlaceholders() {
+    const f = LLM.FORMATS.find(x => x.id === $('llm-cp-format').value) || LLM.FORMATS[0];
+    $('llm-cp-base').placeholder = f.basePlaceholder;
+    $('llm-cp-models').placeholder = `每行一个模型名，${f.modelPlaceholder}`;
+  }
+
+  function readCustomForm() {
+    return LLM.normalizeCustomProvider({
+      id: cpEditing && cpEditing.id ? cpEditing.id : undefined,
+      name: $('llm-cp-name').value,
+      format: $('llm-cp-format').value,
+      baseUrl: $('llm-cp-base').value,
+      apiKey: $('llm-cp-key').value,
+      models: $('llm-cp-models').value,
+    }, llmDraft.custom.length);
+  }
+
+  function cpMessage(cls, text) {
+    $('llm-test-result').className = cls;
+    $('llm-test-result').textContent = text;
+  }
+
+  /** 回到三家配置页：selectId 是要给当前这一家选中的供应商（新增成功时选中新供应商）。 */
+  function backToSeatView(selectId) {
+    const cfg = llmDraft.seats[llmTab];
+    const keep = selectId && (draftCustom(selectId) || LLM.PROVIDERS.some(p => p.id === selectId));
+    if (keep && cfg.provider !== selectId) {
+      const cp = draftCustom(selectId);
+      llmDraft.seats[llmTab] = { ...cfg, provider: selectId, model: cp ? cp.models[0] || '' : cfg.model };
+    } else if (!draftCustom(cfg.provider) && LLM.isCustomId(cfg.provider)) {
+      llmDraft.seats[llmTab] = LLM.defaultSeatConfig();
+    }
+    cpEditing = null;
+    showSeatView();
+    renderLlmTabs();
+    writeSeatForm(llmDraft.seats[llmTab]);
+  }
+
+  function confirmCustom() {
+    const cp = readCustomForm();
+    if (!$('llm-cp-name').value.trim()) return cpMessage('llm-test bad', '请填写供应商名称。');
+    if (!/^https?:\/\//i.test(cp.baseUrl)) return cpMessage('llm-test bad', '请填写接口地址（以 http:// 或 https:// 开头）。');
+    if (/[^\x21-\x7e]/.test(cp.apiKey)) return cpMessage('llm-test bad', 'API Key 里有中文、全角或其他非英文字符，请重新复制一次 Key。');
+    if (!cp.models.length) return cpMessage('llm-test bad', '请至少填写一个模型名（可点「获取模型列表」自动填）。');
+    if (llmDraft.custom.some(c => c.id !== cp.id && c.name === cp.name)) return cpMessage('llm-test bad', '已经有同名的自定义供应商，请换个名称。');
+    const i = llmDraft.custom.findIndex(c => c.id === cp.id);
+    if (i >= 0) llmDraft.custom[i] = cp;
+    else {
+      if (llmDraft.custom.length >= LLM.MAX_CUSTOM) return cpMessage('llm-test bad', `最多保存 ${LLM.MAX_CUSTOM} 个自定义供应商。`);
+      llmDraft.custom.push(cp);
+    }
+    // 其他座位如果用的是这个供应商、但模型已不在列表里，换成列表第一个
+    for (const s of LLM.SEATS) {
+      const c = llmDraft.seats[s];
+      if (c.provider === cp.id && c.model && !cp.models.includes(c.model)) llmDraft.seats[s] = { ...c, model: cp.models[0] };
+    }
+    llmTestState[llmTab] = { cls: 'llm-test ok', text: `自定义供应商「${cp.name}」已${i >= 0 ? '更新' : '添加'}，点「保存」后生效。` };
+    backToSeatView(cp.id);
+  }
+
+  function deleteCustom() {
+    if (!cpEditing || !cpEditing.id) return;
+    const cp = draftCustom(cpEditing.id);
+    const users = LLM.SEATS.filter(s => llmDraft.seats[s].provider === cpEditing.id);
+    const tip = users.length ? `\n正在使用它的 ${users.map(s => UI.SEAT_NAMES[s]).join('、')} 会恢复为默认（关闭大模型）。` : '';
+    if (!confirm(`删除自定义供应商「${cp ? cp.name : ''}」？${tip}`)) return;
+    llmDraft.custom = llmDraft.custom.filter(c => c.id !== cpEditing.id);
+    for (const s of users) llmDraft.seats[s] = LLM.defaultSeatConfig();
+    llmTestState[llmTab] = { cls: 'llm-test', text: '已删除自定义供应商，点「保存」后生效。' };
+    backToSeatView(null);
+  }
+
+  async function fetchCustomModels() {
+    const btn = $('llm-cp-fetch');
+    const cp = readCustomForm();
+    if (!/^https?:\/\//i.test(cp.baseUrl)) return cpMessage('llm-test bad', '请先填写接口地址。');
+    btn.disabled = true;
+    cpMessage('llm-test', '正在获取模型列表……');
+    try {
+      const res = await LLM.listModels({ config: LLM.customProviderConfig(cp, 'x') });
+      if (!res.ok) return cpMessage('llm-test bad', `获取失败：${res.error}。也可以手动填写模型名。`);
+      const merged = LLM.parseModels([...LLM.parseModels($('llm-cp-models').value), ...res.models]);
+      $('llm-cp-models').value = merged.join('\n');
+      cpMessage('llm-test ok', `获取到 ${res.models.length} 个模型（${res.ms} ms），已合并进列表。不需要的可以删掉，只留常用的几个。`);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  async function testCustom() {
+    const btn = $('llm-cp-test');
+    const cp = readCustomForm();
+    if (!cp.models.length) return cpMessage('llm-test bad', '请先填写至少一个模型名。');
+    btn.disabled = true;
+    cpMessage('llm-test', `测试中（模型 ${cp.models[0]}）……`);
+    try {
+      const res = await LLM.testConnection({ config: LLM.customProviderConfig(cp, cp.models[0], Number($('llm-timeout').value) * 1000 || undefined) });
+      cpMessage(res.ok ? 'llm-test ok' : 'llm-test bad', res.ok ? `连接成功（${res.ms} ms），模型 ${cp.models[0]} 回复：${res.reply}` : `连接失败：${res.error}`);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function bindLlmSettings() {
+    const panel = $('llm-panel');
+    const provider = $('llm-provider');
+    $('llm-cp-format').replaceChildren(...LLM.FORMATS.map(f => el('option', { value: f.id, text: f.label })));
+    $('llm-cp-format').addEventListener('change', updateCpPlaceholders);
+    let lastProvider = 'ollama';
+    provider.addEventListener('focus', () => { lastProvider = provider.value; });
+    provider.addEventListener('change', () => {
+      if (provider.value === NEW_CP) {
+        provider.value = lastProvider;
+        openCustomEditor(null, lastProvider);
+        return;
+      }
+      const cp = draftCustom(provider.value);
+      if (cp) {
+        $('llm-model').value = cp.models[0] || '';
+      } else {
+        const p = LLM.providerById(provider.value);
+        $('llm-base').value = p.baseUrl;
+        $('llm-model').value = p.model;
+      }
+      lastProvider = provider.value;
+      showProviderNote();
+      setTestResult({ cls: 'llm-test', text: '' });
+    });
+    $('llm-cp-edit').addEventListener('click', () => openCustomEditor(provider.value, provider.value));
+    $('llm-cp-back').addEventListener('click', () => backToSeatView(null));
+    $('llm-cp-done').addEventListener('click', confirmCustom);
+    $('llm-cp-delete').addEventListener('click', deleteCustom);
+    $('llm-cp-fetch').addEventListener('click', fetchCustomModels);
+    $('llm-cp-test').addEventListener('click', testCustom);
+
+    for (const b of panel.querySelectorAll('.llm-tab')) b.addEventListener('click', () => gotoTab(Number(b.dataset.seat)));
+    $('btn-llm').addEventListener('click', openLlmPanel);
+    $('llm-close-x').addEventListener('click', closeLlmPanel);
+    $('llm-cancel').addEventListener('click', closeLlmPanel);
+    panel.addEventListener('click', e => { if (e.target === panel) closeLlmPanel(); });
+
+    // 把这一家的配置复制到另外两家（常见用法：三家都用同一个模型）
+    $('llm-copy').addEventListener('click', () => {
+      if (!llmDraft) return;
+      const c = readSeatForm();
+      for (const s of LLM.SEATS) if (s !== llmTab) llmDraft.seats[s] = { ...c };
+      renderLlmTabs();
+      setTestResult({ cls: 'llm-test ok', text: `已把「${UI.SEAT_NAMES[llmTab]}」的配置复制到另外两家，点「保存」后生效。` });
+    });
+
+    $('llm-save').addEventListener('click', () => {
+      saveSeatForm();
+      for (const s of LLM.SEATS) {
+        const c = LLM.effectiveConfig(llmDraft.seats[s], llmDraft.custom);
+        if (!c.enabled) continue;
+        if (!c.model) return showSeatError(s, '启用前请先填写模型名称。');
+        if (!/^https?:\/\//i.test(c.baseUrl)) return showSeatError(s, c.custom ? `自定义供应商「${c.label}」还没填接口地址，点「编辑」补上。` : '启用前请先填写接口地址（以 http:// 或 https:// 开头）。');
+        if (c.needsKey && !c.apiKey) return showSeatError(s, `这一家选的是「${c.label}」，需要填写 API Key。`);
+      }
+      llmConfig = LLM.saveConfig(localStorage, llmDraft);
+      updateLlmButton();
+      closeLlmPanel();
+      setStatus(llmSaveSummary());
+    });
+
+    $('llm-test').addEventListener('click', async () => {
+      const btn = $('llm-test');
+      const tab = llmTab;
+      const c = LLM.effectiveConfig({ ...readSeatForm(), enabled: true }, llmDraft.custom);
+      setTestResult({ cls: 'llm-test', text: '测试中……' });
+      btn.disabled = true;
+      try {
+        const res = await LLM.testConnection({ config: c });
+        const state = res.ok
+          ? { cls: 'llm-test ok', text: `连接成功（${res.ms} ms），模型回复：${res.reply}` }
+          : { cls: 'llm-test bad', text: `连接失败：${res.error}` };
+        llmTestState[tab] = state;
+        if (tab === llmTab && !$('llm-seat-view').hidden) {
+          $('llm-test-result').className = state.cls;
+          $('llm-test-result').textContent = state.text;
+        }
+      } finally {
+        btn.disabled = false;
+      }
+    });
+    updateLlmButton();
+  }
+
   function isHumanWaiting() {
     if (round.result) return false;
     if (round.phase === 'claim') return !!round.claimOptions()[HUMAN];
@@ -342,6 +877,14 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     bindSettings();
+    bindLlmSettings();
+    // Esc：先关大模型设置，再关结算窗口（复盘）
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Escape') return;
+      if (!$('llm-panel').hidden && !$('llm-cp-view').hidden) backToSeatView(null);
+      else if (!$('llm-panel').hidden) closeLlmPanel();
+      else if (!$('result').hidden) closeResult();
+    });
     newMatch();
   });
 })(typeof self !== 'undefined' ? self : globalThis);

@@ -203,6 +203,8 @@
       // 结束事件是 {type: 'end', ...result}，type 被结果覆盖成 'win' 或 'drawn'。
       case 'win': return `${n(e.winner)}自摸 ${name(e.winTile)}，${e.score.payText}`;
       case 'drawn': return `流局：${e.message}`;
+      // 大模型的决定由 main.js 生成文字（成功：下家（大模型）决定：打出 5万；失败：下家大模型调用失败（…），改用本地 AI）。
+      case 'llm': return e.text;
       default: return null;
     }
   }
@@ -542,7 +544,7 @@
   }
 
   /** 结算面板：胡牌拆法和得分（或流局原因）、分数变化、本局出牌正确率和每一手的推荐与理由。 */
-  function renderResult(round, match, summary, root, onNext, totals = null) {
+  function renderResult(round, match, summary, root, onNext, totals = null, onClose = null) {
     const r = round.result;
     const ctx = round.ctx;
     const hero = [];
@@ -613,8 +615,10 @@
       }
     }
 
+    // 提示词 1225 建议：结算窗口可以关掉，关掉后桌面保留本局全部出牌记录，方便复盘。
+    const closeX = onClose ? el('button', { class: 'result-close', type: 'button', title: '关闭结算，看桌面复盘（Esc）', 'aria-label': '关闭结算窗口', onclick: onClose, text: '×' }) : null;
     const card = el('div', { class: 'result-card' + (isWin ? ' is-win' : ' is-drawn') },
-      el('div', { class: 'result-hero' }, hero),
+      el('div', { class: 'result-hero' }, closeX, hero),
       el('div', { class: 'result-body' },
         detail.length ? el('section', { class: 'result-section result-detail' }, detail) : null,
         el('section', { class: 'result-section result-delta' }, deltas, nextDealer),
@@ -622,7 +626,10 @@
         trend ? trend.node : null,
         reviews.length ? el('section', { class: 'result-section result-review' }, reviews) : null),
       el('div', { class: 'result-foot' },
+        onClose ? el('button', { class: 'secondary', type: 'button', onclick: onClose, text: '关闭，看桌面复盘' }) : null,
         el('button', { class: 'primary', type: 'button', onclick: onNext, text: '下一局' })));
+    // 点卡片外的暗幕也能关
+    root.onclick = onClose ? (e => { if (e.target === root) onClose(); }) : null;
     root.replaceChildren(card);
     root.hidden = false;
     root.scrollTop = 0;
