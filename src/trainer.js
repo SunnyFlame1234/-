@@ -16,6 +16,8 @@
   };
 
   function decisionText(d) {
+    // 经验第 1 条：有杠但杠完还没听牌 → 推荐先不杠，等听牌再杠。
+    if (d.holdKong) return `先不杠 ${Tiles.tileName(d.holdKong.key)}，等听牌再杠`;
     return DECISION_NAMES[d.type] + (d.key ? ' ' + Tiles.tileName(d.key) : '');
   }
 
@@ -82,7 +84,7 @@
         const opt = round.turnOptions();
         if (!(opt.win || opt.fourJokerKong || opt.concealedKongs.length || opt.addKongs.length)) return null;
         const a = AI.chooseTurnAction(round, this.seat);
-        recommended = a.key ? { type: a.type, key: a.key } : { type: a.type };
+        recommended = a.holdKong ? { type: 'discard', holdKong: a.holdKong } : a.key ? { type: a.type, key: a.key } : { type: a.type };
       }
       const correct = chosen.type === recommended.type && (!recommended.key || recommended.key === chosen.key);
       const entry = {

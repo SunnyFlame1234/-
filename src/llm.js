@@ -15,7 +15,10 @@
   'use strict';
 
   const STORAGE_KEY = 'sc.llm';
-  const DEFAULT_TIMEOUT_MS = 20000;
+  /** 超时：超过就改用本地 AI，保证出牌不会卡住太久。 */
+  const DEFAULT_TIMEOUT_MS = 12000;
+  /** 决定类请求的回复长度上限：只够一个 JSON 加一句短理由，不给长篇思考的空间，出牌才快。 */
+  const DEFAULT_MAX_TOKENS = 200;
   /** 会用大模型的三个 AI 座位：下家、对家、上家（人类是 0）。三家可以分别配置。 */
   const SEATS = [1, 2, 3];
 
@@ -45,7 +48,7 @@
     {
       id: 'deepseek', label: 'DeepSeek',
       baseUrl: 'https://api.deepseek.com/v1', model: 'deepseek-chat', needsKey: true,
-      note: '需自己到 DeepSeek 开放平台创建 API Key 并充值（余额为 0 时返回 402）。支持浏览器直接调用。',
+      note: '需自己到 DeepSeek 开放平台创建 API Key 并充值（余额为 0 时返回 402）。支持浏览器直接调用。模型请用 deepseek-chat（快）；deepseek-reasoner 每手要想十几秒以上，容易超时改用本地 AI，不推荐。',
     },
     {
       id: 'dashscope', label: '通义千问（阿里云百炼）',
@@ -77,6 +80,8 @@
     pung: '碰', kong: '明杠', pass: '过',
   };
   const SEAT_NAMES = ['你', '下家', '对家', '上家'];
+  /** 从 seat 的角度称呼 other：自己 / 下家 / 对家 / 上家（逆时针行牌，下家是自己之后出牌的人）。 */
+  const relName = (seat, other) => ['你自己', '你的下家', '你的对家', '你的上家'][(other - seat + 4) % 4];
 
   function providerById(id) {
     return PROVIDERS.find(p => p.id === id) || PROVIDERS[PROVIDERS.length - 1];
@@ -307,7 +312,7 @@
    * 给大模型的消息。只包含这个座位看得见的信息：自己的手牌和碰杠、各家弃牌、各家碰杠、癞子指示牌、牌墙余量。
    * 不会出现其他三家的手牌。
    */
-  function buildMessages(round, seat) {
+  function buildMessages(round, seat, advice = null) {
     const ctx = round.ctx;
     const p = round.players[seat];
     const claim = round.phase === 'claim';
@@ -318,12 +323,15 @@
       '癞子是万能牌，可当任意数牌组成顺子、刻子、将牌。红中在癞子不是红中时，当「癞子那张牌的牌面」使用，是普通牌，不是万能牌。',
       '牌型底数：鸡胡（单吊、两头得）1；卡张（胡顺子中间张，边张 1-2 等 3、8-9 等 7 也算）2；对对胡 3。加分：明杠/补杠 +1、暗杠 +2、连庄 +庄数；倍数：杠上开花 ×4、两连杠开花 ×8、三连杠开花 ×12、4 癞子杠摸到能胡 ×8。加分先并入底数再乘倍数。',
       '碰牌后不能自摸，也不能发动 4 癞子杠，但可以马上暗杠或补杠，然后必须出牌。',
-      '目标是让自己赢得最多分：优先打掉让手牌向听数更低、有效进张更多的牌；能自摸时通常自摸；保留癞子；只在划得来时碰杠。',
-      '硬性要求：只能从「可选操作」里选一个；出牌必须是自己的手牌；只输出一个 JSON 对象，不要解释。',
+      '舒城麻将游戏经验：① 有杠的机会时，多数玩家会先留着，等听牌时再开杠，追求杠上开花（×4、×8、×12）；用癞子时甚至可以追求「杠后摸什么牌都能胡」。本地算法分析说「先不杠…等听牌再杠」时就先别杠，推荐补杠 / 暗杠时再杠。',
+      '② 没有大牌机会（牌型小、没杠）时，庄家要追求连庄：连庄次数会加到每一手牌的底数里，庄连得越久越值钱。',
+      '③ 胡牌效率和胡牌大小要综合权衡：同样听牌时，优先选「胡牌期望」分数高的打法，而不是只看剩几张。',
+      '目标是让自己赢得最多分。牌效率以「本地算法分析」为准：优先打它标注「推荐」的牌；只有当你有明确理由（例如这张牌是危险牌、对手明显在做这门牌、或者碰杠后的分析更好）时才改选其他项，并在 reason 里说明。',
+      '硬性要求：只能从「可选操作」里选一个；出牌必须是自己的手牌；只输出一个 JSON 对象，不要输出其他内容。',
     ].join('\n');
 
     const lines = [];
-    lines.push(`你坐「${SEAT_NAMES[seat]}」（座位 ${seat}）。庄家是「${SEAT_NAMES[round.dealer]}」，本局是第 ${round.dealerStreak} 庄。`);
+    lines.push(`你坐「${SEAT_NAMES[seat]}」（座位 ${seat}；下面提到的下家 / 对家 / 上家都是相对你自己说的）。庄家是${relName(seat, round.dealer)}，本局是第 ${round.dealerStreak} 庄。`);
     lines.push(`癞子：${tileLabel(ctx.joker, null)}${ctx.joker === Tiles.ZHONG ? '' : `（红中当${Tiles.tileName(ctx.joker)}用，不是癞子）`}。牌墙还剩 ${round.wall.remaining} 张。`);
     lines.push('');
     lines.push(`【你的手牌】${p.hand.length} 张：${listTiles(p.hand, ctx)}`);
@@ -337,12 +345,19 @@
     lines.push('【桌面公开信息】');
     for (let s = 0; s < 4; s++) {
       const q = round.players[s];
-      const who = s === seat ? '你' : SEAT_NAMES[s];
+      const who = s === seat ? '你' : relName(seat, s);
       lines.push(`- ${who}：弃牌 ${q.discards.length ? listTiles(q.discards, ctx) : '无'}；碰杠 ${q.melds.length ? q.melds.map(m => meldText(m, ctx)).join('；') : '无'}`);
     }
     if (claim) {
       lines.push('');
-      lines.push(`【当前】${SEAT_NAMES[round.lastDiscard.seat]}刚打出 ${tileLabel(round.lastDiscard.tile, ctx)}。其他玩家出牌后只能碰、明杠或过（不能吃，不能点炮胡）。`);
+      lines.push(`【当前】${relName(seat, round.lastDiscard.seat)}刚打出 ${tileLabel(round.lastDiscard.tile, ctx)}。其他玩家出牌后只能碰、明杠或过（不能吃，不能点炮胡）。`);
+    }
+    lines.push('');
+    lines.push('【本地算法分析】（精确计算的牌效率，仅供参考，你可以不采纳）');
+    if (advice && advice.length) {
+      for (const a of advice) lines.push(`- ${a}`);
+    } else {
+      lines.push('- 无');
     }
     lines.push('');
     lines.push('【可选操作】（只能选其中一个）');
@@ -355,7 +370,7 @@
       else lines.push(`- ${ACTION_NAMES[a.type]}：输出 {"action":"${a.type}"}`);
     }
     lines.push('');
-    lines.push('请只输出一个 JSON 对象，例如 {"action":"discard","tile":"w5"}。');
+    lines.push('请只输出一个 JSON 对象，例如 {"action":"discard","tile":"w5","reason":"一句话理由"}。reason 可选，不超过 20 个字。');
 
     return [
       { role: 'system', content: `你是安徽舒城麻将的 AI 玩家。\n${rules}` },
@@ -443,17 +458,23 @@
     if (!spec) return null;
     if (type === 'discard') {
       const tile = toTileCode(obj.tile !== undefined ? obj.tile : obj.key);
-      return tile && spec.tiles.includes(tile) ? { type, tile } : null;
+      return tile && spec.tiles.includes(tile) ? { type, tile, ...reasonOf(obj) } : null;
     }
     if (type === 'concealedKong' || type === 'addKong') {
       const key = toTileCode(obj.tile !== undefined ? obj.tile : obj.key);
-      return key && spec.keys.includes(key) ? { type, key } : null;
+      return key && spec.keys.includes(key) ? { type, key, ...reasonOf(obj) } : null;
     }
     if (type === 'fourJokerKong') {
       const layer = normalizeLayer(obj.layer);
-      return layer ? { type, layer } : null;
+      return layer ? { type, layer, ...reasonOf(obj) } : null;
     }
-    return { type };
+    return { type, ...reasonOf(obj) };
+  }
+
+  /** 模型可选附带的一句理由（不参与合法性判断）。 */
+  function reasonOf(obj) {
+    const reason = typeof obj.reason === 'string' ? obj.reason.replace(/\s+/g, ' ').trim().slice(0, 40) : '';
+    return reason ? { reason } : {};
   }
 
   // ---------- 请求 ----------
@@ -608,7 +629,7 @@
    * 替 AI 座位问一次大模型。不抛异常：失败时返回 {ok:false, error}，由调用方退回本地 AI。
    * @returns {Promise<{ok: boolean, action?: object, raw?: string, error?: string, ms: number}>}
    */
-  async function decide({ round, seat, config, fetchImpl, signal }) {
+  async function decide({ round, seat, config, advice = null, fetchImpl, signal }) {
     const t0 = Date.now();
     const allowed = allowedActions(round, seat);
     if (!allowed.length) return { ok: false, error: '这个座位现在没有可选操作', ms: 0 };
@@ -616,7 +637,7 @@
     const seatCfg = seatConfig(config, seat);
     let raw = '';
     try {
-      raw = await chat({ config: seatCfg, messages: buildMessages(round, seat), fetchImpl, signal, maxTokens: 60 });
+      raw = await chat({ config: seatCfg, messages: buildMessages(round, seat, advice), fetchImpl, signal, maxTokens: DEFAULT_MAX_TOKENS });
     } catch (err) {
       return { ok: false, error: err.message || String(err), ms: Date.now() - t0 };
     }
@@ -662,11 +683,13 @@
     let s = ACTION_NAMES[action.type] || action.type;
     if (name && ctx && Tiles.tileName(name)) s += ' ' + Tiles.tileName(name);
     if (action.type === 'fourJokerKong') s += `（取${action.layer === 'bottom' ? '下' : '上'}层）`;
+    const reason = typeof action.reason === 'string' ? action.reason.replace(/\s+/g, ' ').trim().slice(0, 40) : '';
+    if (reason) s += `（理由：${reason}）`;
     return s;
   }
 
   return {
-    STORAGE_KEY, DEFAULT_TIMEOUT_MS, SEATS, PROVIDERS, FORMATS, MAX_CUSTOM, ACTION_NAMES,
+    STORAGE_KEY, DEFAULT_TIMEOUT_MS, DEFAULT_MAX_TOKENS, SEATS, PROVIDERS, FORMATS, MAX_CUSTOM, ACTION_NAMES,
     providerById, defaultSeatConfig, defaultConfig, normalizeSeatConfig, normalizeConfig,
     normalizeCustomProvider, parseModels, effectiveConfig, customProviderConfig, isCustomId, newCustomId,
     seatConfig, enabledSeats, loadConfig, saveConfig,

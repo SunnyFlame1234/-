@@ -221,38 +221,111 @@
     }
     if (round.current === HUMAN) return showTurn();
     const seat = round.current;
-    const label = `${UI.SEAT_NAMES[seat]}${llmSeat(seat).enabled ? '（大模型）' : ''}思考中……`;
-    later(() => aiTurn(seat), settings.delay, label);
+    // 大模型：轮到它就立刻发请求，和「AI 每手用时」的等待同时进行（不是等完再问），出牌不会额外变慢
+    if (llmSeat(seat).enabled) return startLlmTurn(seat);
+    later(() => aiTurn(seat), settings.delay, `${UI.SEAT_NAMES[seat]}思考中……`);
   }
 
   // ---------- 其他三家 AI：启用大模型时由大模型决定，否则（或失败时）用本地 AI ----------
 
-  /** 轮到 AI 座位出牌（延时到点后调用）。这一家启用大模型就异步问大模型，否则直接走本地 AI。 */
+  /** 轮到 AI 座位出牌（延时到点后调用）：本地 AI。 */
   function aiTurn(seat) {
     const r = round;
     if (r !== round || r.result || r.phase !== 'turn' || r.current !== seat) return;
-    if (!llmSeat(seat).enabled) return AI.playTurn(r, seat);
-    return llmPlayTurn(r, seat);
+    return AI.playTurn(r, seat);
   }
 
-  async function llmPlayTurn(r, seat) {
+  /**
+   * 给大模型的「本地算法分析」：本地 AI 精确算好的推荐和前几个候选（向听数、有效进张）。
+   * 大模型在这个基础上判断，牌效率不会出低级错误；它主要负责读牌、防守和碰杠取舍。
+   */
+  function llmAdvice(r, seat) {
+    const lines = [];
+    if (r.phase === 'turn') {
+      const a = AI.chooseTurnAction(r, seat);
+      if (a.type === 'win') return ['推荐：自摸。能胡就胡，除非 4 癞子杠的期望更高。'];
+      if (a.type === 'fourJokerKong') return [`推荐：发动 4 癞子杠（8 张里有能胡的牌的概率约 ${Math.round(a.decision.probability * 100)}%，超过 50% 就冲刺 ×8）。`];
+      if (a.type === 'addKong') return [a.kongReady
+        ? `推荐：补杠 ${Tiles.tileName(a.key)}（杠完就听牌，补牌有机会杠上开花 ×4）。`
+        : `推荐：补杠 ${Tiles.tileName(a.key)}（牌墙只剩 ${r.wall.remaining} 张，抓紧开杠）。`];
+      if (a.type === 'concealedKong') return [a.kongReady
+        ? `推荐：暗杠 ${Tiles.tileName(a.key)}（杠完就听牌，补牌有机会杠上开花 ×4）。`
+        : `推荐：暗杠 ${Tiles.tileName(a.key)}（杠后向听数不比打出最好的牌差；牌墙只剩 ${r.wall.remaining} 张，抓紧开杠）。`];
+      const best = a.analysis[0];
+      const good = a.analysis.filter(e => AI.sameQuality(e, best));
+      // 经验第 1 条：现在开杠还没听牌 → 先留着，等听牌再杠（杠上开花）。
+      if (a.holdKong) lines.push(`先不杠 ${Tiles.tileName(a.holdKong.key)}：现在${a.holdKong.type === 'addKong' ? '补杠' : '暗杠'}还没听牌，先留着等听牌再杠（追求杠上开花 ×4 / ×8 / ×12）。`);
+      lines.push(`推荐打：${good.map(e => `${Tiles.tileName(e.tile)}（${AI.describe(e)}）`).join('；')}。这些打出后效果一样好。`);
+      for (const e of a.analysis.slice(good.length, good.length + 3)) lines.push(e.text);
+      return lines;
+    }
+    const c = AI.chooseClaim(r, seat);
+    return [`推荐：${claimAdvice(r, seat)}。`];
+  }
+
+  /**
+   * 别人出牌后「碰 / 明杠 / 过」的推荐说法。
+   * 经验第 1 条：手里有一刻、别人打出第 4 张但杠完还没听牌时，推荐先碰，把第 4 张留着等听牌再补杠。
+   */
+  function claimAdvice(r, seat) {
+    const c = AI.chooseClaim(r, seat);
+    const opt = r.claimOptions()[seat] || {};
+    if (c === 'pung') return opt.kong ? '碰（先不杠：把第 4 张留在手里，等听牌再补杠，追求杠上开花）' : '碰（碰后向听数变少或不变差）';
+    if (c === 'kong') return '明杠（杠完补一张，有机会杠上开花）';
+    return '过（碰杠后向听数不会变好）';
+  }
+
+  /** 大模型的决定和本地推荐是否一致（行牌记录里标出来，方便看它是「有想法」还是乱打）。 */
+  function sameAsLocal(r, seat, action) {
+    if (r.phase === 'claim') return action.type === AI.chooseClaim(r, seat);
+    const a = AI.chooseTurnAction(r, seat);
+    if (a.type !== action.type) return false;
+    if (a.type === 'discard') return a.analysis.filter(e => AI.sameQuality(e, a.analysis[0])).some(e => e.tile === action.tile);
+    if (a.type === 'addKong' || a.type === 'concealedKong') return a.key === action.key;
+    return true;
+  }
+
+  function llmDecisionText(r, seat, res) {
+    const tag = sameAsLocal(r, seat, res.action) ? '' : '【与本地推荐不同】';
+    return `${UI.SEAT_NAMES[seat]}（大模型 ${(res.ms / 1000).toFixed(1)} 秒）决定：${LLM.describeAction(res.action, r.ctx)}${tag}`;
+  }
+
+  /**
+   * 大模型座位的回合：立刻发请求，同时按「AI 每手用时」倒计时；两者都完成才出牌。
+   * 模型比设定用时快 → 和本地 AI 一样快；模型慢 → 等它（最多到超时，超时就改用本地 AI）。
+   */
+  function startLlmTurn(seat) {
+    const r = round;
+    stopTimers();
     const ctrl = new AbortController();
     llmAbort = ctrl;
-    const cfg = llmSeat(seat);
-    setStatus(`${UI.SEAT_NAMES[seat]}（大模型）思考中……`);
-    let res;
-    try {
-      res = await LLM.decide({ round: r, seat, config: cfg, signal: ctrl.signal });
-    } finally {
-      if (llmAbort === ctrl) llmAbort = null;
-    }
-    if (ctrl.signal.aborted || r !== round || r.result || r.phase !== 'turn' || r.current !== seat) return;
-    const from = r.events.length;
+    const t0 = Date.now();
+    const due = t0 + settings.delay;
+    const name = UI.SEAT_NAMES[seat];
+    const tick = () => {
+      const left = Math.ceil((due - Date.now()) / 1000);
+      setStatus(left > 0 ? `${name}（大模型）思考中…… ${left} 秒` : `${name}（大模型）思考中…… 已用 ${Math.floor((Date.now() - t0) / 1000)} 秒`);
+    };
+    tick();
+    ticker = setInterval(tick, 250);
+    LLM.decide({ round: r, seat, config: llmSeat(seat), advice: llmAdvice(r, seat), signal: ctrl.signal }).then(res => {
+      if (ctrl.signal.aborted || r !== round) return;
+      timer = setTimeout(() => {
+        clearInterval(ticker);
+        timer = ticker = null;
+        if (llmAbort === ctrl) llmAbort = null;
+        act(() => applyLlmTurn(r, seat, res));
+      }, Math.max(0, due - Date.now()));
+    });
+  }
+
+  /** 执行大模型的决定；失败或不合法时改用本地 AI。 */
+  function applyLlmTurn(r, seat, res) {
+    if (r !== round || r.result || r.phase !== 'turn' || r.current !== seat) return;
     if (res.ok) {
-      r.events.push({ type: 'llm', seat, ok: true, action: res.action, ms: res.ms, text: `${UI.SEAT_NAMES[seat]}（大模型）决定：${LLM.describeAction(res.action, r.ctx)}` });
+      r.events.push({ type: 'llm', seat, ok: true, action: res.action, ms: res.ms, text: llmDecisionText(r, seat, res) });
       try {
         LLM.applyTurnAction(r, seat, res.action);
-        finishAct(r, from);
         return;
       } catch (err) {
         r.events.push({ type: 'llm', seat, ok: false, ms: res.ms, text: `${UI.SEAT_NAMES[seat]}大模型选的操作执行失败（${err.message}），改用本地 AI` });
@@ -261,7 +334,6 @@
       r.events.push({ type: 'llm', seat, ok: false, ms: res.ms, text: `${UI.SEAT_NAMES[seat]}大模型调用失败（${res.error}），改用本地 AI` });
     }
     AI.playTurn(r, seat);
-    finishAct(r, from);
   }
 
   /** 别人出牌后、没有人类选项时：替有碰杠选项的 AI 座位做决定（大模型或本地），再结算。 */
@@ -296,7 +368,7 @@
     setStatus(`${llmSeats.map(s => UI.SEAT_NAMES[s]).join('、')}（大模型）思考中……`);
     let results;
     try {
-      results = await Promise.all(llmSeats.map(async s => ({ s, res: await LLM.decide({ round: r, seat: s, config: llmSeat(s), signal: ctrl.signal }) })));
+      results = await Promise.all(llmSeats.map(async s => ({ s, res: await LLM.decide({ round: r, seat: s, config: llmSeat(s), advice: llmAdvice(r, s), signal: ctrl.signal }) })));
     } finally {
       if (llmAbort === ctrl) llmAbort = null;
     }
@@ -305,7 +377,7 @@
     const choices = AI.claimChoices(r, [HUMAN]);
     for (const { s, res } of results) {
       if (res.ok) {
-        r.events.push({ type: 'llm', seat: s, ok: true, action: res.action, ms: res.ms, text: `${UI.SEAT_NAMES[s]}（大模型）决定：${LLM.describeAction(res.action, r.ctx)}` });
+        r.events.push({ type: 'llm', seat: s, ok: true, action: res.action, ms: res.ms, text: llmDecisionText(r, s, res) });
         choices[s] = res.action.type;
       } else {
         r.events.push({ type: 'llm', seat: s, ok: false, ms: res.ms, text: `${UI.SEAT_NAMES[s]}大模型调用失败（${res.error}），改用本地 AI` });
@@ -363,8 +435,9 @@
     const name = t => Tiles.tileName(t);
     if (a.type === 'win') return '推荐自摸';
     if (a.type === 'fourJokerKong') return `推荐发动 4 癞子杠（8 张里摸到能胡的牌的概率约 ${UI.pct(a.decision.probability)}，超过 50% 就冲刺 ×8）`;
-    if (a.type === 'addKong') return `推荐补杠 ${name(a.key)}`;
-    if (a.type === 'concealedKong') return `推荐暗杠 ${name(a.key)}`;
+    if (a.type === 'addKong') return a.kongReady ? `推荐补杠 ${name(a.key)}（杠完就听牌，补牌有机会杠上开花）` : `推荐补杠 ${name(a.key)}（牌墙所剩不多，抓紧开杠）`;
+    if (a.type === 'concealedKong') return a.kongReady ? `推荐暗杠 ${name(a.key)}（杠完就听牌，补牌有机会杠上开花）` : `推荐暗杠 ${name(a.key)}（杠后不会变慢；牌墙所剩不多，抓紧开杠）`;
+    if (a.type === 'discard' && a.holdKong) return `推荐先不杠 ${name(a.holdKong.key)}：现在杠了还没听牌，先留着，等听牌再杠（追求杠上开花）`;
     return null;
   }
 
@@ -435,8 +508,7 @@
     buttons.push(button('过', () => choose('pass')));
     $('actions').replaceChildren(...buttons);
     setStatus(`${UI.SEAT_NAMES[seat]}打出 ${Tiles.tileName(tile)}：可以${opt.kong ? '碰或明杠' : '碰'}（不能吃，不能点炮）`);
-    const c = AI.chooseClaim(round, HUMAN);
-    showHint([`推荐：${{ pung: '碰', kong: '明杠', pass: '过' }[c]}（${c === 'pass' ? '碰杠后向听数不会变好' : '碰杠后向听数变少或不变差'}）`]);
+    showHint([`推荐：${claimAdvice(round, HUMAN)}`]);
   }
 
   // ---------- 结算后复盘（提示词 1225 建议） ----------

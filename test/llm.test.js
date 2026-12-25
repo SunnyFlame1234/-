@@ -137,6 +137,13 @@ test('可选操作与返回校验：自己回合（出牌、暗杠）；碰杠�
 
   assert.deepEqual(LLM.parseDecision('{"action":"discard","tile":"b2"}', turn, 1), { type: 'discard', tile: 'b2' });
   assert.deepEqual(LLM.parseDecision('{"action":"discard","tile":"九万"}', turn, 1), { type: 'discard', tile: 'w9' });
+  // 可以附带一句短理由；理由只用于显示，不影响合法性，超长会被截断
+  const withReason = LLM.parseDecision('{"action":"discard","tile":"b2","reason":"这张是孤张，打掉向听不变"}', turn, 1);
+  assert.equal(withReason.type, 'discard');
+  assert.equal(withReason.tile, 'b2');
+  assert.match(withReason.reason, /^这张是孤张/);
+  assert.ok(withReason.reason.length <= 40);
+  assert.match(LLM.describeAction(withReason, turn.ctx), /理由：这张是孤张/);
   assert.deepEqual(LLM.parseDecision('{"action":"concealedKong","tile":"b2"}', turn, 1), { type: 'concealedKong', key: 'b2' });
   // 不在可选操作里 / 手里没有这张牌 / 格式不对都返回 null。
   assert.equal(LLM.parseDecision('{"action":"win"}', turn, 1), null);
@@ -198,9 +205,21 @@ test('提示词：含自己的手牌、癞子、弃牌和可选操作；不含�
   assert.match(user.content, /你坐「下家」/);
   assert.match(user.content, /2筒\(b2\)/);
   assert.match(user.content, /癞子：9条/);
-  assert.match(user.content, /你：弃牌 1万\(w1\)、3条\(t3\)/);
+  // 桌面信息用相对称呼：从下家（座位 1）看，人类（座位 0）是它的上家；只有自己叫「你」
+  assert.match(user.content, /你的上家：弃牌 1万\(w1\)、3条\(t3\)/);
+  assert.equal((user.content.match(/^- 你：/gm) || []).length, 1);
+  assert.match(user.content, /庄家是你的上家/);
   assert.match(user.content, /"action":"concealedKong"/);
   assert.match(user.content, /"action":"discard"/);
+  // 本地算法分析（可选）会写进提示词，并要求牌效率以它为准
+  const withAdvice = LLM.buildMessages(round, 1, ['推荐打：2筒（向听 1，有效进张 12 张）', '打 4万：向听 2，有效进张 6 张'])[1].content;
+  assert.match(withAdvice, /【本地算法分析】/);
+  assert.match(withAdvice, /推荐打：2筒（向听 1，有效进张 12 张）/);
+  assert.match(sys.content, /牌效率以「本地算法分析」为准/);
+  // 舒城麻将游戏经验三条要写进系统提示词
+  assert.match(sys.content, /等听牌时再开杠/);
+  assert.match(sys.content, /追求连庄/);
+  assert.match(sys.content, /胡牌效率和胡牌大小要综合/);
   // 对家手里的 6 条（t6）、5 万（w5），上家手里的 7 条（t7）、5 筒（b5）都不是公开信息，不能出现在提示词中。
   // （提示词末尾的格式示例里固定有 "tile":"w5"，所以按「牌名」和「牌名(牌码)」检查。）
   for (const hidden of ['6条', '5万', '7条', '5筒', '(t6)', '(w5)', '(t7)', '(b5)']) {
@@ -232,6 +251,7 @@ test('decide：调用 OpenAI 兼容接口，带 Bearer Key；成功返回合法�
   const body = JSON.parse(calls[0].init.body);
   assert.equal(body.model, 'm1');
   assert.equal(body.stream, false);
+  assert.equal(body.max_tokens, LLM.DEFAULT_MAX_TOKENS, '决定类请求限制回复长度，出牌才快');
   assert.equal(body.messages.length, 2);
   const all = body.messages.map(m => m.content).join('\n');
   assert.match(all, /2筒\(b2\)/);

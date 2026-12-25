@@ -828,14 +828,14 @@ report.llmPlay = await evaluate(`(async () => {
     }
     return test();
   };
-  const seen = await drive(() => playCallsOf('下家').length > 0 && playCallsOf('对家').length > 0 && /（大模型）决定：打出/.test(logText()));
+  const seen = await drive(() => playCallsOf('下家').length > 0 && playCallsOf('对家').length > 0 && /（大模型[^）]*）决定：打出/.test(logText()));
   const c1 = playCallsOf('下家'), c2 = playCallsOf('对家'), c3 = playCallsOf('上家');
   const perSeat = {
     下家: { calls: c1.length, urls: [...new Set(c1.map(c => c.url))], models: [...new Set(c1.map(c => c.body.model))], auth: [...new Set(c1.map(c => c.auth))] },
     对家: { calls: c2.length, urls: [...new Set(c2.map(c => c.url))], models: [...new Set(c2.map(c => c.body.model))], auth: [...new Set(c2.map(c => c.auth))] },
     上家: { calls: c3.length },
   };
-  const upperUsesLocalNow = () => playCallsOf('上家').length === 0 && !/上家（大模型）/.test(logText()) && /上家打出/.test(logText());
+  const upperUsesLocalNow = () => playCallsOf('上家').length === 0 && !/上家（大模型/.test(logText()) && /上家打出/.test(logText());
   const failBefore = (logText().match(/大模型调用失败/g) || []).length;
   window.__llmMode = 'fail';
   const seenFail = await drive(() => (logText().match(/大模型调用失败/g) || []).length > failBefore && /上家打出/.test(logText()));
@@ -855,7 +855,7 @@ report.llmPlay = await evaluate(`(async () => {
   window.fetch = window.__llmRealFetch;
   return {
     seen, perSeat, upperUsesLocal,
-    logSample: failLines.filter(t => /（大模型）/.test(t)).slice(0, 4),
+    logSample: failLines.filter(t => /（大模型/.test(t)).slice(0, 4),
     seenFail, afterFail, statusError, disabled,
   };
 })()`);

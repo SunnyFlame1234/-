@@ -1,20 +1,27 @@
 /**
  * AI：向听数、有效进张、出牌推荐、碰杠和 4 癞子杠决策。
  * 只看自己的手牌和桌面上看得见的牌（各家弃牌、碰杠、癞子指示牌），不偷看别人的手牌。
+ *
+ * 舒城麻将经验（提示词「舒城麻将游戏经验」）：
+ *   1. 有杠的机会时等听牌再开杠，追求杠上开花（牌墙快摸完时直接杠，保住杠分）。
+ *   2. 庄家胡了就连庄，连庄分越滚越大——听牌价值里计入连庄分。
+ *   3. 胡牌效率和胡牌大小综合考虑——听牌时按「能胡的张数 × 每张能得的分」比较，而不是只比张数。
  */
 (function (root, factory) {
   const isNode = typeof module === 'object' && module.exports;
   const api = isNode
-    ? factory(require('./tiles.js'), require('./winCheck.js'), require('./game.js'))
-    : factory(root.SCTiles, root.SCWinCheck, root.SCGame);
+    ? factory(require('./tiles.js'), require('./winCheck.js'), require('./game.js'), require('./scoring.js'))
+    : factory(root.SCTiles, root.SCWinCheck, root.SCGame, root.SCScoring);
   if (isNode) module.exports = api;
   else root.SCAI = api;
-})(typeof self !== 'undefined' ? self : globalThis, function (Tiles, WinCheck, Game) {
+})(typeof self !== 'undefined' ? self : globalThis, function (Tiles, WinCheck, Game, Scoring) {
   'use strict';
 
   const DRAW_CANDIDATES = [...Tiles.FACES, Tiles.ZHONG];
   /** 4 癞子杠：8 张里至少摸到一张能胡的牌的概率超过这个值才发动（正好等于不发动）。 */
   const FOUR_JOKER_THRESHOLD = 0.5;
+  /** 牌墙剩余不超过这么多张时，有杠就直接杠（来不及等听牌，先保住杠分）。 */
+  const LATE_WALL = 16;
 
   // ---------- 向听数 ----------
 
@@ -116,36 +123,68 @@
     return face === Tiles.ZHONG ? 5 : Math.abs(Tiles.valueOf(face) - 5);
   }
 
-  /** 排序：向听数少优先 → 不打癞子优先 → 有效进张多优先 → 先打边张 → 按牌名。 */
+  /**
+   * 排序：向听数少优先 → 不打癞子优先 → 听牌时胡牌期望分高优先（张数 × 分数，经验第 3 条）
+   * → 有效进张多优先 → 先打边张 → 按牌名。
+   */
   function compareDiscards(a, b) {
     return a.shanten - b.shanten
+      || (a.breaksKong ? 1 : 0) - (b.breaksKong ? 1 : 0)
       || a.isJoker - b.isJoker
+      || (b.value || 0) - (a.value || 0)
       || b.ukeire - a.ukeire
       || b.edge - a.edge
       || (a.tile < b.tile ? -1 : a.tile > b.tile ? 1 : 0);
   }
 
-  /** 推荐结果的三项指标相同，就算一样好。 */
+  /** 推荐结果的各项指标相同，就算一样好（听牌时还要胡牌期望分相同）。 */
   function sameQuality(a, b) {
-    return a.shanten === b.shanten && a.isJoker === b.isJoker && a.ukeire === b.ukeire;
+    return a.shanten === b.shanten && !!a.breaksKong === !!b.breaksKong && a.isJoker === b.isJoker && a.ukeire === b.ukeire && (a.value || 0) === (b.value || 0);
   }
 
   function describe(e) {
     const s = e.shanten <= 0 ? '听牌' : `${e.shanten} 向听`;
-    return `${s}，有效进张 ${e.ukeire} 张（${e.kinds.length} 种）${e.isJoker ? '，打出了癞子' : ''}`;
+    let text = `${s}，有效进张 ${e.ukeire} 张（${e.kinds.length} 种）`;
+    if (e.shanten === 0 && e.waits && e.waits.length) {
+      const best = Math.max(...e.waits.map(w => w.total));
+      text += `，胡牌期望 ${e.value} 分（最大一手 ${best} 分）`;
+    }
+    return text + (e.breaksKong ? '，拆掉了留着开杠的牌' : '') + (e.isJoker ? '，打出了癞子' : '');
+  }
+
+  /**
+   * 听牌后每种能胡的牌：剩几张、胡了是什么牌型、一共能得几分（含杠分、连庄分；不算杠开倍数）。
+   * value = Σ 剩余张数 × 得分，用来综合比较胡牌效率和胡牌大小。
+   */
+  function tenpaiValue(rest, melds, ctx, seen, scoring) {
+    const waits = [];
+    let value = 0;
+    for (const x of DRAW_CANDIDATES) {
+      const u = unseen(x, seen);
+      if (!u) continue;
+      const win = WinCheck.evaluateWin({ concealed: [...rest, x], melds, winTile: x, ctx });
+      if (!win) continue;
+      const score = Scoring.scoreWin({ win, melds, dealerStreak: scoring.dealerStreak, winnerIsDealer: scoring.isDealer, kongChain: 0 });
+      waits.push({ tile: x, count: u, name: win.name, total: score.total });
+      value += u * score.total;
+    }
+    return { waits, value };
   }
 
   /**
    * 评估手里每一种牌打出去之后的情况，按推荐顺序排列。
    * @returns {{tile, shanten, ukeire, kinds, isJoker, edge, text}[]}
    */
-  function analyzeDiscards({ hand, melds = [], ctx, seen }) {
+  function analyzeDiscards({ hand, melds = [], ctx, seen, scoring = null, kongKeys = null }) {
     const list = [];
     for (const tile of new Set(hand)) {
       const rest = hand.slice();
       rest.splice(rest.indexOf(tile), 1);
       const eff = effectiveDraws(rest, melds.length, ctx, seen);
       const e = { tile, shanten: eff.shanten, ukeire: eff.count, kinds: eff.kinds, isJoker: Tiles.isJoker(tile, ctx), edge: edgeDistance(tile, ctx) };
+      // 经验第 1 条：能杠的牌先留着等听牌再杠，出牌时尽量别拆
+      if (kongKeys && !e.isJoker && kongKeys.has(Game.keyOf(tile, ctx))) e.breaksKong = true;
+      if (scoring && eff.shanten === 0) Object.assign(e, tenpaiValue(rest, melds, ctx, seen, scoring));
       e.text = `打${Tiles.tileName(tile)}：${describe(e)}`;
       list.push(e);
     }
@@ -154,7 +193,12 @@
 
   function analyzeForSeat(round, seat) {
     const p = round.players[seat];
-    return analyzeDiscards({ hand: p.hand, melds: p.melds, ctx: round.ctx, seen: visibleCounts(round, seat) });
+    const opt = round.phase === 'turn' && round.current === seat ? round.turnOptions() : null;
+    const kongKeys = opt && (opt.concealedKongs.length || opt.addKongs.length) ? new Set([...opt.concealedKongs, ...opt.addKongs]) : null;
+    return analyzeDiscards({
+      hand: p.hand, melds: p.melds, ctx: round.ctx, seen: visibleCounts(round, seat),
+      scoring: { dealerStreak: round.dealerStreak, isDealer: seat === round.dealer }, kongKeys,
+    });
   }
 
   // ---------- 决策 ----------
@@ -220,16 +264,53 @@
     }
     if (opt.win) return { type: 'win' };
     const analysis = analyzeForSeat(round, seat);
-    if (opt.addKongs.length) return { type: 'addKong', key: opt.addKongs[0] };
     const p = round.players[seat];
-    for (const key of opt.concealedKongs) {
-      const after = withoutMaterial(p.hand, key, round.ctx, 4);
-      if (shanten(after, p.melds.length + 1, round.ctx) <= analysis[0].shanten) return { type: 'concealedKong', key };
+    const ctx = round.ctx;
+    const late = round.wall.remaining <= LATE_WALL;
+    // 经验第 1 条：有杠先看杠完是不是听牌——听牌就杠（补牌可能杠上开花）；没听牌先留着，等听牌再杠。
+    const holds = [];
+    for (const key of opt.addKongs) {
+      const after = withoutMaterial(p.hand, key, ctx, 1);
+      const ready = shanten(after, p.melds.length, ctx) <= 0;
+      if (ready || late) return { type: 'addKong', key, kongReady: ready };
+      holds.push({ type: 'addKong', key });
     }
-    return { type: 'discard', tile: analysis[0].tile, analysis };
+    for (const key of opt.concealedKongs) {
+      const after = withoutMaterial(p.hand, key, ctx, 4);
+      const s = shanten(after, p.melds.length + 1, ctx);
+      if (s > analysis[0].shanten) continue; // 杠了反而拖慢，不杠
+      if (s <= 0 || late) return { type: 'concealedKong', key, kongReady: s <= 0 };
+      holds.push({ type: 'concealedKong', key });
+    }
+    // 先不杠：出牌排序里已经把「拆掉能杠的牌」排到后面
+    const out = { type: 'discard', tile: analysis[0].tile, analysis };
+    if (holds.length) out.holdKong = holds[0];
+    return out;
   }
 
-  /** 别人出牌后的决定：碰后向听数变少才碰；杠后向听数不变差就杠。 */
+  /** 杠完补一张牌就胡（杠上开花）的概率估计：杠完听牌时，能胡的牌占没看见的牌的比例。 */
+  function kongBloomChance(round, seat, key, kind) {
+    const p = round.players[seat];
+    const ctx = round.ctx;
+    const after = withoutMaterial(p.hand, key, ctx, kind === 'concealedKong' ? 4 : 1);
+    const meldCount = p.melds.length + (kind === 'concealedKong' ? 1 : 0);
+    if (shanten(after, meldCount, ctx) > 0) return 0;
+    const seen = visibleCounts(round, seat);
+    let U = 0;
+    let W = 0;
+    for (const x of DRAW_CANDIDATES) {
+      const u = unseen(x, seen);
+      U += u;
+      if (u && shanten([...after, x], meldCount, ctx) < 0) W += u;
+    }
+    return U ? W / U : 0;
+  }
+
+  /**
+   * 别人出牌后的决定：碰后向听数变少才碰；杠后向听数不变差就杠。
+   * 经验第 1 条：手里已有一刻、别人打出第 4 张时，杠完没听牌就先碰（把第 4 张留在手里，
+   * 之后按「等听牌再补杠」处理，追求杠上开花）；杠完就听牌或牌墙将尽才直接明杠。
+   */
   function chooseClaim(round, seat) {
     const opt = round.claimOptions()[seat];
     if (!opt) return 'pass';
@@ -237,8 +318,8 @@
     const ctx = round.ctx;
     const key = Game.keyOf(round.lastDiscard.tile, ctx);
     const now = shanten(p.hand, p.melds.length, ctx);
-    if (opt.kong && shanten(withoutMaterial(p.hand, key, ctx, 3), p.melds.length + 1, ctx) <= now) return 'kong';
-    if (opt.pung) {
+    // 碰后打出最好的一张，剩下的向听数。
+    const pungBest = () => {
       const after = withoutMaterial(p.hand, key, ctx, 2);
       let best = Infinity;
       for (const t of new Set(after)) {
@@ -246,8 +327,18 @@
         rest.splice(rest.indexOf(t), 1);
         best = Math.min(best, shanten(rest, p.melds.length + 1, ctx));
       }
-      if (best < now) return 'pung';
+      return best;
+    };
+    if (opt.kong) {
+      const kongShanten = shanten(withoutMaterial(p.hand, key, ctx, 3), p.melds.length + 1, ctx);
+      const late = round.wall.remaining <= LATE_WALL;
+      if (kongShanten <= 0 || late) return 'kong';
+      // 杠完没听牌：能碰就先碰，留着第 4 张等听牌再补杠；碰了会多差一向听才直接明杠。
+      const best = pungBest();
+      if (best <= kongShanten) return 'pung';
+      return kongShanten <= now ? 'kong' : 'pass';
     }
+    if (opt.pung && pungBest() < now) return 'pung';
     return 'pass';
   }
 
@@ -272,7 +363,7 @@
   }
 
   return {
-    FOUR_JOKER_THRESHOLD,
+    FOUR_JOKER_THRESHOLD, LATE_WALL, kongBloomChance, tenpaiValue,
     shanten, visibleCounts, effectiveDraws, analyzeDiscards, analyzeForSeat, compareDiscards, sameQuality, describe,
     fourJokerDecision, chooseTurnAction, chooseClaim, claimChoices, playTurn, atLeastOne,
   };
