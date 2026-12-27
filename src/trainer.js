@@ -16,8 +16,8 @@
   };
 
   function decisionText(d) {
-    // 经验第 1 条：有杠但杠完还没听牌 → 推荐先不杠，等听牌再杠。
-    if (d.holdKong) return `先不杠 ${Tiles.tileName(d.holdKong.key)}，等听牌再杠`;
+    // 经验第 1、4 条：有杠但还没到「杠后必胡」→ 推荐先不杠。
+    if (d.holdKong) return `先不杠 ${Tiles.tileName(d.holdKong.key)}，等杠后必胡再杠`;
     return DECISION_NAMES[d.type] + (d.key ? ' ' + Tiles.tileName(d.key) : '');
   }
 

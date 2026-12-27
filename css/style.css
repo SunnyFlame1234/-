@@ -1978,3 +1978,25 @@ html[data-theme="denno"] .seat.left .melds, html[data-theme="denno"] .seat.right
   border-color: rgba(0, 0, 0, 0.55);
   box-shadow: none;
 }
+
+/* 提示词 1227 建议：结算时的「我的想法」+ 对局记录面板 */
+.btn-log.pending { border-color: var(--brass-soft); color: var(--brass-soft); }
+.result-note h3 { margin: 0 0 8px; font-size: 14px; }
+.note-input {
+  width: 100%; box-sizing: border-box; resize: vertical; min-height: 64px; padding: 8px 10px;
+  border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.22); background: rgba(0, 0, 0, 0.25);
+  color: inherit; font: inherit; line-height: 1.5;
+}
+.note-input:focus-visible { outline: 2px solid var(--brass-soft); outline-offset: 1px; }
+.note-foot { display: flex; align-items: center; gap: 12px; margin-top: 8px; flex-wrap: wrap; }
+.note-status { color: var(--muted); font-size: 12px; flex: 1; }
+.log-card { max-width: 520px; }
+.log-count { margin: 0 0 6px; font-weight: 600; }
+.log-msg:empty { display: none; }
+.log-msg { color: var(--brass-soft); }
+.llm-row input[type="checkbox"] { width: auto; margin-right: 6px; }
+html[data-theme="denno"] .note-input { border-radius: 4px; background: #0a0a0a; border-color: #444; }
+html[data-theme="denno"] .btn-log.pending { border-color: #00e5ff; color: #00e5ff; }
+
+.log-dir { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.log-dir-text { flex: 1 1 100%; color: var(--text); word-break: break-all; }

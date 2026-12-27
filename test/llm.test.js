@@ -217,9 +217,12 @@ test('提示词：含自己的手牌、癞子、弃牌和可选操作；不含�
   assert.match(withAdvice, /推荐打：2筒（向听 1，有效进张 12 张）/);
   assert.match(sys.content, /牌效率以「本地算法分析」为准/);
   // 舒城麻将游戏经验三条要写进系统提示词
-  assert.match(sys.content, /等听牌时再开杠/);
+  assert.match(sys.content, /等「杠后必胡」（杠完无论补到什么牌都胡）再开杠/);
   assert.match(sys.content, /追求连庄/);
   assert.match(sys.content, /胡牌效率和胡牌大小要综合/);
+  assert.match(sys.content, /舍弃手里已经能自摸的小胡/);
+  assert.match(sys.content, /快速胡牌/);
+  assert.match(sys.content, /无谓拆三张一样的牌/);
   // 对家手里的 6 条（t6）、5 万（w5），上家手里的 7 条（t7）、5 筒（b5）都不是公开信息，不能出现在提示词中。
   // （提示词末尾的格式示例里固定有 "tile":"w5"，所以按「牌名」和「牌名(牌码)」检查。）
   for (const hidden of ['6条', '5万', '7条', '5筒', '(t6)', '(w5)', '(t7)', '(b5)']) {

@@ -3,7 +3,7 @@
   "browser": "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
   "desktop": {
     "title": "舒城麻将 · 训练版",
-    "tiles": 59,
+    "tiles": 57,
     "handTiles": 14,
     "clickable": 14,
     "stacks": 56,
@@ -12,7 +12,7 @@
     "dicePipsVisible": "1",
     "hintVisible": true,
     "hintLines": 4,
-    "status": "轮到你：开局 8条，点一张牌打出",
+    "status": "轮到你：开局 6万，点一张牌打出",
     "logLines": 1,
     "seatTurn": [
       "seat0"
@@ -150,13 +150,13 @@
       }
     },
     "faces": {
-      "numTiles": 4,
-      "dotFaces": 2,
-      "dots": 13,
+      "numTiles": 6,
+      "dotFaces": 4,
+      "dots": 21,
       "dotPx": 14.5,
-      "stickFaces": 8,
-      "sticks": 39,
-      "birds": 0,
+      "stickFaces": 3,
+      "sticks": 17,
+      "birds": 1,
       "zhongSeals": 0,
       "handTile": {
         "w": 58,
@@ -167,7 +167,7 @@
   },
   "mobile": {
     "title": "舒城麻将 · 训练版",
-    "tiles": 59,
+    "tiles": 57,
     "handTiles": 14,
     "clickable": 14,
     "stacks": 56,
@@ -176,7 +176,7 @@
     "dicePipsVisible": "1",
     "hintVisible": true,
     "hintLines": 4,
-    "status": "轮到你：开局 8条，点一张牌打出",
+    "status": "轮到你：开局 6万，点一张牌打出",
     "logLines": 1,
     "seatTurn": [
       "seat0"
@@ -314,13 +314,13 @@
       }
     },
     "faces": {
-      "numTiles": 4,
-      "dotFaces": 2,
-      "dots": 13,
+      "numTiles": 6,
+      "dotFaces": 4,
+      "dots": 21,
       "dotPx": 10.4,
-      "stickFaces": 8,
-      "sticks": 39,
-      "birds": 0,
+      "stickFaces": 3,
+      "sticks": 17,
+      "birds": 1,
       "zhongSeals": 0,
       "handTile": {
         "w": 42,
@@ -331,19 +331,19 @@
   },
   "resultModal": {
     "shown": true,
-    "title": "上家自摸 九萬癞",
+    "title": "对家自摸 癞",
     "kicker": "自摸 · 本局结束",
     "deltas": [
-      "你-20",
-      "下家-16",
-      "对家-16",
-      "上家+52"
+      "你-12",
+      "下家-8",
+      "对家+28",
+      "上家-8"
     ],
     "statCards": [
-      "100%出牌正确率4 / 4",
+      "100%出牌正确率7 / 7",
       "—碰杠 / 自摸决策正确率0 / 0"
     ],
-    "totals": "本次对局累计（1 局）：出牌 4 / 4（100%） · 决策 0 / 0（—）",
+    "totals": "本次对局累计（1 局）：出牌 7 / 7（100%） · 决策 0 / 0（—）",
     "reviewTables": 1,
     "nextButton": "下一局",
     "cardBox": {
@@ -579,7 +579,7 @@
       "第 1 局（本场第 1 局） · 出牌正确率 50%（5/10） · 决策正确率 100%（1/1）",
       "第 2 局（本场第 2 局） · 出牌正确率 70%（7/10）",
       "第 3 局（本场第 3 局） · 出牌正确率 60%（6/10） · 决策正确率 50%（1/2）",
-      "第 4 局（本场第 1 局） · 出牌正确率 100%（4/4）"
+      "第 4 局（本场第 1 局） · 出牌正确率 100%（7/7）"
     ],
     "axisLabels": [
       "100%",
@@ -603,8 +603,8 @@
     ],
     "mistakeRows": [
       "五萬5万 | 2 | 2 | 0% | ",
-      "中=9万红中 | 2 | 2 | 0% | 九萬癞",
-      "3筒 | 4 | 2 | 50% | "
+      "中=9筒红中 | 2 | 2 | 0% | 九萬",
+      "3筒 | 3 | 2 | 33% | "
     ],
     "recTiles": 4,
     "emptyText": null,
@@ -617,7 +617,7 @@
       "closeX": true,
       "secondary": "关闭，看桌面复盘",
       "actions": [],
-      "pondTiles": 16,
+      "pondTiles": 28,
       "status": "本局结束"
     },
     "afterCloseX": {
@@ -628,7 +628,7 @@
         "查看结算",
         "下一局"
       ],
-      "pondTiles": 16,
+      "pondTiles": 28,
       "status": "本局结束 · 复盘中：桌面保留本局全部出牌，点「查看结算」可重新打开结算窗口"
     },
     "reopened": true,
@@ -637,7 +637,7 @@
       "closeX": true,
       "secondary": "关闭，看桌面复盘",
       "actions": [],
-      "pondTiles": 16,
+      "pondTiles": 28,
       "status": "本局结束"
     },
     "afterEsc": {
@@ -648,7 +648,7 @@
         "查看结算",
         "下一局"
       ],
-      "pondTiles": 16,
+      "pondTiles": 28,
       "status": "本局结束 · 复盘中：桌面保留本局全部出牌，点「查看结算」可重新打开结算窗口"
     },
     "afterBackdrop": {
@@ -659,7 +659,7 @@
         "查看结算",
         "下一局"
       ],
-      "pondTiles": 16,
+      "pondTiles": 28,
       "status": "本局结束 · 复盘中：桌面保留本局全部出牌，点「查看结算」可重新打开结算窗口"
     },
     "final": {
@@ -667,31 +667,31 @@
       "closeX": true,
       "secondary": "关闭，看桌面复盘",
       "actions": [],
-      "pondTiles": 16,
+      "pondTiles": 28,
       "status": "本局结束"
     },
     "ok": true
   },
   "resultModal2": {
     "shown": true,
-    "title": "对家自摸 四萬癞",
+    "title": "下家自摸 ",
     "kicker": "自摸 · 本局结束",
     "deltas": [
-      "你-1",
-      "下家-2",
-      "对家+4",
-      "上家-1"
+      "你-3",
+      "下家+9",
+      "对家-3",
+      "上家-3"
     ],
     "statCards": [
       "100%出牌正确率5 / 5",
-      "0%碰杠 / 自摸决策正确率0 / 1"
+      "—碰杠 / 自摸决策正确率0 / 0"
     ],
-    "totals": "本次对局累计（2 局）：出牌 9 / 9（100%） · 决策 0 / 1（0%）",
-    "reviewTables": 2,
+    "totals": "本次对局累计（2 局）：出牌 12 / 12（100%） · 决策 0 / 0（—）",
+    "reviewTables": 1,
     "nextButton": "下一局",
     "cardBox": {
-      "w": 854,
-      "h": 982
+      "w": 859,
+      "h": 987
     },
     "viewport": {
       "w": 1440,
@@ -705,21 +705,21 @@
     "svg": {
       "w": 828,
       "h": 164,
-      "aria": "近 5 局训练曲线：出牌正确率平均 76%，从 50% 到 100%；决策正确率平均 50%"
+      "aria": "近 5 局训练曲线：出牌正确率平均 76%，从 50% 到 100%；决策正确率平均 75%"
     },
     "plotBox": {
-      "w": 805,
-      "h": 164
+      "w": 810,
+      "h": 165
     },
     "svgBox": {
-      "w": 799,
-      "h": 158,
+      "w": 804,
+      "h": 159,
       "inside": true
     },
     "lines": [
       {
         "cls": "dacc",
-        "m": 3,
+        "m": 2,
         "l": 0
       },
       {
@@ -729,13 +729,13 @@
       }
     ],
     "accDots": 5,
-    "daccDots": 3,
+    "daccDots": 2,
     "dotTips": [
       "第 1 局（本场第 1 局） · 出牌正确率 50%（5/10） · 决策正确率 100%（1/1）",
       "第 2 局（本场第 2 局） · 出牌正确率 70%（7/10）",
       "第 3 局（本场第 3 局） · 出牌正确率 60%（6/10） · 决策正确率 50%（1/2）",
-      "第 4 局（本场第 1 局） · 出牌正确率 100%（4/4）",
-      "第 5 局（本场第 2 局） · 出牌正确率 100%（5/5） · 决策正确率 0%（0/1）"
+      "第 4 局（本场第 1 局） · 出牌正确率 100%（7/7）",
+      "第 5 局（本场第 2 局） · 出牌正确率 100%（5/5）"
     ],
     "axisLabels": [
       "100%",
@@ -747,7 +747,7 @@
     "legend": [
       "出牌正确率",
       "决策正确率",
-      "近 5 局平均：出牌 76% · 决策 50% · 最近 100%"
+      "近 5 局平均：出牌 76% · 决策 75% · 最近 100%"
     ],
     "note": "曲线保留最近 20 局，历史存在本机浏览器（最多 30 局），刷新或重新开始对局都不会丢。",
     "mistakeHeaders": [
@@ -758,9 +758,9 @@
       "当时推荐"
     ],
     "mistakeRows": [
-      "中=4万红中 | 2 | 2 | 0% | 九萬",
-      "五萬5万 | 3 | 2 | 33% | ",
-      "3筒 | 5 | 2 | 60% | "
+      "五萬癞5万 | 2 | 2 | 0% | ",
+      "中=5万红中 | 2 | 2 | 0% | 九萬",
+      "3筒 | 3 | 2 | 33% | "
     ],
     "recTiles": 4,
     "emptyText": null,
@@ -770,40 +770,64 @@
   "historySample": {
     "seq": 5,
     "n": 2,
-    "at": 1798214596996,
+    "at": 1798376872183,
     "acc": 1,
-    "dacc": 0,
+    "dacc": null,
     "correct": 5,
     "total": 5,
     "dCorrect": 0,
-    "dTotal": 1,
+    "dTotal": 0,
     "discards": [
       [
-        "b3",
+        "t6",
         1,
-        "b3"
-      ],
-      [
-        "w8",
-        1,
-        "w8"
-      ],
-      [
-        "w5",
-        1,
-        "w5"
-      ],
-      [
-        "t2",
-        1,
-        "t2"
+        "t9"
       ],
       [
         "b2",
         1,
         "b2"
+      ],
+      [
+        "t1",
+        1,
+        "t1"
+      ],
+      [
+        "b8",
+        1,
+        "b8"
+      ],
+      [
+        "t9",
+        1,
+        "t9"
       ]
     ]
+  },
+  "gameLog": {
+    "hasNote": true,
+    "hasStatus": true,
+    "statusText": "已记录 2 / 上限 50 局，其中 2 局未导出",
+    "records": 2,
+    "lastNote": "下家第3手拆对子太早",
+    "aiDecisions": 18,
+    "humanEntries": 5,
+    "btn": "记录：2 局",
+    "panelOpen": true,
+    "countText": "已存 2 / 上限 50 局，其中 2 局未导出。",
+    "exported": true,
+    "exportFormat": "shucheng-mahjong-log",
+    "exportCount": 2,
+    "exportHasKey": false,
+    "exportHasNote": true,
+    "unexportedAfter": 2,
+    "panelClosed": true,
+    "dirRow": {
+      "t": "浏览器本机（需手动导出）",
+      "pick": true
+    },
+    "ok": true
   },
   "resultMobile": {
     "overflowX": false,
@@ -826,11 +850,11 @@
     "enabled": true,
     "state": "running",
     "counts": {
-      "discard": 36,
-      "pung": 4,
+      "discard": 47,
+      "pung": 5,
       "kong": 1,
       "win": 2,
-      "click": 4
+      "click": 3
     },
     "voices": [
       "click",
@@ -871,7 +895,7 @@
       "allInsideSeat": true,
       "seat": {
         "w": 116,
-        "h": 390
+        "h": 312
       }
     },
     "rightKong": {
@@ -889,7 +913,7 @@
       "allInsideSeat": true,
       "seat": {
         "w": 116,
-        "h": 390
+        "h": 339
       }
     }
   },
@@ -907,7 +931,7 @@
     "boxes": {
       "table": {
         "w": 1086,
-        "h": 803
+        "h": 741
       },
       "board": {
         "w": 818,
@@ -953,7 +977,7 @@
     "boxes": {
       "table": {
         "w": 1086,
-        "h": 789
+        "h": 741
       },
       "board": {
         "w": 818,
@@ -979,7 +1003,7 @@
     "tableRadius": "4px",
     "table": {
       "w": 370,
-      "h": 1264
+      "h": 1241
     },
     "overflowX": false,
     "topOverflow": false
@@ -1115,7 +1139,7 @@
       },
       "2": {
         "enabled": true,
-        "provider": "cp_my36jpbma8j9",
+        "provider": "cp_my5v5ude5jba",
         "model": "seat2-model"
       },
       "3": {
@@ -1159,13 +1183,13 @@
     },
     "upperUsesLocal": true,
     "logSample": [
-      "下家（大模型 0.0 秒）决定：打出 4条【与本地推荐不同】",
-      "对家（大模型 0.0 秒）决定：打出 9万【与本地推荐不同】"
+      "下家（大模型 0.0 秒）决定：打出 红中【与本地推荐不同】",
+      "对家（大模型 0.0 秒）决定：打出 9条【与本地推荐不同】"
     ],
     "seenFail": true,
     "afterFail": [
       "下家大模型调用失败（API Key 无效或没有权限（HTTP 401）。请检查 Key 是否复制完整、是否属于「Ollama 本地（免费，无需 API Key）」这家：{\"error\":\"invalid key\"}），改用本地 AI",
-      "下家打出 1万"
+      "下家打出 9筒"
     ],
     "statusError": false,
     "disabled": true

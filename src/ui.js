@@ -544,6 +544,26 @@
   }
 
   /** 结算面板：胡牌拆法和得分（或流局原因）、分数变化、本局出牌正确率和每一手的推荐与理由。 */
+  /** 提示词 1227 建议：结算时写下对各家出牌的想法 / 问题 / 建议，随本局记录一起保存、导出。 */
+  function noteSection(totals) {
+    const n = totals && totals.note;
+    if (!n) return null;
+    const area = el('textarea', {
+      class: 'note-input', id: 'round-note', rows: 3, maxlength: 2000,
+      placeholder: '对哪家哪一手出牌有想法、疑问或建议？写在这里，随本局记录一起保存（可留空）',
+    });
+    area.value = n.get();
+    area.addEventListener('input', () => n.set(area.value));
+    area.addEventListener('blur', () => n.flush());
+    const l = totals.log;
+    return el('section', { class: 'result-section result-note' },
+      el('h3', { text: '我的想法（记录给开发者分析）' }),
+      area,
+      l ? el('div', { class: 'note-foot' },
+        el('span', { class: 'note-status', id: 'note-status', text: `已记录 ${l.count} / 上限 ${l.cap} 局，其中 ${l.unexported} 局未导出` }),
+        el('button', { class: 'secondary', type: 'button', id: 'note-log', onclick: l.onOpen, text: '记录管理 / 导出' })) : null);
+  }
+
   function renderResult(round, match, summary, root, onNext, totals = null, onClose = null) {
     const r = round.result;
     const ctx = round.ctx;
@@ -625,6 +645,7 @@
         el('section', { class: 'result-section result-stats' }, stats),
         trend ? trend.node : null,
         reviews.length ? el('section', { class: 'result-section result-review' }, reviews) : null),
+      noteSection(totals),
       el('div', { class: 'result-foot' },
         onClose ? el('button', { class: 'secondary', type: 'button', onclick: onClose, text: '关闭，看桌面复盘' }) : null,
         el('button', { class: 'primary', type: 'button', onclick: onNext, text: '下一局' })));

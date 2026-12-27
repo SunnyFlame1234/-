@@ -61,6 +61,9 @@ ws.onmessage = ev => {
     const { res, rej } = pending.get(msg.id);
     pending.delete(msg.id);
     msg.error ? rej(new Error(msg.error.message)) : res(msg.result);
+  } else if (msg.method === 'Page.javascriptDialogOpening') {
+    // 有未导出的对局记录时刷新页面会弹出 beforeunload 确认；自检里直接放行
+    send('Page.handleJavaScriptDialog', { accept: true });
   } else if (msg.method === 'Runtime.exceptionThrown') {
     errors.push('exception: ' + (msg.params.exceptionDetails.exception?.description || msg.params.exceptionDetails.text));
   } else if (msg.method === 'Runtime.consoleAPICalled' && ['error', 'warning'].includes(msg.params.type)) {
@@ -96,6 +99,8 @@ await sleep(1800);
 // 这样既能一次看到多点折线（实打两局后共 5 点），也能验证「常错牌型 Top 3」与折线遇空断开。
 await evaluate(`(() => {
   localStorage.removeItem('sc.history');
+  localStorage.removeItem('sc.log');
+  localStorage.removeItem('sc.logMeta');
   const seed = [
     { seq: 1, n: 1, at: Date.now() - 3600e3, acc: 0.5, dacc: 1, correct: 5, total: 10, dCorrect: 1, dTotal: 1,
       discards: [['w5', 0, 't3'], ['b7', 1, 'b7'], ['z', 0, 'w9'], ['t1', 1, 't1'], ['b3', 0, 'b4']] },
@@ -496,6 +501,47 @@ report.round2Trend = await evaluate(readTrend);
 report.historyAfter2 = await evaluate(historyLen);
 report.historySample = await evaluate(`(() => { try { return JSON.parse(localStorage.getItem('sc.history') || '[]').slice(-1)[0] || null; } catch (e) { return null; } })()`);
 if (round2) await shot('v2-result.png');
+
+// 提示词 1227 建议：结算时写想法 → 存进 sc.log；记录面板、导出（不含 Key）、上限
+report.gameLog = await evaluate(`(async () => {
+  const q = s => document.querySelector(s);
+  const ta = q('#round-note');
+  const out = { hasNote: !!ta, hasStatus: !!q('#note-status'), statusText: q('#note-status')?.textContent || null };
+  if (ta) { ta.value = '下家第3手拆对子太早'; ta.dispatchEvent(new Event('input', { bubbles: true })); }
+  await new Promise(r => setTimeout(r, 700)); // 想法是防抖保存的
+  const log = JSON.parse(localStorage.getItem('sc.log') || '[]');
+  out.records = log.length;
+  out.lastNote = log.length ? log[log.length - 1].note : null;
+  out.aiDecisions = log.length ? log[log.length - 1].ai.length : 0;
+  out.humanEntries = log.length ? log[log.length - 1].human.entries.length : 0;
+  out.btn = q('#btn-log')?.textContent || null;
+  q('#btn-log').click();
+  out.panelOpen = !q('#log-panel').hidden;
+  out.countText = q('#log-count').textContent;
+  // 导出：拦截下载，检查内容里没有 key
+  let blobText = null;
+  const origCreate = URL.createObjectURL;
+  URL.createObjectURL = b => { b.text().then(t => { blobText = t; }); return origCreate.call(URL, b); };
+  q('#log-export').click();
+  await new Promise(r => setTimeout(r, 200));
+  URL.createObjectURL = origCreate;
+  out.exported = !!blobText;
+  if (blobText) {
+    const j = JSON.parse(blobText);
+    out.exportFormat = j.format; out.exportCount = j.count;
+    out.exportHasKey = /apiKey|baseUrl|sk-/.test(blobText);
+    out.exportHasNote = j.records.some(r => r.note.includes('拆对子'));
+  }
+  out.unexportedAfter = JSON.parse(localStorage.getItem('sc.logMeta') || '{}').exportedSeq;
+  q('#log-close').click();
+  out.panelClosed = q('#log-panel').hidden;
+  return out;
+})()`);
+report.gameLog.dirRow = await evaluate(`(() => { document.getElementById('btn-log').click(); const t = document.getElementById('log-dir-text').textContent; const pick = !document.getElementById('log-dir-pick').hidden; document.getElementById('log-close').click(); return { t, pick }; })()`);
+report.gameLog.ok = !!(report.gameLog.dirRow.t && report.gameLog.hasNote && report.gameLog.hasStatus && report.gameLog.records >= 2
+  && report.gameLog.lastNote === '下家第3手拆对子太早' && report.gameLog.panelOpen && report.gameLog.exported
+  && report.gameLog.exportFormat === 'shucheng-mahjong-log' && !report.gameLog.exportHasKey
+  && report.gameLog.exportHasNote && report.gameLog.panelClosed && report.gameLog.aiDecisions > 0);
 
 // 结算面板在手机视口下：训练曲线要按窄屏重画（ResizeObserver），卡片不横向溢出
 await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });

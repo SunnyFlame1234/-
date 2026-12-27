@@ -104,7 +104,8 @@ test('自己回合：能胡就胡；能暗杠且不变差就杠', () => {
   assert.equal(AI.chooseTurnAction(win, 0).type, 'win');
   const kong = makeRound({ hands: { 0: ['b2', 'b2', 'b2', ...READY, 'b5'] }, draw: 'b2' });
   // 杠完是听牌（READY + b5 单吊）：马上杠，补的牌可能杠上开花
-  assert.deepEqual(AI.chooseTurnAction(kong, 0), { type: 'concealedKong', key: 'b2', kongReady: true });
+  assert.equal(AI.chooseTurnAction(kong, 0).type, 'concealedKong');
+  assert.equal(AI.chooseTurnAction(kong, 0).key, 'b2');
 });
 
 test('4 癞子杠：没听牌不发动；听牌时按 8 张里摸到能胡的牌的概率决定', () => {
@@ -228,15 +229,20 @@ test('经验 1：有暗杠但杠完没听牌 → 先不杠、出牌也不拆这 
 
   // 杠完就听牌：马上杠
   const ready = makeRound({ hands: { 0: ['b2', 'b2', 'b2', ...READY, 'b5'] }, draw: 'b2' });
-  assert.deepEqual(AI.chooseTurnAction(ready, 0), { type: 'concealedKong', key: 'b2', kongReady: true });
+  const rk = AI.chooseTurnAction(ready, 0);
+  assert.equal(rk.type, 'concealedKong');
+  assert.equal(rk.key, 'b2');
+  assert.equal(rk.kongReady, true);
   assert.ok(AI.kongBloomChance(ready, 0, 'b2', 'concealedKong') > 0, '杠完听牌，补牌有机会杠开');
   assert.equal(AI.kongBloomChance(hold, 0, 'b2', 'concealedKong'), 0);
 });
 
-test('经验 1：牌墙快摸完（≤ LATE_WALL 张）时有杠直接杠，先保住杠分', () => {
+test('经验 1：没听牌即使牌墙快摸完也不杠（提示词：没听牌，都不杠）', () => {
   const late = makeRound({ hands: { 0: ['b2', 'b2', 'b2', 'w1', 'w4', 'w7', 't1', 't3', 'b5', 'b8', 'w9', 't6'] }, draw: 'b2' });
   while (late.wall.remaining > AI.LATE_WALL) late.wall.draw();
-  assert.deepEqual(AI.chooseTurnAction(late, 0), { type: 'concealedKong', key: 'b2', kongReady: false });
+  const a = AI.chooseTurnAction(late, 0);
+  assert.equal(a.type, 'discard');
+  assert.deepEqual(a.holdKong, { type: 'concealedKong', key: 'b2' });
 });
 
 test('经验 1：补杠同样等听牌再杠', () => {
@@ -251,23 +257,31 @@ test('经验 1：补杠同样等听牌再杠', () => {
   const t = new Trainer({ seat: 0 });
   const d = t.recordDecision(round, { type: 'discard' });
   assert.equal(d.correct, true);
-  assert.equal(d.recommended, '先不杠 2筒，等听牌再杠');
+  assert.equal(d.recommended, '先不杠 2筒，等杠后必胡再杠');
   assert.equal(d.chosen, '不杠，直接出牌');
 
   const ready = makeRound({ hands: { 0: ['w1', 'w2', 'w3', 'w4', 'w5', 'w6', 't1', 't2', 't3', 'b5', 'b5'] }, draw: 'b2' });
   ready.players[0].melds = [{ kind: 'pung', tile: 'b2', tiles: ['b2', 'b2', 'b2'], concealed: false, from: 1 }];
-  assert.deepEqual(AI.chooseTurnAction(ready, 0), { type: 'addKong', key: 'b2', kongReady: true });
+  const rk = AI.chooseTurnAction(ready, 0);
+  assert.equal(rk.type, 'addKong');
+  assert.equal(rk.key, 'b2');
+  assert.equal(rk.kongReady, true);
 });
 
-test('经验 1：别人打出第 4 张时，没听牌先碰、把第 4 张留着等听牌再补杠；杠完听牌或牌墙将尽才直接明杠', () => {
+test('经验 1：别人打出第 4 张时，没听牌不明杠（先碰，把第 4 张留着补杠）；杠完听牌才直接明杠；牌墙将尽但没听牌仍不杠', () => {
+  // 散牌：碰了向听数不变 → 不碰不杠
   const hand = ['b5', 'b5', 'b5', 'w1', 'w4', 'w7', 't3', 't6', 'b1', 'b9', 'w2', 't9', 'w6'];
   const r = makeRound({ hands: { 1: hand }, draw: 'b5' });
   r.discard(0, 'b5');
   assert.deepEqual(r.claimOptions()[1], { pung: true, kong: true });
-  assert.equal(AI.chooseClaim(r, 1), 'pung', '杠完还没听牌 → 先碰不杠');
-  // 碰后手里留着第 4 张 5 筒：先不补杠，也不把它打出去
-  r.resolveClaims({ 1: 'pung' });
-  const a = AI.chooseTurnAction(r, 1);
+  assert.equal(AI.chooseClaim(r, 1), 'pung', '没听牌不明杠；碰了向听数不变差 → 先碰，第 4 张留着以后补杠（1227 第 3 局）');
+
+  // 碰了向听数变少、杠完没听牌 → 先碰，把第 4 张留在手里等听牌 / 必胡再补杠
+  const pung = makeRound({ hands: { 1: ['b5', 'b5', 'b5', 'w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'w1', 'w1', 'w2', 'b3'] }, draw: 'b5' });
+  pung.discard(0, 'b5');
+  assert.equal(AI.chooseClaim(pung, 1), 'pung');
+  pung.resolveClaims({ 1: 'pung' });
+  const a = AI.chooseTurnAction(pung, 1);
   assert.equal(a.type, 'discard');
   assert.deepEqual(a.holdKong, { type: 'addKong', key: 'b5' });
   assert.notEqual(a.tile, 'b5');
@@ -277,11 +291,11 @@ test('经验 1：别人打出第 4 张时，没听牌先碰、把第 4 张留着
   ready.discard(0, 'b5');
   assert.equal(AI.chooseClaim(ready, 1), 'kong');
 
-  // 牌墙将尽 → 不再等，直接明杠保住杠分
+  // 牌墙将尽但杠完没听牌 → 仍不杠（没听牌，都不杠）
   const late = makeRound({ hands: { 1: hand }, draw: 'b5' });
   late.discard(0, 'b5');
   while (late.wall.remaining > AI.LATE_WALL) late.wall.draw();
-  assert.equal(AI.chooseClaim(late, 1), 'kong');
+  assert.notEqual(AI.chooseClaim(late, 1), 'kong');
 });
 
 test('经验 2、3：听牌时按「能胡的张数 × 每张能得的分（含连庄分）」比较，综合胡牌效率和大小', () => {
@@ -307,4 +321,122 @@ test('经验 2、3：听牌时按「能胡的张数 × 每张能得的分（含�
   const v1 = dd.value;
   const v3 = AI.analyzeForSeat(dealer3, 0).find(e => e.tile === 'w8').value;
   assert.ok(v3 > v1, `连庄后听牌价值应更高（${v1} → ${v3}）`);
+});
+
+// ---------- 经验第 4、5 条：杠后必胡、对手威胁、快胡模式 ----------
+
+test('经验 4：杠后无论摸什么牌都胡 → 立刻杠（必杠开），哪怕手里已经能自摸小胡（1226 第 2 条）', () => {
+  // 癞子 9 条 ×3 + 4 张 2 筒：暗杠 2 筒后剩两副顺子 + 7 条 + 3 癞子，补任何牌都胡
+  const round = makeRound({ hands: { 0: ['b2', 'b2', 'b2', 't9', 't9', 't9', 'w1', 'w2', 'w3', 'b4', 'b5', 'b6', 't7'] }, draw: 'b2' });
+  const st = AI.kongAfterState(round.players[0].hand, [], round.ctx, AI.visibleCounts(round, 0), 'b2', 'concealedKong');
+  assert.equal(st.universal, true, '杠后应必胡');
+  const opt = round.turnOptions();
+  assert.ok(opt.win, '现在其实已经能自摸');
+  const a = AI.chooseTurnAction(round, 0);
+  assert.equal(a.type, 'concealedKong');
+  assert.equal(a.key, 'b2');
+  assert.equal(a.kongUniversal, true);
+  assert.equal(a.abandonWin, true);
+  assert.ok(a.bloom.ev > opt.score.total, '杠开期望分要比直接自摸高');
+  // 对手有大牌（快胡模式）时，100% 杠开仍然杠
+  round.players[1].melds = [
+    { kind: 'pung', tile: 't1', tiles: ['t1', 't1', 't1'], concealed: false, from: 2 },
+    { kind: 'pung', tile: 't2', tiles: ['t2', 't2', 't2'], concealed: false, from: 3 },
+  ];
+  assert.equal(AI.chooseTurnAction(round, 0).type, 'concealedKong');
+});
+
+test('经验 4：听牌但差一张牌就能杠后必胡、对手威胁低 → 先不杠等着；威胁高就现在杠', () => {
+  // 2 个癞子（9 条）+ 1 万 + 5 万，补杠 2 筒：杠后摸到 1 万 / 5 万 / 癞子之一，再杠就必胡
+  const round = makeRound({ hands: { 0: ['t9', 't9', 'w1', 'w5'] }, draw: 'b2' });
+  round.players[0].melds = [
+    { kind: 'pung', tile: 'b2', tiles: ['b2', 'b2', 'b2'], concealed: false, from: 1 },
+    { kind: 'pung', tile: 'w5', tiles: ['w5', 'w5', 'w5'], concealed: false, from: 2 },
+    { kind: 'pung', tile: 'b8', tiles: ['b8', 'b8', 'b8'], concealed: false, from: 3 },
+  ];
+  const st = AI.kongAfterState(round.players[0].hand, round.players[0].melds, round.ctx, AI.visibleCounts(round, 0), 'b2', 'addKong');
+  assert.equal(st.ready, true);
+  assert.equal(st.universal, false);
+  assert.ok(st.missing.length > 0);
+  const a = AI.chooseTurnAction(round, 0);
+  assert.equal(a.type, 'discard', '差一张就必胡，先等');
+  assert.equal(a.holdKong.waitUniversal, true);
+
+  // 对手已有 2 副碰杠（威胁高）→ 不再等，现在就杠
+  round.players[1].melds = [
+    { kind: 'pung', tile: 't1', tiles: ['t1', 't1', 't1'], concealed: false, from: 2 },
+    { kind: 'pung', tile: 't2', tiles: ['t2', 't2', 't2'], concealed: false, from: 3 },
+  ];
+  assert.equal(AI.situation(round, 0).threat, 'high');
+  assert.equal(AI.chooseTurnAction(round, 0).type, 'addKong');
+});
+
+test('1226 第 2 条：杠后补牌能胡的概率低时，不舍弃手里已经能自摸的胡', () => {
+  // 已经自摸：杠 2 筒后只有少数牌能胡，概率很低 → 直接自摸
+  const round = makeRound({ hands: { 0: ['b2', 'b2', 'b2', 'w1', 'w2', 'w3', 'w4', 'w5', 'w6', 't1', 't2', 't3', 'b5'] }, draw: 'b5' });
+  assert.ok(round.turnOptions().win);
+  const b = AI.kongBloom(round, 0, 'b2', 'concealedKong');
+  assert.equal(b.universal, false);
+  assert.ok(b.p < 0.4, `杠开概率 ${b.p}`);
+  assert.equal(AI.chooseTurnAction(round, 0).type, 'win');
+});
+
+test('1226 第 1 条：碰牌看综合期望分，不再只看向听数；已经听牌的好牌不乱碰', () => {
+  // 对子多（对对胡苗头）：碰后期望更高
+  const hand = ['w2', 'w2', 'w6', 'w6', 't3', 't3', 'b4', 'b4', 'b8', 't7', 't5', 'b1', 'w9'];
+  const r = makeRound({ hands: { 1: hand }, draw: 'w2' });
+  r.discard(0, 'w2');
+  const ev0 = AI.evOfHand(r.players[1].hand, [], r.ctx, AI.visibleCounts(r, 1), { dealerStreak: 1, isDealer: false, turns: 14 });
+  assert.ok(ev0 >= 0);
+  assert.equal(AI.chooseClaim(r, 1), 'pung');
+  // 已经听牌、碰了变成更差的单吊：不碰
+  const r2 = makeRound({ hands: { 1: [...READY, 'b7', 'b8', 'b5', 'b5'] }, draw: 'b5' });
+  r2.discard(0, 'b5');
+  assert.equal(AI.chooseClaim(r2, 1), 'pass');
+});
+
+test('1226 第 3 条：不无谓拆三张一样的牌（已成刻的牌被标出，排在后面）', () => {
+  const round = makeRound({ hands: { 0: ['w5', 'w5', 'w5', 'w1', 'w2', 'w3', 't4', 't5', 't6', 'b2', 'b8', 't1', 't8'] }, draw: 'b9' });
+  const a = AI.analyzeForSeat(round, 0);
+  assert.ok(!a[0].breaksTriplet, `第一推荐不该拆刻子，实际打 ${a[0].tile}`);
+  const broken = a.find(e => e.tile === 'w5');
+  assert.equal(broken.breaksTriplet, true);
+  assert.match(broken.text, /拆了三张一样的牌/);
+  assert.ok(a.indexOf(broken) > 0);
+});
+
+test('经验 5：对手连庄多或有杠 → 快胡模式（先比能胡张数，听牌就杠）', () => {
+  // 对手是庄家且连 2 庄 → 快胡
+  const round = makeRound({ hands: { 0: ['w1', 'w1', 'w1', 't2', 't2', 't2', 'b3', 'b3', 'b3', 'w5', 'w5', 'w7', 'w7'] }, draw: 'w8', turn: 0 });
+  round.dealer = 1;
+  round.dealerStreak = 2;
+  const sit = AI.situation(round, 0);
+  assert.equal(sit.hurry, true);
+  assert.ok(sit.reasons.some(s => /连 2 庄/.test(s)));
+  // 快胡：听牌的打法里，能胡张数多的排前面
+  const a = AI.analyzeForSeat(round, 0).filter(e => e.shanten === 0 && !e.isJoker);
+  for (let i = 1; i < a.length; i++) assert.ok(a[i - 1].waitCount >= a[i].waitCount);
+
+  // 对手有杠 → 快胡：听牌就杠，不再等必胡
+  const kong = makeRound({ hands: { 0: ['w1', 'w2', 'w3', 't7', 'b2'] }, draw: 'b2' });
+  kong.players[0].melds = [
+    { kind: 'pung', tile: 'b2', tiles: ['b2', 'b2', 'b2'], concealed: false, from: 1 },
+    { kind: 'pung', tile: 'w5', tiles: ['w5', 'w5', 'w5'], concealed: false, from: 2 },
+    { kind: 'pung', tile: 'b8', tiles: ['b8', 'b8', 'b8'], concealed: false, from: 3 },
+  ];
+  kong.players[2].melds = [{ kind: 'kong', tile: 't3', tiles: ['t3', 't3', 't3', 't3'], concealed: true }];
+  assert.equal(AI.situation(kong, 0).hurry, true);
+  assert.equal(AI.chooseTurnAction(kong, 0).type, 'addKong');
+});
+
+test('1227 第 3 局：下家有 3 张 1 筒 + 2 张癞子，别人打出第 4 张 1 筒 → 先碰（不明杠），手里留 1 张 1 筒等以后补杠', () => {
+  const ctx = { ...CTX, joker: 'w2' };
+  const r = makeRound({ hands: { 1: ['b1', 'b1', 'b1', 'b3', 'b4', 't3', 't4', 'w2', 'w2', 'w4', 'w6', 'w8', 'z'] }, draw: 'b1', ctx });
+  r.discard(0, 'b1');
+  assert.equal(AI.chooseClaim(r, 1), 'pung');
+  r.resolveClaims({ 1: 'pung' });
+  const a = AI.chooseTurnAction(r, 1);
+  assert.equal(a.type, 'discard');
+  assert.deepEqual(a.holdKong, { type: 'addKong', key: 'b1' });
+  assert.notEqual(a.tile, 'b1');
 });

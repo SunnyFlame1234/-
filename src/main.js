@@ -4,7 +4,7 @@
  */
 (function (root) {
   'use strict';
-  const { SCTiles: Tiles, SCGame: Game, SCAI: AI, SCTrainer: { Trainer }, SCUI: UI, SCAudio: Sound, SCLLM: LLM } = root;
+  const { SCTiles: Tiles, SCGame: Game, SCAI: AI, SCTrainer: { Trainer }, SCUI: UI, SCAudio: Sound, SCLLM: LLM, SCGameLog: GameLog } = root;
   const HUMAN = 0;
   const $ = id => document.getElementById(id);
   const { el } = UI;
@@ -75,6 +75,250 @@
   }
   let history = loadHistory();
 
+  // ---------- 提示词 1227 建议：对局记录（想法 + 出牌数据），存 sc.log，满了丢最早的，可导出 JSON ----------
+  let gameLog = GameLog.load(localStorage);
+  let logCap = GameLog.loadCap(localStorage);
+  let logMeta = GameLog.loadMeta(localStorage);
+  let logWarn = localStorage.getItem('sc.logWarn') !== '0';
+  /** 本局三家 AI 的决策流水（局终写进记录），newRound 时清空。 */
+  let aiLog = [];
+  /** 本局结算后对应的记录 id（想法写到这条上）。 */
+  let currentLogId = null;
+  let noteTimer = null;
+  let capPrompted = false;
+  let pendingCapPrompt = false;
+
+  // 保存位置：用浏览器的文件夹授权（File System Access，Chrome / Edge），选好后每局自动写一个 JSON 到该文件夹。
+  // 文件夹句柄存在 IndexedDB；新开浏览器后需要点一次「重新授权」。不支持的浏览器只能用「导出 JSON」。
+  let dirHandle = null;
+  let dirState = window.showDirectoryPicker ? 'none' : 'unsupported'; // none | ok | need-permission | error | unsupported
+  let dirNote = '';
+  function idb(mode, fn) {
+    return new Promise((res, rej) => {
+      const o = indexedDB.open('sc-log', 1);
+      o.onupgradeneeded = () => o.result.createObjectStore('kv');
+      o.onerror = () => rej(o.error);
+      o.onsuccess = () => {
+        const tx = o.result.transaction('kv', mode);
+        const r = fn(tx.objectStore('kv'));
+        tx.oncomplete = () => res(r.result);
+        tx.onerror = () => rej(tx.error);
+      };
+    });
+  }
+  function dirText() {
+    if (dirState === 'unsupported') return '当前浏览器不支持选择文件夹，请用「导出 JSON」（建议用 Chrome / Edge）。';
+    if (dirState === 'none') return '浏览器本机（需手动导出）';
+    const base = `文件夹「${dirHandle.name}」`;
+    if (dirState === 'ok') return `${base}（每局自动保存一个 JSON）`;
+    if (dirState === 'need-permission') return `${base}（需要重新授权后才能写入）`;
+    return `${base}（写入失败：${dirNote}）`;
+  }
+  async function loadDir() {
+    if (dirState === 'unsupported') return;
+    try {
+      dirHandle = await idb('readonly', s => s.get('dir'));
+      if (!dirHandle) return;
+      dirState = (await dirHandle.queryPermission({ mode: 'readwrite' })) === 'granted' ? 'ok' : 'need-permission';
+    } catch (err) {
+      dirHandle = null;
+    }
+    refreshLogPanel();
+  }
+  async function pickDir() {
+    try {
+      const h = await window.showDirectoryPicker({ id: 'sc-mahjong-log', mode: 'readwrite' });
+      dirHandle = h;
+      dirState = 'ok';
+      await idb('readwrite', s => s.put(h, 'dir')).catch(() => {});
+      for (const r of gameLog) await writeRecord(r); // 把已有记录也补写进去
+      refreshLogPanel('已设置保存位置，已有记录已写入该文件夹。');
+    } catch (err) {
+      if (err && err.name !== 'AbortError') refreshLogPanel(`设置失败：${err.message}`);
+    }
+  }
+  async function regrantDir() {
+    try {
+      dirState = (await dirHandle.requestPermission({ mode: 'readwrite' })) === 'granted' ? 'ok' : 'need-permission';
+      if (dirState === 'ok') for (const r of gameLog) await writeRecord(r);
+    } catch (err) {
+      dirState = 'error';
+      dirNote = err.message;
+    }
+    refreshLogPanel();
+  }
+  async function clearDir() {
+    dirHandle = null;
+    dirState = window.showDirectoryPicker ? 'none' : 'unsupported';
+    await idb('readwrite', s => s.delete('dir')).catch(() => {});
+    refreshLogPanel('已取消，之后只存在浏览器里，需手动导出。');
+  }
+  /** 把一局（或多局）写进已选文件夹：每局一个文件，想法改了就覆盖同名文件，所以不受局数上限影响。 */
+  async function writeFile(name, payload) {
+    if (dirState !== 'ok' || !dirHandle) return false;
+    try {
+      const fh = await dirHandle.getFileHandle(name, { create: true });
+      const w = await fh.createWritable();
+      await w.write(JSON.stringify(payload, null, 1));
+      await w.close();
+      return true;
+    } catch (err) {
+      dirState = /permission|allowed|denied/i.test(err.message) ? 'need-permission' : 'error';
+      dirNote = err.message;
+      refreshLogPanel();
+      return false;
+    }
+  }
+  const recordFileName = r => GameLog.exportFilename(new Date(r.at)).replace('记录-', `第${String(r.seq).padStart(4, '0')}局-`);
+  async function writeRecord(r) {
+    if (await writeFile(recordFileName(r), GameLog.exportPayload([r], { cap: logCap }))) {
+      logMeta = { exportedSeq: Math.max(logMeta.exportedSeq, r.seq || 0) };
+      GameLog.saveMeta(localStorage, logMeta);
+      updateLogButton();
+    }
+  }
+
+  const unexportedCount = () => GameLog.unexported(gameLog, logMeta).length;
+  function updateLogButton() {
+    const b = $('btn-log');
+    if (!b) return;
+    const n = unexportedCount();
+    b.textContent = `记录：${gameLog.length} 局`;
+    b.classList.toggle('pending', n > 0);
+    b.title = `对局记录：已存 ${gameLog.length} / 上限 ${logCap} 局，${n} 局未导出。点击管理或导出给开发者分析`;
+  }
+  function seatInfo() {
+    return [0, 1, 2, 3].map(s => {
+      if (s === HUMAN) return { seat: s, kind: 'human' };
+      const c = llmSeat(s);
+      return c.enabled ? { seat: s, kind: 'llm', model: `${c.provider || ''}/${c.model || ''}` } : { seat: s, kind: 'local' };
+    });
+  }
+  /** 局终：把本局存成一条记录（想法稍后由用户填，写在同一条上）。 */
+  function recordGameLog(s) {
+    const rec = GameLog.buildRecord({ seq: GameLog.nextSeq(gameLog), round, match, summary: s, seats: seatInfo(), aiDecisions: aiLog, note: '' });
+    gameLog = GameLog.save(localStorage, GameLog.append(gameLog, rec, logCap).records);
+    currentLogId = rec.id;
+    writeRecord(rec);
+    if (gameLog.length >= logCap && !capPrompted) {
+      capPrompted = true;
+      pendingCapPrompt = true;
+    }
+    updateLogButton();
+  }
+  const currentNote = () => { const r = gameLog.find(x => x.id === currentLogId); return r ? r.note || '' : ''; };
+  function setNote(text) {
+    if (!GameLog.setNote(gameLog, currentLogId, text)) return;
+    clearTimeout(noteTimer);
+    noteTimer = setTimeout(flushNote, 400); // 边写边存，但不是每个字都写一次
+  }
+  function flushNote() {
+    if (noteTimer === null) return;
+    clearTimeout(noteTimer);
+    noteTimer = null;
+    gameLog = GameLog.save(localStorage, gameLog);
+    const cur = gameLog.find(x => x.id === currentLogId);
+    if (cur) writeRecord(cur);
+  }
+  function exportLog() {
+    flushNote();
+    if (!gameLog.length) return refreshLogPanel('还没有记录，先打完一局再导出。');
+    const payload = GameLog.exportPayload(gameLog, { cap: logCap });
+    const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 1)], { type: 'application/json' }));
+    const a = el('a', { href: url, download: GameLog.exportFilename(new Date()) });
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    logMeta = { exportedSeq: gameLog[gameLog.length - 1].seq || 0 };
+    GameLog.saveMeta(localStorage, logMeta);
+    capPrompted = false;
+    updateLogButton();
+    refreshLogPanel(`已导出 ${gameLog.length} 局（${GameLog.exportFilename(new Date())}），请到浏览器的下载目录找文件。`);
+    if (!$('result').hidden) step();
+  }
+  function clearLog() {
+    if (!confirm('清空全部对局记录？（未导出的想法和数据会丢失）')) return;
+    gameLog = [];
+    currentLogId = null;
+    GameLog.save(localStorage, gameLog);
+    capPrompted = false;
+    updateLogButton();
+    refreshLogPanel('已清空。');
+    if (!$('result').hidden) step();
+  }
+  function refreshLogPanel(msg) {
+    const n = unexportedCount();
+    $('log-count').textContent = `已存 ${gameLog.length} / 上限 ${logCap} 局，其中 ${n} 局未导出。`;
+    $('log-cap').value = String(logCap);
+    $('log-warn').checked = logWarn;
+    $('log-dir-text').textContent = dirText();
+    $('log-dir-pick').hidden = dirState === 'unsupported';
+    $('log-dir-pick').textContent = dirState === 'none' ? '选择文件夹…' : '更换文件夹…';
+    $('log-dir-regrant').hidden = dirState !== 'need-permission';
+    $('log-dir-clear').hidden = dirState === 'none' || dirState === 'unsupported';
+    if (msg !== undefined) $('log-msg').textContent = msg;
+  }
+  function openLogPanel(msg) {
+    flushNote();
+    refreshLogPanel(typeof msg === 'string' ? msg : '');
+    $('log-panel').hidden = false;
+  }
+  function closeLogPanel() {
+    $('log-panel').hidden = true;
+  }
+  function bindLogPanel() {
+    $('btn-log').addEventListener('click', () => openLogPanel());
+    $('log-close').addEventListener('click', closeLogPanel);
+    $('log-close-x').addEventListener('click', closeLogPanel);
+    $('log-panel').addEventListener('click', e => { if (e.target === $('log-panel')) closeLogPanel(); });
+    $('log-export').addEventListener('click', exportLog);
+    $('log-dir-pick').addEventListener('click', pickDir);
+    $('log-dir-regrant').addEventListener('click', regrantDir);
+    $('log-dir-clear').addEventListener('click', clearDir);
+    loadDir();
+    $('log-clear').addEventListener('click', clearLog);
+    $('log-warn').addEventListener('change', () => {
+      logWarn = $('log-warn').checked;
+      localStorage.setItem('sc.logWarn', logWarn ? '1' : '0');
+    });
+    $('log-cap').addEventListener('change', () => {
+      logCap = GameLog.normalizeCap($('log-cap').value);
+      GameLog.saveCap(localStorage, logCap);
+      if (gameLog.length > logCap) {
+        gameLog = GameLog.save(localStorage, gameLog.slice(-logCap));
+        refreshLogPanel(`上限调小了，已删除最早的记录，现存 ${gameLog.length} 局。`);
+      } else refreshLogPanel();
+      updateLogButton();
+    });
+    // 关闭 / 刷新页面：先把正在写的想法存好；有没导出的记录就让浏览器弹出确认
+    window.addEventListener('beforeunload', e => {
+      flushNote();
+      if (logWarn && unexportedCount()) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    });
+    updateLogButton();
+  }
+
+  /** 记一条 AI 决策（局终随记录导出，用来分析三家 AI 的出牌）。 */
+  function logAi(r, seat, ph, src, act, extra = {}) {
+    aiLog.push({ seat, ph, src, act, left: r.wall.remaining, ...extra });
+  }
+  const sortedHand = (r, seat) => r.players[seat].hand.slice().sort();
+  function logLocalTurn(r, seat, hand, a, src = 'local', extra = {}) {
+    logAi(r, seat, 'turn', src, a.type, {
+      hand, tile: a.tile || a.key,
+      why: a.analysis && a.analysis[0] ? a.analysis[0].text : undefined,
+      hurry: a.situation ? a.situation.hurry : undefined,
+      threat: a.situation ? a.situation.threat : undefined,
+      holdKong: a.holdKong ? true : undefined,
+      abandonWin: a.abandonWin ? true : undefined,
+      ...extra,
+    });
+  }
+
   function recordRound(s) {
     history.push({
       seq: (history.length ? history[history.length - 1].seq || 0 : 0) + 1, // 跨场次连续的训练局序号（曲线横轴）
@@ -106,6 +350,9 @@
   }
 
   function newRound() {
+    flushNote();
+    aiLog = [];
+    currentLogId = null;
     stopTimers();
     round = match.newRound();
     trainer = new Trainer({ seat: HUMAN });
@@ -204,13 +451,20 @@
         totals.decisionCorrect += s.decisions.correct;
         totals.decisionTotal += s.decisions.total;
         recordRound(s);
+        recordGameLog(s);
         render();
       }
       setStatus(round.result.type === 'win' ? '本局结束' : '流局');
       totals.history = history;
       totals.clearHistory = clearHistory;
+      totals.note = { get: currentNote, set: setNote, flush: flushNote };
+      totals.log = { count: gameLog.length, cap: logCap, unexported: unexportedCount(), onOpen: () => openLogPanel() };
       if (reviewing) return showReview();
       UI.renderResult(round, match, trainer.summary(), $('result'), newRound, totals, closeResult);
+      if (pendingCapPrompt) {
+        pendingCapPrompt = false;
+        openLogPanel(`已存满 ${logCap} 局。建议现在导出；继续游戏会自动删除最早的记录。`);
+      }
       return;
     }
     if (round.phase === 'claim') {
@@ -232,7 +486,10 @@
   function aiTurn(seat) {
     const r = round;
     if (r !== round || r.result || r.phase !== 'turn' || r.current !== seat) return;
-    return AI.playTurn(r, seat);
+    const hand = sortedHand(r, seat);
+    const a = AI.playTurn(r, seat);
+    logLocalTurn(r, seat, hand, a);
+    return a;
   }
 
   /**
@@ -241,38 +498,62 @@
    */
   function llmAdvice(r, seat) {
     const lines = [];
+    const sit = situationText(r, seat);
     if (r.phase === 'turn') {
       const a = AI.chooseTurnAction(r, seat);
       if (a.type === 'win') return ['推荐：自摸。能胡就胡，除非 4 癞子杠的期望更高。'];
       if (a.type === 'fourJokerKong') return [`推荐：发动 4 癞子杠（8 张里有能胡的牌的概率约 ${Math.round(a.decision.probability * 100)}%，超过 50% 就冲刺 ×8）。`];
-      if (a.type === 'addKong') return [a.kongReady
-        ? `推荐：补杠 ${Tiles.tileName(a.key)}（杠完就听牌，补牌有机会杠上开花 ×4）。`
-        : `推荐：补杠 ${Tiles.tileName(a.key)}（牌墙只剩 ${r.wall.remaining} 张，抓紧开杠）。`];
-      if (a.type === 'concealedKong') return [a.kongReady
-        ? `推荐：暗杠 ${Tiles.tileName(a.key)}（杠完就听牌，补牌有机会杠上开花 ×4）。`
-        : `推荐：暗杠 ${Tiles.tileName(a.key)}（杠后向听数不比打出最好的牌差；牌墙只剩 ${r.wall.remaining} 张，抓紧开杠）。`];
+      if (a.type === 'addKong' || a.type === 'concealedKong') return [`推荐：${kongText(a, r.wall.remaining)}。`, sit];
       const best = a.analysis[0];
-      const good = a.analysis.filter(e => AI.sameQuality(e, best));
-      // 经验第 1 条：现在开杠还没听牌 → 先留着，等听牌再杠（杠上开花）。
-      if (a.holdKong) lines.push(`先不杠 ${Tiles.tileName(a.holdKong.key)}：现在${a.holdKong.type === 'addKong' ? '补杠' : '暗杠'}还没听牌，先留着等听牌再杠（追求杠上开花 ×4 / ×8 / ×12）。`);
+      const good = a.analysis.filter(e => AI.sameQuality(e, best, a.situation && a.situation.hurry));
+      // 经验第 1、4 条：有杠但还没到「杠后必胡」→ 先留着，不拆杠牌。
+      if (a.holdKong) lines.push(holdText(a.holdKong));
       lines.push(`推荐打：${good.map(e => `${Tiles.tileName(e.tile)}（${AI.describe(e)}）`).join('；')}。这些打出后效果一样好。`);
       for (const e of a.analysis.slice(good.length, good.length + 3)) lines.push(e.text);
+      lines.push(sit);
       return lines;
     }
-    const c = AI.chooseClaim(r, seat);
-    return [`推荐：${claimAdvice(r, seat)}。`];
+    return [`推荐：${claimAdvice(r, seat)}。`, sit];
+  }
+
+  /** 杠的推荐说法（人类提示和大模型分析共用）。 */
+  function kongText(a, wallRemaining) {
+    const name = `${a.type === 'addKong' ? '补杠' : '暗杠'} ${Tiles.tileName(a.key)}`;
+    if (a.abandonWin) {
+      return a.kongUniversal
+        ? `${name}（杠完无论补到什么牌都胡，必杠上开花，比现在直接自摸的 ${a.winTotal} 分划算，可以舍弃小胡；杠开期望 ${Math.round(a.bloom.ev)} 分）`
+        : `${name}（杠开概率约 ${Math.round(a.bloom.p * 100)}%，杠开期望 ${Math.round(a.bloom.ev)} 分，比直接自摸的 ${a.winTotal} 分高，值得舍弃小胡）`;
+    }
+    if (a.kongUniversal) return `${name}（杠完无论补到什么牌都胡，必杠上开花）`;
+    if (a.kongReady) return `${name}（杠完就听牌，补牌有机会杠上开花；对手威胁高或牌墙将尽，不再等必胡）`;
+    return `${name}（牌墙只剩 ${wallRemaining} 张，抓紧开杠）`;
+  }
+
+  /** 先不杠的说法。 */
+  function holdText(h) {
+    const kind = h.type === 'addKong' ? '补杠' : '暗杠';
+    return h.waitUniversal
+      ? `先不杠 ${Tiles.tileName(h.key)}：杠完虽然听牌，但再摸到合适的牌就能「杠后必胡」，对手威胁不大，先等（追求杠上开花 ×4 / ×8 / ×12）。`
+      : `先不杠 ${Tiles.tileName(h.key)}：现在${kind}还没听牌（没听牌，都不杠），先留着等杠后必胡再杠（追求杠上开花 ×4 / ×8 / ×12）。`;
+  }
+
+  /** 局面一句话：对手有没有大牌、要不要快胡（只用公开信息）。 */
+  function situationText(r, seat) {
+    const s = AI.situation(r, seat);
+    if (s.hurry) return `局面：快胡模式——${s.reasons.join('、') || '对手可能有大牌'}。听牌时优先选能胡张数多的打法，尽快自摸，不等必杠开。`;
+    return `局面：对手威胁${{ low: '低', mid: '中', high: '高' }[s.threat]}${s.reasons.length ? `（${s.reasons.join('、')}）` : ''}，不用抢快，可以追求大牌和杠开。`;
   }
 
   /**
    * 别人出牌后「碰 / 明杠 / 过」的推荐说法。
-   * 经验第 1 条：手里有一刻、别人打出第 4 张但杠完还没听牌时，推荐先碰，把第 4 张留着等听牌再补杠。
+   * 1226：碰不只看向听数，还看综合期望分（听牌概率、胡牌概率、对对胡等大牌可能）。
    */
   function claimAdvice(r, seat) {
     const c = AI.chooseClaim(r, seat);
     const opt = r.claimOptions()[seat] || {};
-    if (c === 'pung') return opt.kong ? '碰（先不杠：把第 4 张留在手里，等听牌再补杠，追求杠上开花）' : '碰（碰后向听数变少或不变差）';
-    if (c === 'kong') return '明杠（杠完补一张，有机会杠上开花）';
-    return '过（碰杠后向听数不会变好）';
+    if (c === 'pung') return opt.kong ? '碰（杠完还没听牌，先不杠：把第 4 张留在手里，之后等杠后必胡再补杠）' : '碰（碰后向听数变少，或综合期望分更高：听牌 / 胡牌概率更大，或有对对胡等大牌苗头）';
+    if (c === 'kong') return '明杠（杠完就听牌，补牌有机会杠上开花）';
+    return '过（碰杠后综合期望分不会更高）';
   }
 
   /** 大模型的决定和本地推荐是否一致（行牌记录里标出来，方便看它是「有想法」还是乱打）。 */
@@ -322,10 +603,17 @@
   /** 执行大模型的决定；失败或不合法时改用本地 AI。 */
   function applyLlmTurn(r, seat, res) {
     if (r !== round || r.result || r.phase !== 'turn' || r.current !== seat) return;
+    const hand = sortedHand(r, seat);
     if (res.ok) {
+      const same = sameAsLocal(r, seat, res.action);
       r.events.push({ type: 'llm', seat, ok: true, action: res.action, ms: res.ms, text: llmDecisionText(r, seat, res) });
       try {
+        const local = same ? null : AI.chooseTurnAction(r, seat);
         LLM.applyTurnAction(r, seat, res.action);
+        logAi(r, seat, 'turn', 'llm', res.action.type, {
+          hand, tile: res.action.tile || res.action.key, ms: res.ms, reason: res.action.reason,
+          ...(same ? {} : { diff: true, local: `${local.type}${local.tile || local.key ? ':' + (local.tile || local.key) : ''}` }),
+        });
         return;
       } catch (err) {
         r.events.push({ type: 'llm', seat, ok: false, ms: res.ms, text: `${UI.SEAT_NAMES[seat]}大模型选的操作执行失败（${err.message}），改用本地 AI` });
@@ -333,14 +621,18 @@
     } else {
       r.events.push({ type: 'llm', seat, ok: false, ms: res.ms, text: `${UI.SEAT_NAMES[seat]}大模型调用失败（${res.error}），改用本地 AI` });
     }
-    AI.playTurn(r, seat);
+    logLocalTurn(r, seat, hand, AI.playTurn(r, seat), 'llm-fallback', { error: res.ok ? '操作执行失败' : String(res.error || '') });
   }
 
   /** 别人出牌后、没有人类选项时：替有碰杠选项的 AI 座位做决定（大模型或本地），再结算。 */
   function resolveAiClaims() {
     const r = round;
     const needsLlm = aiClaimSeats(r).some(s => llmSeat(s).enabled);
-    if (!needsLlm) return r.resolveClaims(AI.claimChoices(r, [HUMAN]));
+    if (!needsLlm) {
+      const choices = AI.claimChoices(r, [HUMAN]);
+      logClaims(r, choices, {});
+      return r.resolveClaims(choices);
+    }
     return (async () => {
       const choices = await collectClaimChoices(r);
       if (r !== round || r.result) return;
@@ -348,6 +640,21 @@
       r.resolveClaims(choices);
       finishAct(r, from);
     })();
+  }
+
+  /** 记录碰杠决定；llmRes[seat] 有值表示这家问了大模型（成功 / 失败）。 */
+  function logClaims(r, choices, llmRes) {
+    const tile = r.lastDiscard && r.lastDiscard.tile;
+    for (const k of Object.keys(choices)) {
+      const seat = Number(k);
+      const lr = llmRes[seat];
+      const src = !lr ? 'local' : lr.ok ? 'llm' : 'llm-fallback';
+      logAi(r, seat, 'claim', src, choices[k], {
+        hand: sortedHand(r, seat), tile,
+        ...(lr && lr.ok && lr.local !== choices[k] ? { diff: true, local: lr.local } : {}),
+        ...(lr && !lr.ok ? { error: String(lr.error || '') } : {}),
+      });
+    }
   }
 
   function aiClaimSeats(r) {
@@ -375,7 +682,9 @@
     if (ctrl.signal.aborted || r !== round || r.phase !== 'claim') return {};
     // 先全部按本地 AI 的决定填好，再把大模型成功的座位覆盖掉；失败的座位保持本地 AI 的决定。
     const choices = AI.claimChoices(r, [HUMAN]);
+    const llmRes = {};
     for (const { s, res } of results) {
+      llmRes[s] = { ok: res.ok, error: res.error, local: choices[s] };
       if (res.ok) {
         r.events.push({ type: 'llm', seat: s, ok: true, action: res.action, ms: res.ms, text: llmDecisionText(r, s, res) });
         choices[s] = res.action.type;
@@ -383,6 +692,7 @@
         r.events.push({ type: 'llm', seat: s, ok: false, ms: res.ms, text: `${UI.SEAT_NAMES[s]}大模型调用失败（${res.error}），改用本地 AI` });
       }
     }
+    logClaims(r, choices, llmRes);
     return choices;
   }
 
@@ -432,12 +742,10 @@
   }
 
   function turnActionText(a) {
-    const name = t => Tiles.tileName(t);
     if (a.type === 'win') return '推荐自摸';
     if (a.type === 'fourJokerKong') return `推荐发动 4 癞子杠（8 张里摸到能胡的牌的概率约 ${UI.pct(a.decision.probability)}，超过 50% 就冲刺 ×8）`;
-    if (a.type === 'addKong') return a.kongReady ? `推荐补杠 ${name(a.key)}（杠完就听牌，补牌有机会杠上开花）` : `推荐补杠 ${name(a.key)}（牌墙所剩不多，抓紧开杠）`;
-    if (a.type === 'concealedKong') return a.kongReady ? `推荐暗杠 ${name(a.key)}（杠完就听牌，补牌有机会杠上开花）` : `推荐暗杠 ${name(a.key)}（杠后不会变慢；牌墙所剩不多，抓紧开杠）`;
-    if (a.type === 'discard' && a.holdKong) return `推荐先不杠 ${name(a.holdKong.key)}：现在杠了还没听牌，先留着，等听牌再杠（追求杠上开花）`;
+    if (a.type === 'addKong' || a.type === 'concealedKong') return `推荐${kongText(a, round.wall.remaining)}`;
+    if (a.type === 'discard' && a.holdKong) return `推荐${holdText(a.holdKong)}`;
     return null;
   }
 
@@ -950,11 +1258,13 @@
   document.addEventListener('DOMContentLoaded', () => {
     bindSettings();
     bindLlmSettings();
+    bindLogPanel();
     // Esc：先关大模型设置，再关结算窗口（复盘）
     document.addEventListener('keydown', e => {
       if (e.key !== 'Escape') return;
       if (!$('llm-panel').hidden && !$('llm-cp-view').hidden) backToSeatView(null);
       else if (!$('llm-panel').hidden) closeLlmPanel();
+      else if (!$('log-panel').hidden) closeLogPanel();
       else if (!$('result').hidden) closeResult();
     });
     newMatch();
