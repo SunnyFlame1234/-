@@ -220,12 +220,16 @@
     const cur = gameLog.find(x => x.id === currentLogId);
     if (cur) writeRecord(cur);
   }
-  function exportLog() {
+  /** 导出记录：brief=true 为精简版（去掉事件流水和终局手牌，体积小很多）。 */
+  function exportLog(brief) {
     flushNote();
     if (!gameLog.length) return refreshLogPanel('还没有记录，先打完一局再导出。');
-    const payload = GameLog.exportPayload(gameLog, { cap: logCap });
+    const now = new Date();
+    const opts = { now: now.getTime(), cap: logCap };
+    const payload = brief ? GameLog.exportBriefPayload(gameLog, opts) : GameLog.exportPayload(gameLog, opts);
+    const name = brief ? GameLog.exportBriefFilename(now) : GameLog.exportFilename(now);
     const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 1)], { type: 'application/json' }));
-    const a = el('a', { href: url, download: GameLog.exportFilename(new Date()) });
+    const a = el('a', { href: url, download: name });
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -234,7 +238,7 @@
     GameLog.saveMeta(localStorage, logMeta);
     capPrompted = false;
     updateLogButton();
-    refreshLogPanel(`已导出 ${gameLog.length} 局（${GameLog.exportFilename(new Date())}），请到浏览器的下载目录找文件。`);
+    refreshLogPanel(`已导出${brief ? '精简版 ' : ' '}${gameLog.length} 局（${name}），请到浏览器的下载目录找文件。`);
     if (!$('result').hidden) step();
   }
   function clearLog() {
@@ -272,7 +276,8 @@
     $('log-close').addEventListener('click', closeLogPanel);
     $('log-close-x').addEventListener('click', closeLogPanel);
     $('log-panel').addEventListener('click', e => { if (e.target === $('log-panel')) closeLogPanel(); });
-    $('log-export').addEventListener('click', exportLog);
+    $('log-export').addEventListener('click', () => exportLog(false));
+    $('log-export-brief').addEventListener('click', () => exportLog(true));
     $('log-dir-pick').addEventListener('click', pickDir);
     $('log-dir-regrant').addEventListener('click', regrantDir);
     $('log-dir-clear').addEventListener('click', clearDir);
@@ -649,9 +654,12 @@
       const seat = Number(k);
       const lr = llmRes[seat];
       const src = !lr ? 'local' : lr.ok ? 'llm' : 'llm-fallback';
+      const sit = AI.situation(r, seat);
       logAi(r, seat, 'claim', src, choices[k], {
         hand: sortedHand(r, seat), tile,
+        hurry: sit.hurry, threat: sit.threat,
         ...(lr && lr.ok && lr.local !== choices[k] ? { diff: true, local: lr.local } : {}),
+        ...(lr && lr.ok && lr.reason !== undefined ? { reason: lr.reason } : {}),
         ...(lr && !lr.ok ? { error: String(lr.error || '') } : {}),
       });
     }
@@ -684,7 +692,7 @@
     const choices = AI.claimChoices(r, [HUMAN]);
     const llmRes = {};
     for (const { s, res } of results) {
-      llmRes[s] = { ok: res.ok, error: res.error, local: choices[s] };
+      llmRes[s] = { ok: res.ok, error: res.error, local: choices[s], reason: res.ok && res.action ? res.action.reason : undefined };
       if (res.ok) {
         r.events.push({ type: 'llm', seat: s, ok: true, action: res.action, ms: res.ms, text: llmDecisionText(r, s, res) });
         choices[s] = res.action.type;

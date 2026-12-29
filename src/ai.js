@@ -158,6 +158,18 @@
       && (a.value || 0) === (b.value || 0) && (!hurry || (a.waitCount || 0) === (b.waitCount || 0));
   }
 
+  /**
+   * 两个打法差距是否小到可忽略：向听数相同，没听牌时进张不少于推荐的 90%；
+   * 听牌时进张不少于 90%、胡牌期望不低于 92%（1227 数据：进张更多但期望略低被判错，训练信号有噪声）。
+   * 拆杠牌 / 拆刻子 / 打癞子 / 明显更差（evOk=false）不算接近。
+   */
+  function closeEnough(a, b) {
+    if (!a || !b || a.shanten !== b.shanten) return false;
+    if (a.breaksKong || a.breaksTriplet || a.isJoker || a.evOk === false) return false;
+    if (a.shanten > 0) return a.ukeire >= b.ukeire * 0.9;
+    return (a.waitCount || 0) >= (b.waitCount || 0) * 0.9 && (a.value || 0) >= (b.value || 0) * 0.92;
+  }
+
   function describe(e) {
     const s = e.shanten <= 0 ? '听牌' : `${e.shanten} 向听`;
     let text = `${s}，有效进张 ${e.ukeire} 张（${e.kinds.length} 种）`;
@@ -657,7 +669,7 @@
   return {
     FOUR_JOKER_THRESHOLD, LATE_WALL, HURRY_STREAK, kongBloomChance, kongBloom, tenpaiValue, kongAfterState, situation,
     evOfHand, handEv, tailProb,
-    shanten, visibleCounts, effectiveDraws, analyzeDiscards, analyzeForSeat, compareDiscards, sameQuality, describe,
+    shanten, visibleCounts, effectiveDraws, analyzeDiscards, analyzeForSeat, compareDiscards, sameQuality, closeEnough, describe,
     fourJokerDecision, chooseTurnAction, chooseClaim, claimChoices, playTurn, atLeastOne,
   };
 });

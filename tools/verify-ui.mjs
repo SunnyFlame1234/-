@@ -533,6 +533,23 @@ report.gameLog = await evaluate(`(async () => {
     out.exportHasNote = j.records.some(r => r.note.includes('拆对子'));
   }
   out.unexportedAfter = JSON.parse(localStorage.getItem('sc.logMeta') || '{}').exportedSeq;
+  // 精简导出：brief 标记、不含事件流水和终局手牌、保留想法
+  let briefText = null;
+  const origCreate2 = URL.createObjectURL;
+  URL.createObjectURL = b => { b.text().then(t => { briefText = t; }); return origCreate2.call(URL, b); };
+  const briefBtn = q('#log-export-brief');
+  if (briefBtn) briefBtn.click();
+  await new Promise(r => setTimeout(r, 200));
+  URL.createObjectURL = origCreate2;
+  out.briefExported = !!briefText;
+  if (briefText) {
+    const j = JSON.parse(briefText);
+    out.briefFlag = j.brief === true;
+    out.briefNoEvents = j.records.every(r => !('events' in r) && !('finalHands' in r));
+    out.briefHasNote = j.records.some(r => r.note.includes('拆对子'));
+    out.briefHasEntries = j.records.every(r => Array.isArray(r.human.entries));
+    out.briefSmaller = blobText ? briefText.length < blobText.length : false;
+  }
   q('#log-close').click();
   out.panelClosed = q('#log-panel').hidden;
   return out;
@@ -541,7 +558,9 @@ report.gameLog.dirRow = await evaluate(`(() => { document.getElementById('btn-lo
 report.gameLog.ok = !!(report.gameLog.dirRow.t && report.gameLog.hasNote && report.gameLog.hasStatus && report.gameLog.records >= 2
   && report.gameLog.lastNote === '下家第3手拆对子太早' && report.gameLog.panelOpen && report.gameLog.exported
   && report.gameLog.exportFormat === 'shucheng-mahjong-log' && !report.gameLog.exportHasKey
-  && report.gameLog.exportHasNote && report.gameLog.panelClosed && report.gameLog.aiDecisions > 0);
+  && report.gameLog.exportHasNote && report.gameLog.panelClosed && report.gameLog.aiDecisions > 0
+  && report.gameLog.briefExported && report.gameLog.briefFlag && report.gameLog.briefNoEvents
+  && report.gameLog.briefHasNote && report.gameLog.briefHasEntries && report.gameLog.briefSmaller);
 
 // 结算面板在手机视口下：训练曲线要按窄屏重画（ResizeObserver），卡片不横向溢出
 await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });

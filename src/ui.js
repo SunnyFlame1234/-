@@ -612,14 +612,15 @@
     const trend = totals && Array.isArray(totals.history) ? trendSection(totals.history, ctx, totals.clearHistory) : null;
     const reviews = [];
     if (summary.entries.length) {
-      reviews.push(el('h3', { class: 'section-title', text: `出牌正确率：${summary.correct} / ${summary.total}（${pct(summary.accuracy)}）` }));
+      const near = summary.near || 0;
+      reviews.push(el('h3', { class: 'section-title', text: `出牌正确率：${summary.correct} / ${summary.total}（${pct(summary.accuracy)}）${near ? `，其中 ${near} 手与推荐差距很小` : ''}` }));
       reviews.push(reviewTable(['#', '你打', '推荐', '', '理由'], summary.entries.map(e =>
-        el('tr', { class: e.correct ? 'ok' : 'bad' },
+        el('tr', { class: e.correct ? 'ok' : e.close ? 'near' : 'bad' },
           el('td', { text: e.index }),
           el('td', {}, tile(e.chosen, { ctx, small: true })),
           el('td', { class: 'rec-cell' }, e.acceptable.map(t => tile(t, { ctx, small: true }))),
-          el('td', { class: 'mark', text: e.correct ? '✓' : '✗' }),
-          el('td', { class: 'reason', text: e.reason })))));
+          el('td', { class: 'mark', text: e.correct ? '✓' : e.close ? '≈' : '✗', title: e.correct ? '与推荐一致' : e.close ? '差距很小：向听数相同，进张 / 胡牌期望和推荐接近，按正确计' : '与推荐不一致' }),
+          el('td', { class: 'reason', text: e.close && !e.correct ? `${e.reason}（差距很小）` : e.reason })))));
     }
     const d = summary.decisions;
     if (d) {

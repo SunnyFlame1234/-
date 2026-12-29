@@ -1187,9 +1187,11 @@ button { font: inherit; cursor: pointer; }
 .review td { padding: 6px 8px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); vertical-align: middle; text-align: left; }
 .review tbody tr:last-child td { border-bottom: 0; }
 .review tr.bad { background: rgba(255, 90, 90, 0.10); }
+.review tr.near { background: rgba(255, 200, 80, 0.10); }
 .review .rec-cell { display: flex; flex-wrap: wrap; gap: 2px; }
 .review .mark { font-weight: 800; text-align: center; width: 28px; }
 .review tr.ok .mark { color: #7fe3a6; }
+.review tr.near .mark { color: #ffd479; }
 .review tr.bad .mark { color: #ff8b8b; }
 .review .reason { color: #d3ddd7; line-height: 1.5; }
 
@@ -1944,6 +1946,8 @@ html[data-theme="denno"] .review .reason { color: #ccc; }
 html[data-theme="denno"] .review tr.ok .mark { color: #00e5ff; }
 html[data-theme="denno"] .review tr.bad .mark { color: #ff5555; }
 html[data-theme="denno"] .review tr.bad { background: rgba(255, 70, 70, 0.12); }
+html[data-theme="denno"] .review tr.near .mark { color: #ffd166; }
+html[data-theme="denno"] .review tr.near { background: rgba(255, 200, 80, 0.10); }
 html[data-theme="denno"] .result-foot { background: linear-gradient(180deg, rgba(17, 17, 17, 0), #111 45%); }
 html[data-theme="denno"] .result-foot .primary { border-radius: 4px; border-color: #00e5ff; background: #00e5ff; color: #06262b; box-shadow: none; }
 html[data-theme="denno"] .result-foot .primary:hover { background: #4deaff; filter: none; }

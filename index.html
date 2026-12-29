@@ -235,12 +235,13 @@
           <span class="field-label">关闭页面时</span>
           <span><input type="checkbox" id="log-warn"> 有未导出的记录就提醒我</span>
         </label>
-        <p class="llm-note">每局结算时写下的想法、你每一手的出牌与推荐对比、三家 AI 的关键决策都会存在本机浏览器里。导出的是一个 JSON 文件，<strong>不含任何 API Key</strong>，可以直接发给开发者分析。超过上限会自动删除最早的记录。</p>
+        <p class="llm-note">每局结算时写下的想法、你每一手的出牌与推荐对比、三家 AI 的关键决策都会存在本机浏览器里。导出的是一个 JSON 文件，<strong>不含任何 API Key</strong>，可以直接发给开发者分析；「导出精简版」去掉事件流水和终局手牌，文件小很多，分析时一般用精简版就够了。超过上限会自动删除最早的记录。</p>
       </div>
       <div class="llm-foot">
         <button type="button" id="log-clear" class="btn-new llm-danger">清空记录</button>
         <span class="llm-spacer"></span>
         <button type="button" id="log-close" class="btn-new">关闭</button>
+        <button type="button" id="log-export-brief" class="btn-new" title="不含事件流水和终局手牌，文件小很多；仍保留你的每一手、碰杠选择、AI 关键决策和想法">导出精简版</button>
         <button type="button" id="log-export" class="llm-primary">导出 JSON</button>
       </div>
     </div>

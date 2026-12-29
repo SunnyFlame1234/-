@@ -440,3 +440,49 @@ test('1227 第 3 局：下家有 3 张 1 筒 + 2 张癞子，别人打出第 4 �
   assert.deepEqual(a.holdKong, { type: 'addKong', key: 'b1' });
   assert.notEqual(a.tile, 'b1');
 });
+
+test('1227 分析改进 1：与推荐差距很小（向听相同、进张/听牌张数不少于推荐的 90%、期望不低于推荐 92%）算可接受', () => {
+  const mk = (o) => ({ shanten: 1, ukeire: 10, waitCount: 0, value: 0, breaksKong: false, breaksTriplet: false, isJoker: false, evOk: true, ...o });
+  assert.equal(AI.closeEnough(mk({ ukeire: 9 }), mk({ ukeire: 10 })), true, '一向听进张 9 对 10 可接受');
+  assert.equal(AI.closeEnough(mk({ ukeire: 8 }), mk({ ukeire: 10 })), false, '进张差 20% 不可接受');
+  assert.equal(AI.closeEnough(mk({ shanten: 2, ukeire: 10 }), mk({ ukeire: 10 })), false, '向听数不同不可接受');
+  const tenpai = o => mk({ shanten: 0, ukeire: 20, waitCount: 20, value: 100, ...o });
+  assert.equal(AI.closeEnough(tenpai({ value: 92 }), tenpai({})), true, '期望正好 92% 可接受');
+  assert.equal(AI.closeEnough(tenpai({ value: 91 }), tenpai({})), false, '期望低于 92% 不可接受');
+  assert.equal(AI.closeEnough(tenpai({ waitCount: 18 }), tenpai({})), true, '听牌张数 90% 且期望不低可接受');
+  assert.equal(AI.closeEnough(tenpai({ waitCount: 17 }), tenpai({})), false, '听牌张数少于推荐 90% 不可接受');
+  assert.equal(AI.closeEnough(tenpai({ breaksTriplet: true }), tenpai({})), false, '拆刻子不算差距很小');
+  assert.equal(AI.closeEnough(tenpai({ evOk: false }), tenpai({})), false, '评估不完整不算差距很小');
+  assert.equal(AI.closeEnough(null, tenpai({})), false);
+});
+
+test('1227 分析改进 1：训练复盘里「听牌时差距很小」的一手标为 close，并按正确计入正确率', () => {
+  // 用固定牌局发牌：听牌时打 9 条和推荐（打 7 万）胡牌张数 / 期望都很接近
+  const r = new G.Round({ dealer: 0, rng: seeded(1085), dice: [1, 1], rollDice: () => [1, 1] });
+  const draw = r.players[0].hand[r.players[0].hand.length - 1];
+  r.beginTurn(0, { tile: draw, source: 'wall' });
+  r.kongChain = 0;
+  const an = AI.analyzeForSeat(r, 0);
+  const best = an[0];
+  const chosen = an.find(e => e.tile !== best.tile && !AI.sameQuality(e, best) && AI.closeEnough(e, best));
+  assert.ok(chosen, '这一手应存在差距很小的打法');
+  assert.equal(best.shanten, 0);
+  const t = new Trainer({ seat: 0 });
+  const entry = t.recordDiscard(r, chosen.tile);
+  assert.equal(entry.correct, false);
+  assert.equal(entry.close, true);
+  assert.ok(entry.reason.includes('差距很小') === false, '理由文字不变，差距很小由 UI 标出');
+  const s = t.summary();
+  assert.deepEqual([s.total, s.correct, s.near], [1, 1, 1]);
+  assert.equal(s.accuracy, 1);
+  // 乱打（向听数变多）仍是打错
+  const r2 = new G.Round({ dealer: 0, rng: seeded(1085), dice: [1, 1], rollDice: () => [1, 1] });
+  r2.beginTurn(0, { tile: r2.players[0].hand[r2.players[0].hand.length - 1], source: 'wall' });
+  r2.kongChain = 0;
+  const bad = AI.analyzeForSeat(r2, 0).find(e => e.shanten > 0 && !AI.sameQuality(e, best));
+  assert.ok(bad);
+  const t2 = new Trainer({ seat: 0 });
+  const e2 = t2.recordDiscard(r2, bad.tile);
+  assert.equal(e2.close, false);
+  assert.deepEqual([t2.summary().correct, t2.summary().near], [0, 0]);
+});

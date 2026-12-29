@@ -52,10 +52,15 @@
       const entry = {
         index: this.entries.length + 1,
         hand: hand.slice().sort(),
+        melds: round.players[this.seat].melds.map(m => ({ kind: m.kind, tile: m.tile })),
         chosen: tile,
         recommended: best.tile,
         acceptable: analysis.filter(e => AI.sameQuality(e, best)).map(e => e.tile),
         correct,
+        // 接近推荐：向听数相同、进张和期望都差不多。正确率仍按 correct 算，这里只给复盘看
+        close: correct || AI.closeEnough(chosen, best),
+        chosenStats: chosen && { shanten: chosen.shanten, ukeire: chosen.ukeire, waits: chosen.waitCount, value: chosen.value },
+        bestStats: { shanten: best.shanten, ukeire: best.ukeire, waits: best.waitCount, value: best.value },
         chosenEval: chosen,
         bestEval: best,
         reason: correct
@@ -76,9 +81,12 @@
      */
     recordDecision(round, chosen) {
       let recommended;
+      let claim;
       if (round.phase === 'claim') {
         if (!round.claimOptions()[this.seat]) return null;
         recommended = { type: AI.chooseClaim(round, this.seat) };
+        const d = round.lastDiscard;
+        claim = { tile: d && d.tile, from: d && d.seat, hand: round.players[this.seat].hand.slice().sort() };
       } else {
         if (round.current !== this.seat || round.phase !== 'turn') throw new Error('现在不是训练玩家行动');
         const opt = round.turnOptions();
@@ -92,6 +100,7 @@
         chosen: decisionText(chosen),
         recommended: decisionText(recommended),
         correct,
+        ...(claim ? { claim } : {}),
         reason: correct ? '与推荐一致' : `推荐${decisionText(recommended)}`,
       };
       this.decisions.push(entry);
@@ -108,11 +117,13 @@
 
     summary() {
       const total = this.entries.length;
-      const correct = this.entries.filter(e => e.correct).length;
+      // 差距很小（close）的也算正确，另外单独统计 near 手数给复盘显示
+      const correct = this.entries.filter(e => e.close).length;
+      const near = this.entries.filter(e => !e.correct && e.close).length;
       const dTotal = this.decisions.length;
       const dCorrect = this.decisions.filter(e => e.correct).length;
       return {
-        total, correct, accuracy: total ? correct / total : null, entries: this.entries.slice(),
+        total, correct, near, accuracy: total ? correct / total : null, entries: this.entries.slice(),
         decisions: { total: dTotal, correct: dCorrect, accuracy: dTotal ? dCorrect / dTotal : null, entries: this.decisions.slice() },
       };
     }

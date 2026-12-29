@@ -146,15 +146,17 @@
       })),
       events: compactEvents(round.events),
       human: {
-        discards: { total: entries.length, correct: entries.filter(e => e.correct).length },
+        // ok/near 才算对（差距很小的按正确计），near = 差距很小的手数
+        discards: { total: entries.length, correct: entries.filter(e => e.correct || e.close).length, near: entries.filter(e => !e.correct && e.close).length },
         decisions: { total: decisions.length, correct: decisions.filter(e => e.correct).length },
-        // 用户每一手：手牌、实际打的牌、推荐、是否一致与原因
+        // 用户每一手：手牌、已碰杠、实际打的牌、推荐、是否一致/差距很小、双方评估与原因
         entries: entries.map(e => ({
-          n: e.index, hand: e.hand, chosen: e.chosen, recommended: e.recommended,
-          acceptable: e.acceptable, ok: !!e.correct, reason: e.reason,
+          n: e.index, hand: e.hand, melds: e.melds, chosen: e.chosen, recommended: e.recommended,
+          acceptable: e.acceptable, ok: !!e.correct, close: !!e.close, reason: e.reason,
+          chosenStats: e.chosenStats, bestStats: e.bestStats,
         })),
-        // 碰杠/自摸/放弃等选择
-        choices: decisions.map(e => ({ chosen: e.chosen, recommended: e.recommended, ok: !!e.correct, reason: e.reason })),
+        // 碰杠/自摸/放弃等选择；claim 记别人打出的牌、来源座位和当时手牌
+        choices: decisions.map(e => ({ chosen: e.chosen, recommended: e.recommended, ok: !!e.correct, reason: e.reason, ...(e.claim ? { claim: e.claim } : {}) })),
       },
       ai: aiDecisions,
       note: String(note || '').slice(0, NOTE_MAX),
@@ -180,10 +182,59 @@
     const d = now instanceof Date ? now : new Date(now);
     return `舒城麻将记录-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.json`;
   }
+  const exportBriefFilename = now => exportFilename(now).replace('记录-', '记录-精简-');
+
+  /**
+   * 精简版的一局：去掉事件流水、终局手牌，以及 AI 普通出牌的「为什么」和手牌；
+   * 保留结果、你的每一手（含碰杠、双方评估、差距很小）、你的碰杠选择（含当时手牌）和想法，
+   * 以及 AI 的每一条决策（保留条数便于统计），其中大模型和本地推荐不同的、碰杠类的才带原因/局面/手牌。
+   */
+  function briefRecord(r) {
+    const h = r.human || {};
+    const ai = (r.ai || []).map(a => {
+      const o = { seat: a.seat, ph: a.ph, src: a.src, act: a.act, left: a.left };
+      if (a.tile !== undefined) o.tile = a.tile;
+      if (a.ms !== undefined) o.ms = a.ms;
+      if (a.error) o.error = a.error;
+      if (a.holdKong) o.holdKong = true;
+      if (a.abandonWin) o.abandonWin = true;
+      if (a.diff) { o.diff = true; o.local = a.local; if (a.reason !== undefined) o.reason = a.reason; }
+      if (a.ph === 'claim') {
+        if (a.hand) o.hand = a.hand;
+        if (a.reason !== undefined) o.reason = a.reason;
+        if (a.why !== undefined) o.why = a.why;
+        if (a.hurry !== undefined) o.hurry = a.hurry;
+        if (a.threat !== undefined) o.threat = a.threat;
+      }
+      return o;
+    });
+    return {
+      id: r.id, seq: r.seq, at: r.at, matchRound: r.matchRound,
+      joker: r.joker, indicator: r.indicator, dealer: r.dealer, dealerStreak: r.dealerStreak, wallLeft: r.wallLeft,
+      seats: r.seats, result: r.result,
+      human: { discards: h.discards, decisions: h.decisions, entries: h.entries || [], choices: h.choices || [] },
+      ai,
+      note: r.note || '',
+    };
+  }
+
+  function exportBriefPayload(records, { now = Date.now(), cap = DEFAULT_CAP } = {}) {
+    return {
+      format: FORMAT,
+      version: VERSION,
+      brief: true,
+      exportedAt: new Date(now).toISOString(),
+      cap,
+      count: records.length,
+      about: '舒城麻将训练版对局记录（精简版）。不含事件流水和终局手牌；human 保留你每一手及评估对比（close=与推荐差距很小，按正确计）；ai 保留全部决策条目，其中与大模型/本地推荐不同的和碰杠类带 reason、局面与手牌。不含任何密钥。',
+      records: records.map(briefRecord),
+    };
+  }
 
   return {
     KEY, CAP_KEY, META_KEY, CAP_OPTIONS, DEFAULT_CAP, NOTE_MAX, FORMAT, VERSION,
     normalizeCap, loadCap, saveCap, load, save, loadMeta, saveMeta, nextSeq,
     append, unexported, setNote, compactEvents, buildRecord, exportPayload, exportFilename,
+    briefRecord, exportBriefPayload, exportBriefFilename,
   };
 });
