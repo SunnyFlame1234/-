@@ -434,8 +434,17 @@
       const r = consider(key, 'concealedKong');
       if (r && r.kong) return { type: 'concealedKong', key, kongReady: r.kongReady, kongUniversal: r.kongUniversal };
     }
-    // 先不杠：出牌排序里已经把「拆掉能杠的牌」排到后面
-    const out = { type: 'discard', tile: analysis[0].tile, analysis, situation: sit };
+    // 先不杠：出牌排序里已经把「拆掉能杠的牌」排到后面；
+    // 快胡模式下排序不保护能杠的牌，但既然这一手决定先留杠，就不能把那张能补杠 / 暗杠的牌打掉
+    // （否则会出现「碰 9 条后又打 9 条」这种自相矛盾的操作）。
+    const held = new Set(holds.map(h => h.key));
+    const pick = held.size ? (analysis.find(e => !held.has(Game.keyOf(e.tile, ctx))) || analysis[0]) : analysis[0];
+    // 把实际推荐挪到 analysis[0]，让人工提示、大模型的「本地算法分析」、行牌记录的理由都和实际打法一致
+    if (pick !== analysis[0]) {
+      analysis.splice(analysis.indexOf(pick), 1);
+      analysis.unshift(pick);
+    }
+    const out = { type: 'discard', tile: pick.tile, analysis, situation: sit };
     if (holds.length) out.holdKong = holds[0];
     return out;
   }

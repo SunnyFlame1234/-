@@ -486,3 +486,32 @@ test('1227 分析改进 1：训练复盘里「听牌时差距很小」的一手�
   assert.equal(e2.close, false);
   assert.deepEqual([t2.summary().correct, t2.summary().near], [0, 0]);
 });
+
+test('1227 快胡模式：碰了第 4 张（没听牌不明杠、留着补杠）后，出牌不能把那张能补杠的牌打掉（seq29 碰 9 条又打 9 条）', () => {
+  const ctx = Tiles.makeContext('b9');
+  const hand = ['b2', 'b2', 'b4', 'b4', 't9', 't9', 't9', 'w1', 'w1', 'w3', 'w4', 'w5', 'w6'];
+  const r = makeRound({ hands: { 2: hand }, turn: 3, draw: 't9', ctx });
+  r.players[0].melds = [
+    { kind: 'pung', tile: 'z', tiles: ['z', 'z', 'z'], concealed: false, from: 2 },
+    { kind: 'pung', tile: 't1', tiles: ['t1', 't1', 't1'], concealed: false, from: 3 },
+  ];
+  r.discard(3, 't9');
+  assert.equal(AI.situation(r, 2).hurry, true, '对手已有 2 副碰杠 → 快胡模式');
+  assert.equal(AI.chooseClaim(r, 2), 'pung');
+  r.resolveClaims({ 2: 'pung' });
+  assert.deepEqual(r.turnOptions().addKongs, ['t9']);
+  const a = AI.chooseTurnAction(r, 2);
+  assert.equal(a.type, 'discard');
+  assert.notEqual(a.tile, 't9', '不能刚碰完就把留着补杠的 9 条打掉');
+  assert.deepEqual(a.holdKong, { type: 'addKong', key: 't9' });
+  assert.equal(a.analysis[0].tile, a.tile, '推荐列表和大模型分析的第一名要和实际打的牌一致');
+  assert.match(a.analysis[0].text, /^打/);
+
+  // 不在快胡模式时同样不会打掉能补杠的牌
+  const r2 = makeRound({ hands: { 2: hand }, turn: 3, draw: 't9', ctx });
+  r2.discard(3, 't9');
+  r2.resolveClaims({ 2: 'pung' });
+  const a2 = AI.chooseTurnAction(r2, 2);
+  assert.notEqual(a2.tile, 't9');
+  assert.deepEqual(a2.holdKong, { type: 'addKong', key: 't9' });
+});
