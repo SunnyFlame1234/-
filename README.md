@@ -115,6 +115,6 @@
 
 ## 2026-12-31 项目整理
 
-本仓库只维护 PC 浏览器版，目录继续使用 `shucheng-mahjong-v2`。微信小程序已拆到同级 `../shucheng-mahjong-miniprogram/`，暂不上传 Git；小程序代码、同步脚本、测试、设计稿和素材均在独立目录维护。PC 版直接打开 `index.html`，运行与测试均不依赖小程序目录。
+本仓库只维护 PC 浏览器版，目录继续使用 `shucheng-mahjong-v2`。微信小程序已拆到同级 `../shucheng-mahjong-miniprogram/`，同步到独立仓库 [shucheng-mahjong-miniprogram](https://github.com/SunnyFlame1234/shucheng-mahjong-miniprogram)；小程序代码、同步脚本、测试、设计稿和素材均在独立目录维护。PC 版直接打开 `index.html`，运行与测试均不依赖小程序目录。
 
 旧 PC 项目如仍存在则保留；`_backup_mp_20261230` 由用户自行处理。
