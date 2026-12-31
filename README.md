@@ -2,14 +2,14 @@
 
 安徽舒城地方麻将的单机训练游戏。1 名玩家对 3 个 AI，只能自摸，不能吃，并统计出牌正确率和碰杠/自摸决策正确率。其余三家 AI 可以选择接入大模型（默认关闭，在界面里配置，不启用时与原来完全一样）。
 
-- 规则和约束见 [需求文档.md](需求文档.md)（唯一权威来源，未改动）。
+- 公开规则概览见 [docs/规则说明.md](docs/规则说明.md)。完整需求文档仅在本地保留。
 - 运行：用浏览器直接打开 `index.html`，不需要安装和构建。
 - 规则测试：`npm test`（Node 21 及以上；等同于 `node --test --test-reporter=spec "test/**/*.test.js"`。Node 24 上 `node --test test/` 会把目录当成模块加载而报错，不要用）
 - 旧项目 `../shucheng-mahjong/` 只作参考，不在上面修改。
 - 界面自检：`node tools/verify-ui.mjs`（用本机 Edge/Chrome 无头模式打开页面，依次检查桌面 1440×1100、**1920×1080 一屏与最坏情况压测**、笔记本 1280×800、平板 1100×900（单列）、手机 390×844 的布局指标与控制台报错，自动打完两局验证结算面板、训练曲线、常错牌型、音效计数与清空历史，检查侧席竖排 + 牌面侧转 90°（含开「显示 AI 手牌」实拍）、牌墙牌墩 26×38 与**侧席碰杠侧转**排版，并切换验证「電脳」主题（含主按钮青底探针）、刷新后记住与切回徽韵，检查结算窗口关闭复盘（`review`）和大模型设置（`llmPanel` / `llmTest` / `llmPlay`：默认关、服务商含本地免费 Ollama、测试连接、三家分别配置互不串、用假 `fetch` 走通大模型决定出牌与碰杠、401 退回本地 AI）；产物见 `tools/ui-report.json` 与 `tools/shots/`；`tools/shots/` 不入库，提交的截图见 `docs/screenshots/`）
 - 牌面自检：`node tools/verify-tiles.mjs`（校验 28 种牌面 + 红中的点数/竹节/幺鸡部件数量与是否越界，并按真牌核对点数排列与配色 18 项探针——筒子各点的行/列/斜线关系、蓝绿红三色，条子的上下分组、8 条上「倒 M」下「M」的旋转角、5/7/9 条红节位置，输出 `tools/tiles-report.json` 与 `tools/shots/tiles-gallery.png`）
 - 牌面规格表（直接在浏览器打开，看全 28 种大牌、小牌与状态样例）：`tools/tiles-gallery.html`
-- UI 深化设计与改前/改后对照：[docs/UI深化设计.md](docs/UI深化设计.md)
+- UI 深化设计的完整过程记录仅在本地保留。
 - 实拍截图（14 张）：`docs/screenshots/v2-desktop-1920.png`（**1920×1080 一屏实拍**）、`v2-desktop.png`、`v2-laptop-1280.png`、`v2-tablet-1100.png`（1100 宽单列）、`v2-mobile.png`、`v2-side-rotated.png`（侧席牌面与碰杠侧转 90° 实拍，临时开「显示 AI 手牌」）、`v2-result.png`、`v2-result-mobile.png`、`v2-review.png`（关闭结算窗口后的桌面复盘）、`v2-llm-panel.png`（大模型设置面板）、`v2-llm-custom.png`（自定义供应商编辑）、`v2-theme-denno.png`（電脳主题）、`v2-theme-denno-result.png`（電脳主题结算）、`tiles-gallery.png`
 - 本机存储键：`sc.hint`（实时提示）、`sc.reveal`（显示 AI 手牌）、`sc.sound`（音效）、`sc.aiDelay`（AI 每手用时）、`sc.history`（训练历史，最多 30 局，可在结算面板「清空历史」）、`sc.theme`（界面主题：`huiyun` 徽韵 / `denno` 電脳）、`sc.llm`（大模型设置：下家 / 对家 / 上家各一份——开关、供应商、接口地址、模型、API Key、超时；另存自定义供应商列表（最多 20 个）；只存本机浏览器）
 
@@ -118,3 +118,6 @@
 本仓库只维护 PC 浏览器版，目录继续使用 `shucheng-mahjong-v2`。微信小程序已拆到同级 `../shucheng-mahjong-miniprogram/`，同步到独立仓库 [shucheng-mahjong-miniprogram](https://github.com/SunnyFlame1234/shucheng-mahjong-miniprogram)；小程序代码、同步脚本、测试、设计稿和素材均在独立目录维护。PC 版直接打开 `index.html`，运行与测试均不依赖小程序目录。
 
 旧 PC 项目如仍存在则保留；`_backup_mp_20261230` 由用户自行处理。
+
+
+上传边界见 [docs/上传范围.md](docs/上传范围.md)：内部资料、个人数据及本机报告不纳入后续提交。
